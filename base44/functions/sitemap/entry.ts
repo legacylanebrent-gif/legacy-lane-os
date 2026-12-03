@@ -13,6 +13,43 @@ const US_STATES = [
   'VT','VA','WA','WV','WI','WY'
 ];
 
+/**
+ * Public marketing, editorial, guide and directory pages that the platform's
+ * route-generated sitemap used to supply, so replacing /sitemap.xml with an
+ * index loses nothing.
+ *
+ * Every path here was checked signed-out on the custom domain: HTTP 200, no
+ * noindex, canonical pointing at itself, and its own page content. Deliberately
+ * absent: signed-in screens and admin routes, generic detail templates that need
+ * a record id (/EstateSaleDetail, /ItemDetail, /VendorDetail, /VendorProfile,
+ * /BusinessProfile, /estate-sales, /categories, /brands, /companies, /blog-post,
+ * /sale-recap, /ContactDetail, /CourseDetail, /SaleLanding, /ReferralLanding,
+ * /CompanyLanding), the invite-gated /VendorClaim, nav-shell-only pages with no
+ * served content (/AgentPartnerships, /JoinReferralExchange), and duplicates of
+ * pages already listed above (/Operators, /EstateSaleCompanyDirectory,
+ * /estate-sale-companies duplicate /BrowseOperators; /agent-listing-estate-sale-request
+ * duplicates /agent-request; /real-estate-agent-directory duplicates
+ * /RealEstateAgentDirectory).
+ */
+const EXTRA_PUBLIC_PATHS = [
+  // Life-transition guides and hubs
+  '/pre-probate', '/probate', '/probate-checklist', '/inherited-property',
+  '/senior-downsizing', '/assisted-living-transition', '/divorce-property-sale',
+  '/foreclosure-cleanout', '/estate-cleanout', '/executor-guide', '/trustee-guide',
+  '/heir-guide', '/moving-sale', '/estate-checklist', '/estate-settlement-planner',
+  '/items', '/learn',
+  // Directories
+  '/Vendors', '/RealEstateAgentDirectory', '/probate-realtors',
+  // Editorial
+  '/CoolFindsBlog', '/TrainingBlog', '/Courses',
+  // Marketing and service pages
+  '/EstateSaleFinder', '/BizInABox', '/WhyIEstateSalen', '/CaseStudies',
+  '/ClientTestimonials', '/CommunityEvents', '/ReferCompany', '/PartnerReferral',
+  '/ReferralEligibility',
+  // Public sign-up and request landing pages
+  '/AgentSignup', '/VendorSignup', '/DIYSaleSignup', '/claim-business', '/agent-request',
+];
+
 function escapeXml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -115,6 +152,11 @@ Deno.serve(async (req) => {
     entries.push(urlEntry(`${BASE_URL}/wanted`, '0.7', 'daily'));
     entries.push(urlEntry(`${BASE_URL}/price-guide`, '0.7', 'weekly'));
 
+    // Public pages carried over from the generated sitemap (see EXTRA_PUBLIC_PATHS)
+    for (const path of EXTRA_PUBLIC_PATHS) {
+      entries.push(urlEntry(`${BASE_URL}${path}`, '0.6', 'monthly'));
+    }
+
     // State pages
     for (const state of US_STATES) {
       entries.push(urlEntry(`${BASE_URL}/StateCities?state=${state}`, '0.8', 'weekly'));
@@ -182,13 +224,22 @@ Deno.serve(async (req) => {
       if (kg.slug) entries.push(urlEntry(`${BASE_URL}/price-guide?slug=${encodeURIComponent(kg.slug)}`, '0.7', 'weekly', [], isoDate(kg.updated_date)));
     }
 
+    // A duplicated record (two hubs sharing one slug) must never emit two <url> entries.
+    const seenLocs = new Set();
+    const uniqueEntries = entries.filter(entry => {
+      const loc = entry.match(/<loc>([^<]+)<\/loc>/)?.[1];
+      if (!loc || seenLocs.has(loc)) return false;
+      seenLocs.add(loc);
+      return true;
+    });
+
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${entries.join('\n')}
+${uniqueEntries.join('\n')}
 </urlset>`;
 
-    console.log(`sitemap: ${entries.length} urls, ${sales.length} sales, ${saleImageTotal} sale images`);
+    console.log(`sitemap: ${uniqueEntries.length} urls, ${sales.length} sales, ${saleImageTotal} sale images`);
 
     return new Response(xml, {
       status: 200,
