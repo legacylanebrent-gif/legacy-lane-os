@@ -2,6 +2,10 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const BASE_URL = 'https://estatesalen.com';
 
+// Google allows up to 1,000 image entries per <url>. The old 10-photo cap was an
+// app-side choice, not a platform limit, so every eligible public gallery photo is listed.
+const MAX_IMAGES_PER_URL = 1000;
+
 const US_STATES = [
   'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN',
   'IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH',
@@ -10,40 +14,90 @@ const US_STATES = [
 ];
 
 function escapeXml(str) {
-  return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }
 
-function urlEntry(loc, priority = '0.5', changefreq = 'weekly', images = []) {
-  const imageXml = images.slice(0, 10).map(img => `    <image:image>
+function isoDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function urlEntry(loc, priority = '0.5', changefreq = 'weekly', images = [], lastmod = null) {
+  const lastmodXml = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : '';
+
+  const imageXml = images.slice(0, MAX_IMAGES_PER_URL).map(img => `    <image:image>
       <image:loc>${escapeXml(img.url)}</image:loc>
       <image:title>${escapeXml(img.title)}</image:title>
       <image:caption>${escapeXml(img.caption)}</image:caption>
     </image:image>`).join('\n');
 
   return `  <url>
-    <loc>${loc}</loc>
+    <loc>${escapeXml(loc)}</loc>${lastmodXml}
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
 ${imageXml}
   </url>`;
 }
 
+// Optional collections must never take the whole feed down (one bad query used to 500 it).
+async function optional(label, load) {
+  try {
+    return await load();
+  } catch (error) {
+    console.error(`sitemap: skipped ${label}: ${error.message}`);
+    return [];
+  }
+}
+
+/**
+ * Photos shown in the public gallery. Mirrors EstateSaleDetail: anything not
+ * explicitly excluded from public is gallery-visible; kept/retained photos are not.
+ */
+function publicGalleryImages(sale, location) {
+  const gallery = (sale.images || []).filter(
+    img => !img || typeof img === 'string' || img.excluded_from_public !== true
+  );
+
+  return gallery
+    .map(img => (typeof img === 'string' ? { url: img } : img))
+    .filter(img => img && typeof img.url === 'string' && img.url.startsWith('http'))
+    .map(img => ({
+      url: img.url,
+      title: img.name || `${sale.title}${location ? ` — ${location}` : ''} estate sale item`,
+      caption: img.description ||
+        `Estate sale item from ${sale.title}${location ? ` in ${location}` : ''}. ${(sale.categories || []).slice(0, 3).join(', ')}.`
+    }));
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
 
-    // Fetch all public data in parallel
-    const [sales, operators, cityHubs, catHubs, brandHubs, blogPages, companyPages, recaps, priceGuides, wantedItems] = await Promise.all([
-      base44.asServiceRole.entities.EstateSale.filter({ status: { $in: ['upcoming', 'active'] }, sale_type: { $ne: 'buyout_or_cleanout' } }, '-created_date', 500),
-      base44.asServiceRole.entities.FutureEstateOperator.list('-created_date', 1000),
-      base44.asServiceRole.entities.SEOCityHub.filter({ status: 'published' }, '-updated_date', 2000),
-      base44.asServiceRole.entities.SEOCategoryHub.filter({ status: 'published' }, '-updated_date', 500),
-      base44.asServiceRole.entities.SEOBrandHub.filter({ status: 'published' }, '-updated_date', 1000),
-      base44.asServiceRole.entities.SEOPage.filter({ page_type: 'blog', status: 'published' }, '-published_at', 1000),
-      base44.asServiceRole.entities.SEOPage.filter({ page_type: 'company', status: 'published' }, '-updated_date', 500),
-      base44.asServiceRole.entities.SaleRecap.filter({ status: 'published' }, '-updated_date', 500),
-      base44.asServiceRole.entities.ItemKnowledge.filter({ status: 'published' }, '-updated_date', 2000),
-      base44.asServiceRole.entities.WantedItem.filter({ status: 'active', public_visibility: true }, '-created_date', 500),
+    // The sale feed is the reason this endpoint exists: if it fails, fail loudly.
+    const sales = await base44.asServiceRole.entities.EstateSale.filter(
+      { status: { $in: ['upcoming', 'active'] }, sale_type: { $ne: 'buyout_or_cleanout' } },
+      '-created_date',
+      500
+    );
+
+    const [operators, cityHubs, catHubs, brandHubs, blogPages, companyPages, recaps, priceGuides] = await Promise.all([
+      optional('operators', () => base44.asServiceRole.entities.FutureEstateOperator.list('-created_date', 1000)),
+      optional('city hubs', () => base44.asServiceRole.entities.SEOCityHub.filter({ status: 'published' }, '-updated_date', 2000)),
+      optional('category hubs', () => base44.asServiceRole.entities.SEOCategoryHub.filter({ status: 'published' }, '-updated_date', 500)),
+      optional('brand hubs', () => base44.asServiceRole.entities.SEOBrandHub.filter({ status: 'published' }, '-updated_date', 1000)),
+      optional('blog pages', () => base44.asServiceRole.entities.SEOPage.filter({ page_type: 'blog', status: 'published' }, '-published_at', 1000)),
+      optional('company pages', () => base44.asServiceRole.entities.SEOPage.filter({ page_type: 'company', status: 'published' }, '-updated_date', 500)),
+      optional('sale recaps', () => base44.asServiceRole.entities.SaleRecap.filter({ status: 'published' }, '-updated_date', 500)),
+      // ItemKnowledge has no `status` field. Its public visibility flag is
+      // public_status === 'approved_public'; private / review_needed / rejected
+      // records are never listed here.
+      optional('price guides', () => base44.asServiceRole.entities.ItemKnowledge.filter({ public_status: 'approved_public' }, '-updated_date', 2000)),
     ]);
 
     const entries = [];
@@ -66,29 +120,25 @@ Deno.serve(async (req) => {
       entries.push(urlEntry(`${BASE_URL}/StateCities?state=${state}`, '0.8', 'weekly'));
     }
 
-    // Active / upcoming sale pages with full image data — highest SEO value
+    // Public sale pages — canonical URL is the id-based detail route the site itself
+    // declares canonical, with every gallery photo as an image entry.
+    let saleImageTotal = 0;
     for (const sale of sales) {
+      if (!sale?.id) continue;
+
       const city = sale.property_address?.city || '';
       const state = sale.property_address?.state || '';
       const location = city && state ? `${city}, ${state}` : '';
+      const images = publicGalleryImages(sale, location);
+      saleImageTotal += images.length;
 
-      const images = (sale.images || [])
-        .filter(img => {
-          const url = typeof img === 'string' ? img : img?.url;
-          return url && url.startsWith('http');
-        })
-        .map(img => {
-          const url = typeof img === 'string' ? img : img?.url;
-          const name = typeof img === 'object' ? (img.name || '') : '';
-          const desc = typeof img === 'object' ? (img.description || '') : '';
-          return {
-            url,
-            title: name || `${sale.title}${location ? ` — ${location}` : ''} estate sale item`,
-            caption: desc || `Estate sale item from ${sale.title}${location ? ` in ${location}` : ''}. ${(sale.categories || []).slice(0, 3).join(', ')}.`
-          };
-        });
-
-      entries.push(urlEntry(`${BASE_URL}/EstateSaleDetail?id=${sale.id}`, '0.9', 'daily', images));
+      entries.push(urlEntry(
+        `${BASE_URL}/EstateSaleDetail?id=${sale.id}`,
+        '0.9',
+        'daily',
+        images,
+        isoDate(sale.updated_date)
+      ));
     }
 
     // State finder pages
@@ -99,37 +149,37 @@ Deno.serve(async (req) => {
 
     // City / County hub pages
     for (const hub of cityHubs) {
-      if (hub.slug) entries.push(urlEntry(`${BASE_URL}/estate-sales?slug=${encodeURIComponent(hub.slug)}`, '0.8', 'weekly'));
+      if (hub.slug) entries.push(urlEntry(`${BASE_URL}/estate-sales?slug=${encodeURIComponent(hub.slug)}`, '0.8', 'weekly', [], isoDate(hub.updated_date)));
     }
 
     // Category hub pages
     for (const hub of catHubs) {
-      if (hub.slug) entries.push(urlEntry(`${BASE_URL}/categories?slug=${encodeURIComponent(hub.slug)}`, '0.7', 'weekly'));
+      if (hub.slug) entries.push(urlEntry(`${BASE_URL}/categories?slug=${encodeURIComponent(hub.slug)}`, '0.7', 'weekly', [], isoDate(hub.updated_date)));
     }
 
     // Brand hub pages
     for (const hub of brandHubs) {
-      if (hub.slug) entries.push(urlEntry(`${BASE_URL}/brands?slug=${encodeURIComponent(hub.slug)}`, '0.6', 'weekly'));
+      if (hub.slug) entries.push(urlEntry(`${BASE_URL}/brands?slug=${encodeURIComponent(hub.slug)}`, '0.6', 'weekly', [], isoDate(hub.updated_date)));
     }
 
     // Blog posts
     for (const post of blogPages) {
-      if (post.slug) entries.push(urlEntry(`${BASE_URL}/blog-post?slug=${encodeURIComponent(post.slug)}`, '0.7', 'monthly'));
+      if (post.slug) entries.push(urlEntry(`${BASE_URL}/blog-post?slug=${encodeURIComponent(post.slug)}`, '0.7', 'monthly', [], isoDate(post.published_at || post.updated_date)));
     }
 
     // Company profile pages
     for (const page of companyPages) {
-      if (page.slug) entries.push(urlEntry(`${BASE_URL}/companies?slug=${encodeURIComponent(page.slug)}`, '0.6', 'monthly'));
+      if (page.slug) entries.push(urlEntry(`${BASE_URL}/companies?slug=${encodeURIComponent(page.slug)}`, '0.6', 'monthly', [], isoDate(page.updated_date)));
     }
 
     // Sale recaps
     for (const recap of recaps) {
-      if (recap.slug) entries.push(urlEntry(`${BASE_URL}/sale-recap?slug=${encodeURIComponent(recap.slug)}`, '0.7', 'monthly'));
+      if (recap.slug) entries.push(urlEntry(`${BASE_URL}/sale-recap?slug=${encodeURIComponent(recap.slug)}`, '0.7', 'monthly', [], isoDate(recap.updated_date)));
     }
 
-    // Price guides
+    // Price guides (approved public ItemKnowledge only)
     for (const kg of priceGuides) {
-      if (kg.slug) entries.push(urlEntry(`${BASE_URL}/price-guide?slug=${encodeURIComponent(kg.slug)}`, '0.7', 'weekly'));
+      if (kg.slug) entries.push(urlEntry(`${BASE_URL}/price-guide?slug=${encodeURIComponent(kg.slug)}`, '0.7', 'weekly', [], isoDate(kg.updated_date)));
     }
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -138,14 +188,18 @@ Deno.serve(async (req) => {
 ${entries.join('\n')}
 </urlset>`;
 
+    console.log(`sitemap: ${entries.length} urls, ${sales.length} sales, ${saleImageTotal} sale images`);
+
     return new Response(xml, {
       status: 200,
       headers: {
-        'Content-Type': 'application/xml',
-        'Cache-Control': 'public, max-age=3600',
+        'Content-Type': 'application/xml; charset=utf-8',
+        // Short cache so a publish or photo update reaches the feed quickly.
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
       },
     });
   } catch (error) {
+    console.error('sitemap: generation failed', error.message);
     return new Response(`Error generating sitemap: ${error.message}`, { status: 500 });
   }
 });
