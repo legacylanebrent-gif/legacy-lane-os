@@ -1,0 +1,75 @@
+{
+  "name": "IntegrationClientRegistration",
+  "type": "object",
+  "description": "This app's own OAuth client identity at an external provider, obtained once and reused for every company. HeyGen issues client ids through open dynamic registration, so the first company that connects registers this app automatically and no operator ever looks a client id up. The stored record holds only the public client id, the exact callback address it was registered for, and when it was issued. It is not a credential: no secret or token is ever stored here, and a callback address change re-registers instead of reusing a stale identity. Written and read only by server functions; admins can inspect it for support.",
+  "properties": {
+    "provider": {
+      "type": "string",
+      "enum": [
+        "heygen"
+      ],
+      "default": "heygen",
+      "enumColors": [
+        "purple"
+      ],
+      "description": "Provider this client identity belongs to."
+    },
+    "client_id": {
+      "type": "string",
+      "description": "Public OAuth client id the provider issued for this app. Not a secret."
+    },
+    "redirect_uri": {
+      "type": "string",
+      "description": "Exact callback address the client was registered for. A different address requires a new registration."
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Client name as the provider recorded it, which can differ from the name requested."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "dynamic_registration",
+        "manual"
+      ],
+      "default": "dynamic_registration",
+      "enumColors": [
+        "blue",
+        "gray"
+      ],
+      "description": "dynamic_registration = issued by the provider's registration endpoint; manual = recorded from an approved client the provider granted."
+    },
+    "registered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this client id was obtained or last re-registered."
+    }
+  },
+  "required": [
+    "provider",
+    "client_id",
+    "redirect_uri"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

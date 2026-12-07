@@ -3,6 +3,7 @@ import { randomToken, pkceChallenge } from "../../shared/integrationCrypto.ts";
 import {
   HEYGEN_ENDPOINTS,
   heygenConfig,
+  resolveClientId,
   providerGate,
   resolveCompanyAuthority,
   canManage,
@@ -38,13 +39,36 @@ export default async function (req) {
     }
 
     const config = heygenConfig();
-    const missing = [];
-    if (!config.clientId) missing.push("HEYGEN_OAUTH_CLIENT_ID");
-    if (!config.redirectUri) missing.push("HEYGEN_OAUTH_REDIRECT_URI");
-    if (!config.encryptionReady) missing.push("HEYGEN_TOKEN_ENCRYPTION_KEY");
-    if (missing.length) {
+    if (!config.encryptionReady) {
       return Response.json(
-        { error: { code: "integration_not_configured", message: "HeyGen integration is missing configuration" }, missing },
+        {
+          error: { code: "integration_not_configured", message: "HeyGen integration is missing its encryption key" },
+          missing: ["HEYGEN_TOKEN_ENCRYPTION_KEY"],
+        },
+        { status: 503 }
+      );
+    }
+
+    // This app's own HeyGen client id. HeyGen issues it through open dynamic
+    // registration, so the first company to connect registers it automatically and no
+    // operator ever supplies one.
+    let clientId;
+    try {
+      clientId = await resolveClientId(base44.asServiceRole, { register: true });
+    } catch (registrationError) {
+      return Response.json(
+        {
+          error: {
+            code: registrationError.code || "client_registration_failed",
+            message: registrationError.message,
+          },
+        },
+        { status: 502 }
+      );
+    }
+    if (!clientId) {
+      return Response.json(
+        { error: { code: "integration_not_configured", message: "HeyGen client registration is unavailable" } },
         { status: 503 }
       );
     }
@@ -84,7 +108,7 @@ export default async function (req) {
 
     const authorizeUrl = new URL(HEYGEN_ENDPOINTS.authorize);
     authorizeUrl.searchParams.set("response_type", "code");
-    authorizeUrl.searchParams.set("client_id", config.clientId);
+    authorizeUrl.searchParams.set("client_id", clientId);
     authorizeUrl.searchParams.set("redirect_uri", config.redirectUri);
     authorizeUrl.searchParams.set("scope", HEYGEN_ENDPOINTS.scope);
     authorizeUrl.searchParams.set("state", state);

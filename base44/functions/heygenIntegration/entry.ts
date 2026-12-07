@@ -1,6 +1,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 import {
   heygenConfig,
+  resolveClientId,
   providerGate,
   resolveCompanyAuthority,
   canManage,
@@ -56,8 +57,8 @@ export default async function (req) {
         canManage: manager,
         gate,
         config: {
-          clientIdConfigured: Boolean(config.clientId),
-          redirectUriConfigured: Boolean(config.redirectUri),
+          redirectUri: config.redirectUri,
+          clientRegistered: Boolean(await resolveClientId(service)),
           encryptionReady: config.encryptionReady,
         },
         connection: sanitizeConnection(connection),

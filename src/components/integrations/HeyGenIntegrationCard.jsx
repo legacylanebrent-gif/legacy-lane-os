@@ -134,7 +134,7 @@ export default function HeyGenIntegrationCard() {
   const status = STATUS_STYLES[connection?.status || 'not_connected'] || STATUS_STYLES.not_connected;
   const credits = readCredits(connection?.account_snapshot);
   const plan = readPlan(connection?.account_snapshot);
-  const blocked = gate?.blocked !== false;
+  const blocked = gate?.blocked === true;
   const canManage = state?.canManage === true;
   const isConnected = connection?.status === 'connected';
 
@@ -180,14 +180,20 @@ export default function HeyGenIntegrationCard() {
           </div>
         )}
 
-        {blocked && gate && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-900 space-y-1.5">
+        {gate?.summary && (
+          <div
+            className={`rounded-md border px-3 py-3 text-sm space-y-1.5 ${
+              blocked
+                ? 'border-amber-300 bg-amber-50 text-amber-900'
+                : 'border-slate-200 bg-slate-50 text-slate-700'
+            }`}
+          >
             <div className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="w-4 h-4" />
-              Activation blocked by the provider
+              {blocked ? 'Connecting is turned off for this app' : 'Before you connect'}
             </div>
             <p>{gate.summary}</p>
-            <p className="text-amber-800">{gate.requirement}</p>
+            <p className={blocked ? 'text-amber-800' : 'text-slate-600'}>{gate.requirement}</p>
             {gate.evidence && (
               <a
                 href={gate.evidence}

@@ -24,16 +24,18 @@ export const HEYGEN_ENDPOINTS = {
   scope: "openid profile email",
 };
 
-// HeyGen's own documentation states that Remote MCP sign-in is limited to its
-// supported first-party agent clients, and that apps where end users connect their own
-// HeyGen accounts are refused with "Invalid redirect_uri: not registered for this
-// client". Until HeyGen registers this client, activation stays blocked.
-export const HEYGEN_PROVIDER_GATE = {
-  code: "provider_policy_restricted",
+// HeyGen documents that Remote MCP sign-in is meant for its own supported agent clients,
+// and warns that an app whose users connect their own accounts is refused with
+// "Invalid redirect_uri: not registered for this client". Live discovery shows open
+// dynamic registration accepting this app's own callback address, so the warning is shown
+// to the operator rather than hard-blocking the attempt: if HeyGen refuses after sign-in,
+// its exact message is recorded on the connection as evidence.
+export const HEYGEN_PROVIDER_NOTICE = {
+  code: "provider_policy_warning",
   summary:
-    'HeyGen restricts Remote MCP sign-in to its own supported agent clients. An app where its users connect their HeyGen accounts is refused with "Invalid redirect_uri: not registered for this client".',
+    'HeyGen documents that connecting a HeyGen account from inside another app is not supported, and warns it may refuse with "Invalid redirect_uri: not registered for this client".',
   requirement:
-    "HeyGen must register EstateSalen as an approved OAuth client for this redirect URI (or grant a commercial OAuth client). HeyGen's documented path for platforms is its REST API with a per-company API key.",
+    "If HeyGen refuses after sign-in, its exact message is recorded on this card. HeyGen's documented path for platforms is its REST API with a per-company API key.",
   evidence: "https://developers.heygen.com/docs/mcp/overview#building-an-app-or-platform-use-the-api",
 };
 
@@ -46,18 +48,93 @@ function readSecret(name) {
   }
 }
 
+// The callback address HeyGen sends the operator back to. It is an address, not a
+// credential, so it is derived from this app's own function URL instead of being asked for.
+export const HEYGEN_REDIRECT_URI = "https://estatesalen.base44.app/functions/heygenOAuthCallback";
+const HEYGEN_REGISTER = "https://api2.heygen.com/v1/oauth/register";
+
 export function heygenConfig() {
   return {
-    clientId: readSecret("HEYGEN_OAUTH_CLIENT_ID"),
-    redirectUri: readSecret("HEYGEN_OAUTH_REDIRECT_URI"),
+    redirectUri: readSecret("HEYGEN_OAUTH_REDIRECT_URI") || HEYGEN_REDIRECT_URI,
     encryptionReady: encryptionConfigured(),
     billableAllowed: readSecret("HEYGEN_ALLOW_BILLABLE") === "true",
   };
 }
 
 export function providerGate() {
-  const open = readSecret("HEYGEN_OAUTH_GATE_OPEN") === "true";
-  return { ...HEYGEN_PROVIDER_GATE, blocked: !open };
+  return { ...HEYGEN_PROVIDER_NOTICE, blocked: readSecret("HEYGEN_OAUTH_GATE_CLOSED") === "true" };
+}
+
+// ── OAuth client identity ────────────────────────────────────────────────────
+// EstateSalen's own client id at HeyGen. HeyGen issues it through open dynamic
+// registration, so it is obtained and stored the first time a company connects and
+// nobody has to look it up. A secret still wins when one is set, which lets a
+// HeyGen-approved client be swapped in without a code change.
+
+export async function resolveClientId(service, options = {}) {
+  const fromSecret = readSecret("HEYGEN_OAUTH_CLIENT_ID");
+  if (fromSecret) return fromSecret;
+
+  const redirectUri = heygenConfig().redirectUri;
+  const stored = pageOf(
+    await service.entities.IntegrationClientRegistration.filter({ provider: "heygen" }, { limit: 1 })
+  )[0];
+
+  if (stored && stored.client_id && stored.redirect_uri === redirectUri) return stored.client_id;
+  if (!options.register) return null;
+
+  return await registerClient(service, redirectUri);
+}
+
+async function registerClient(service, redirectUri) {
+  const response = await fetch(HEYGEN_REGISTER, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      client_name: "EstateSalen",
+      redirect_uris: [redirectUri],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+      scope: HEYGEN_ENDPOINTS.scope,
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+
+  const text = await response.text().catch(() => "");
+  let payload = null;
+  try {
+    payload = text ? JSON.parse(text) : null;
+  } catch {
+    payload = null;
+  }
+
+  const clientId = payload && payload.client_id ? String(payload.client_id) : null;
+  if (!response.ok || !clientId) {
+    const error = new Error(
+      sanitizeProviderMessage(
+        (payload && (payload.error_description || payload.error)) || `Registration failed (${response.status})`
+      )
+    );
+    error.code = "client_registration_failed";
+    throw error;
+  }
+
+  const patch = {
+    provider: "heygen",
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    client_name: String((payload && payload.client_name) || "EstateSalen"),
+    source: "dynamic_registration",
+    registered_at: new Date().toISOString(),
+  };
+  const existing = pageOf(
+    await service.entities.IntegrationClientRegistration.filter({ provider: "heygen" }, { limit: 1 })
+  )[0];
+  if (existing) await service.entities.IntegrationClientRegistration.update(existing.id, patch);
+  else await service.entities.IntegrationClientRegistration.create(patch);
+
+  return clientId;
 }
 
 function pageOf(result) {
@@ -253,7 +330,6 @@ export async function storeCredentials(service, connection, bundle, extra = {}) 
 }
 
 export async function ensureAccessToken(service, connection) {
-  const config = heygenConfig();
   const aad = `${connection.company_id}:${connection.provider}`;
   const credentials = await decryptCredentials(connection.credential_ciphertext, aad).catch(() => null);
 
@@ -267,14 +343,15 @@ export async function ensureAccessToken(service, connection) {
   const fresh = !expiresAt || expiresAt - Date.now() > 60000;
   if (fresh) return { accessToken: credentials.access_token, credentials };
 
-  if (!config.clientId) {
+  const clientId = await resolveClientId(service);
+  if (!clientId) {
     const error = new Error("OAuth client is not configured");
     error.code = "client_configuration_error";
     throw error;
   }
 
   try {
-    const bundle = await refreshTokenBundle(credentials, config.clientId);
+    const bundle = await refreshTokenBundle(credentials, clientId);
     const updated = await storeCredentials(service, connection, bundle, {
       last_error_at: null,
       last_error_code: null,
@@ -477,15 +554,15 @@ export async function callProviderTool(service, connection, toolName, args, acto
 // ── Lifecycle ────────────────────────────────────────────────────────────────
 
 export async function disconnectConnection(service, connection, actor) {
-  const config = heygenConfig();
+  const clientId = await resolveClientId(service);
   const aad = `${connection.company_id}:${connection.provider}`;
   const credentials = await decryptCredentials(connection.credential_ciphertext, aad).catch(() => null);
 
   let revoked = false;
-  if (credentials && credentials.access_token && config.clientId) {
+  if (credentials && credentials.access_token && clientId) {
     const tokens = [credentials.access_token, credentials.refresh_token].filter(Boolean);
     for (const token of tokens) {
-      const result = await postForm(HEYGEN_ENDPOINTS.revoke, { token, client_id: config.clientId }).catch(() => null);
+      const result = await postForm(HEYGEN_ENDPOINTS.revoke, { token, client_id: clientId }).catch(() => null);
       if (result && result.ok) revoked = true;
     }
   }

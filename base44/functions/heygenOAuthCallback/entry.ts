@@ -3,6 +3,7 @@ import { randomToken } from "../../shared/integrationCrypto.ts";
 import {
   HEYGEN_ENDPOINTS,
   heygenConfig,
+  resolveClientId,
   getConnection,
   upsertConnection,
   storeCredentials,
@@ -117,7 +118,13 @@ export default async function (req) {
     }
 
     const config = heygenConfig();
-    if (!config.clientId || !config.encryptionReady) {
+    if (!config.encryptionReady) {
+      return redirect(req, { heygen: "error", reason: "integration_not_configured" });
+    }
+    // The code was issued to this app's own registered client, so it is read back rather
+    // than registered here.
+    const clientId = await resolveClientId(service);
+    if (!clientId) {
       return redirect(req, { heygen: "error", reason: "integration_not_configured" });
     }
 
@@ -127,7 +134,7 @@ export default async function (req) {
         code,
         codeVerifier: attempt.code_verifier,
         redirectUri: attempt.redirect_uri,
-        clientId: config.clientId,
+        clientId,
       });
     } catch (exchangeError) {
       await service.entities.CompanyIntegrationAuthAttempt.update(attempt.id, {
