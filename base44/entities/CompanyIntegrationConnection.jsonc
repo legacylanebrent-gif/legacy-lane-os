@@ -1,0 +1,236 @@
+{
+  "name": "CompanyIntegrationConnection",
+  "type": "object",
+  "description": "One company's connection to an external provider, currently HeyGen. This is the ONLY record that holds a company's provider credentials, and the credential material is encrypted at rest and never returned to a browser. A connection always belongs to exactly one Company and is never shared, borrowed or used as a fallback for another company: every provider request resolves the connection from the requesting user's own company. status is the operator-facing lifecycle state; authorization attempts live in CompanyIntegrationAuthAttempt and are consumed exactly once. Only the company's primary contact (owner) and platform admins may change a connection; company staff may not read credentials at all. capability_summary and account_snapshot are snapshots of what the provider actually reported at the last verification, never estimates.",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "The Company that owns this connection (tenant anchor). One connection per company and provider."
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "heygen"
+      ],
+      "default": "heygen",
+      "enumColors": [
+        "purple"
+      ],
+      "description": "External provider this connection belongs to."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_connected",
+        "authorization_pending",
+        "connected",
+        "reauthorization_required",
+        "disconnected",
+        "provider_unavailable",
+        "connection_error"
+      ],
+      "default": "not_connected",
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "yellow",
+        "gray",
+        "red",
+        "red"
+      ],
+      "description": "not_connected = never authorized; authorization_pending = an OAuth attempt is open; connected = verified with the provider; reauthorization_required = the provider rejected the stored grant; disconnected = the operator removed it and credentials were deleted; provider_unavailable = the provider could not be reached; connection_error = the provider returned an error that needs a human."
+    },
+    "authorized_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Company users allowed to see and manage this connection (the company owner). Staff membership in the Company is deliberately NOT enough."
+    },
+    "account_label": {
+      "type": "string",
+      "description": "Provider account display name, as the provider reported it."
+    },
+    "account_email": {
+      "type": "string",
+      "description": "Provider account email, as the provider reported it."
+    },
+    "provider_account_id": {
+      "type": "string",
+      "description": "Provider-side account identifier (subject) of the authorized account."
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Scopes the provider actually granted, as returned by the token endpoint."
+    },
+    "credential_ciphertext": {
+      "type": "string",
+      "description": "AES-256-GCM ciphertext of the provider token bundle (access token, refresh token, expiry). Encrypted with the app's encryption key and bound to this company and provider, so a ciphertext cannot be moved to another company's record. Never returned to any browser, and unreadable by app users.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "access_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the stored access token expires. Used to refresh before a provider call."
+    },
+    "refresh_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the refresh token expires, when the provider states it."
+    },
+    "connected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "disconnected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_used_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_error_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_error_code": {
+      "type": "string",
+      "description": "Normalized error code. Never a raw provider payload and never a credential."
+    },
+    "last_error_message": {
+      "type": "string",
+      "description": "Sanitized, operator-readable error message."
+    },
+    "rate_limited_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Set when the provider returned a rate limit; no provider call is attempted before this time."
+    },
+    "capabilities": {
+      "type": "object",
+      "default": {},
+      "description": "Raw discovery snapshot: the provider's tool names, schemas and any account limits it reported. Discovery output only, never hand-written."
+    },
+    "capability_summary": {
+      "type": "array",
+      "default": [],
+      "description": "EstateSalen capability registry evaluated against the account's actual discovered tools: each entry says whether the capability is supported and which tools back it.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "supported": {
+            "type": "boolean"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "account_snapshot": {
+      "type": "object",
+      "default": {},
+      "description": "What the provider reported about the account: remaining credits, subscription and billing details. Absent values stay absent rather than being estimated."
+    },
+    "discovered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "audit": {
+      "type": "array",
+      "default": [],
+      "description": "Append-only lifecycle history for this connection: authorization started, completed, denied, replayed callback rejected, verified, capability discovery, provider error, token refresh, disconnect. Never rewritten, never contains a credential.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string"
+          },
+          "actor_name": {
+            "type": "string"
+          },
+          "status_from": {
+            "type": "string"
+          },
+          "status_to": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "company_id",
+    "provider",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.authorized_user_ids": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "name": "CompanyIntegrationAuthAttempt",
+  "type": "object",
+  "description": "One open (or finished) OAuth authorization attempt for a company integration. It exists so a callback can be validated and replayed only once: state is a single-use random value bound to the initiating company and user, code_verifier is the PKCE secret for that attempt, and expires_at closes an abandoned attempt. A consumed attempt can never be used again, which is what stops callback replay. Written and read only by server functions; no browser may create, read or change one, and the record never holds a provider token.",
+  "properties": {
+    "state": {
+      "type": "string",
+      "description": "Single-use OAuth state value. Random, bound to this attempt, and matched exactly on callback."
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "heygen"
+      ],
+      "default": "heygen",
+      "enumColors": [
+        "purple"
+      ]
+    },
+    "company_id": {
+      "type": "string",
+      "description": "Company the attempt was started for. A callback can only ever create a connection for this company."
+    },
+    "initiated_by": {
+      "type": "string",
+      "description": "User ID that started the authorization."
+    },
+    "initiated_by_name": {
+      "type": "string"
+    },
+    "code_verifier": {
+      "type": "string",
+      "description": "PKCE code verifier for this attempt (S256). Server-side only."
+    },
+    "redirect_uri": {
+      "type": "string",
+      "description": "Exact redirect URI sent with the authorization request, reused unchanged at token exchange."
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "After this time the attempt is dead and the callback is refused."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "consumed",
+        "denied",
+        "expired",
+        "error"
+      ],
+      "default": "pending",
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray",
+        "gray",
+        "red"
+      ],
+      "description": "pending = waiting for the callback; consumed = callback accepted and exchanged (single use); denied = the operator refused consent at the provider; expired = the window passed; error = the exchange failed."
+    },
+    "consumed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "consume_token": {
+      "type": "string",
+      "description": "Random value written when the callback claims the attempt, used to prove which request consumed it."
+    },
+    "error_code": {
+      "type": "string"
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "state",
+    "provider",
+    "company_id",
+    "initiated_by",
+    "expires_at",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
