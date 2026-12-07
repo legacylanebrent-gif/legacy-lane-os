@@ -50,7 +50,10 @@ function readSecret(name) {
 
 // The callback address HeyGen sends the operator back to. It is an address, not a
 // credential, so it is derived from this app's own function URL instead of being asked for.
-export const HEYGEN_REDIRECT_URI = "https://estatesalen.base44.app/functions/heygenOAuthCallback";
+// It must be the PUBLISHED production domain: HeyGen's sign-in page refuses a platform
+// preview host with "Invalid redirect URI", and this exact address is what the operator's
+// browser is returned to, so it is the app the operator actually uses.
+export const HEYGEN_REDIRECT_URI = "https://estatesalen.com/functions/heygenOAuthCallback";
 const HEYGEN_REGISTER = "https://api2.heygen.com/v1/oauth/register";
 
 export function heygenConfig() {
@@ -80,10 +83,14 @@ export async function resolveClientId(service, options = {}) {
     await service.entities.IntegrationClientRegistration.filter({ provider: "heygen" }, { limit: 1 })
   )[0];
 
-  if (stored && stored.client_id && stored.redirect_uri === redirectUri) return stored.client_id;
-  if (!options.register) return null;
+  // HeyGen issues ONE shared client id and rewrites that client's redirect address on
+  // every registration, so a stored id is not proof the address is still claimed. A
+  // connect therefore always re-registers immediately before authorizing, which makes the
+  // address HeyGen checks exactly the one this attempt sends.
+  if (options.register) return await registerClient(service, redirectUri);
 
-  return await registerClient(service, redirectUri);
+  if (stored && stored.client_id && stored.redirect_uri === redirectUri) return stored.client_id;
+  return null;
 }
 
 async function registerClient(service, redirectUri) {
