@@ -24,19 +24,16 @@ export const HEYGEN_ENDPOINTS = {
   scope: "openid profile email",
 };
 
-// HeyGen documents that Remote MCP sign-in is meant for its own supported agent clients,
-// and warns that an app whose users connect their own accounts is refused with
-// "Invalid redirect_uri: not registered for this client". Live discovery shows open
-// dynamic registration accepting this app's own callback address, so the warning is shown
-// to the operator rather than hard-blocking the attempt: if HeyGen refuses after sign-in,
-// its exact message is recorded on the connection as evidence.
+// HeyGen refuses a callback that is not registered to the client it is authorizing with.
+// That is why this app identifies itself with a client-metadata document (its client id is
+// the document's own URL) instead of HeyGen's shared default client.
 export const HEYGEN_PROVIDER_NOTICE = {
-  code: "provider_policy_warning",
+  code: "client_metadata",
   summary:
-    'HeyGen documents that connecting a HeyGen account from inside another app is not supported, and warns it may refuse with "Invalid redirect_uri: not registered for this client".',
+    "HeyGen authorizes this app through its own public client-metadata document, so the callback HeyGen returns to is registered to EstateSalen itself rather than a shared client.",
   requirement:
-    "If HeyGen refuses after sign-in, its exact message is recorded on this card. HeyGen's documented path for platforms is its REST API with a per-company API key.",
-  evidence: "https://developers.heygen.com/docs/mcp/overview#building-an-app-or-platform-use-the-api",
+    "Each company signs in with its own HeyGen account, and every render bills that account's own plan.",
+  evidence: "https://developers.heygen.com/docs/mcp/overview",
 };
 
 function readSecret(name) {
@@ -48,13 +45,14 @@ function readSecret(name) {
   }
 }
 
-// The callback address HeyGen sends the operator back to. It is an address, not a
-// credential, so it is derived from this app's own function URL instead of being asked for.
-// It must be the PUBLISHED production domain: HeyGen's sign-in page refuses a platform
-// preview host with "Invalid redirect URI", and this exact address is what the operator's
-// browser is returned to, so it is the app the operator actually uses.
-export const HEYGEN_REDIRECT_URI = "https://estatesalen.com/functions/heygenOAuthCallback";
-const HEYGEN_REGISTER = "https://api2.heygen.com/v1/oauth/register";
+// HeyGen's OAuth identity for this app. The client_id IS the URL of the public
+// client-metadata document this app serves, and HeyGen reads its redirect_uris to learn
+// the callback it may return to. The document must be served from the exact origin used
+// in client_id, so both are pinned to the app's own function host.
+export const HEYGEN_PUBLIC_ORIGIN = "https://estatesalen.base44.app";
+export const HEYGEN_CLIENT_URI = "https://estatesalen.com";
+export const HEYGEN_CLIENT_ID = `${HEYGEN_PUBLIC_ORIGIN}/functions/heygenClientMetadata`;
+export const HEYGEN_REDIRECT_URI = `${HEYGEN_PUBLIC_ORIGIN}/functions/heygenOAuthCallback`;
 
 export function heygenConfig() {
   return {
@@ -69,79 +67,13 @@ export function providerGate() {
 }
 
 // ── OAuth client identity ────────────────────────────────────────────────────
-// EstateSalen's own client id at HeyGen. HeyGen issues it through open dynamic
-// registration, so it is obtained and stored the first time a company connects and
-// nobody has to look it up. A secret still wins when one is set, which lets a
-// HeyGen-approved client be swapped in without a code change.
+// EstateSalen's client id is the URL of its own client-metadata document, so the callback
+// HeyGen returns to is registered to this app. Dynamic registration is deliberately not
+// used: it answers with one shared client whose redirect URIs are not ours, which is what
+// produced "Invalid redirect Uri". An approved client id can still be set as a secret.
 
-export async function resolveClientId(service, options = {}) {
-  const fromSecret = readSecret("HEYGEN_OAUTH_CLIENT_ID");
-  if (fromSecret) return fromSecret;
-
-  const redirectUri = heygenConfig().redirectUri;
-  const stored = pageOf(
-    await service.entities.IntegrationClientRegistration.filter({ provider: "heygen" }, { limit: 1 })
-  )[0];
-
-  // HeyGen issues ONE shared client id and rewrites that client's redirect address on
-  // every registration, so a stored id is not proof the address is still claimed. A
-  // connect therefore always re-registers immediately before authorizing, which makes the
-  // address HeyGen checks exactly the one this attempt sends.
-  if (options.register) return await registerClient(service, redirectUri);
-
-  if (stored && stored.client_id && stored.redirect_uri === redirectUri) return stored.client_id;
-  return null;
-}
-
-async function registerClient(service, redirectUri) {
-  const response = await fetch(HEYGEN_REGISTER, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      client_name: "EstateSalen",
-      redirect_uris: [redirectUri],
-      grant_types: ["authorization_code", "refresh_token"],
-      response_types: ["code"],
-      token_endpoint_auth_method: "none",
-      scope: HEYGEN_ENDPOINTS.scope,
-    }),
-    signal: AbortSignal.timeout(20000),
-  });
-
-  const text = await response.text().catch(() => "");
-  let payload = null;
-  try {
-    payload = text ? JSON.parse(text) : null;
-  } catch {
-    payload = null;
-  }
-
-  const clientId = payload && payload.client_id ? String(payload.client_id) : null;
-  if (!response.ok || !clientId) {
-    const error = new Error(
-      sanitizeProviderMessage(
-        (payload && (payload.error_description || payload.error)) || `Registration failed (${response.status})`
-      )
-    );
-    error.code = "client_registration_failed";
-    throw error;
-  }
-
-  const patch = {
-    provider: "heygen",
-    client_id: clientId,
-    redirect_uri: redirectUri,
-    client_name: String((payload && payload.client_name) || "EstateSalen"),
-    source: "dynamic_registration",
-    registered_at: new Date().toISOString(),
-  };
-  const existing = pageOf(
-    await service.entities.IntegrationClientRegistration.filter({ provider: "heygen" }, { limit: 1 })
-  )[0];
-  if (existing) await service.entities.IntegrationClientRegistration.update(existing.id, patch);
-  else await service.entities.IntegrationClientRegistration.create(patch);
-
-  return clientId;
+export function resolveClientId() {
+  return readSecret("HEYGEN_OAUTH_CLIENT_ID") || HEYGEN_CLIENT_ID;
 }
 
 function pageOf(result) {

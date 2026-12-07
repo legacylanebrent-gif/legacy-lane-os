@@ -49,26 +49,13 @@ export default async function (req) {
       );
     }
 
-    // This app's own HeyGen client id. HeyGen issues it through open dynamic
-    // registration, so the first company to connect registers it automatically and no
-    // operator ever supplies one.
-    let clientId;
-    try {
-      clientId = await resolveClientId(base44.asServiceRole, { register: true });
-    } catch (registrationError) {
-      return Response.json(
-        {
-          error: {
-            code: registrationError.code || "client_registration_failed",
-            message: registrationError.message,
-          },
-        },
-        { status: 502 }
-      );
-    }
+    // This app's own OAuth client id: the URL of its public client-metadata document.
+    // HeyGen fetches that document to learn the callback it may return to, so the
+    // registered callback is this app's own rather than a shared client's.
+    const clientId = resolveClientId();
     if (!clientId) {
       return Response.json(
-        { error: { code: "integration_not_configured", message: "HeyGen client registration is unavailable" } },
+        { error: { code: "integration_not_configured", message: "HeyGen client identity is unavailable" } },
         { status: 503 }
       );
     }
@@ -114,7 +101,6 @@ export default async function (req) {
     authorizeUrl.searchParams.set("state", state);
     authorizeUrl.searchParams.set("code_challenge", challenge);
     authorizeUrl.searchParams.set("code_challenge_method", "S256");
-    authorizeUrl.searchParams.set("resource", HEYGEN_ENDPOINTS.mcp);
 
     return Response.json({
       blocked: false,
