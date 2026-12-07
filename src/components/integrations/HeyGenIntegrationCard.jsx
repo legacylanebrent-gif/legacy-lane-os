@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Video, Loader2, AlertTriangle, CheckCircle2, RefreshCw, Unplug, Plug, ExternalLink } from 'lucide-react';
 import HeyGenCapabilityList from '@/components/integrations/HeyGenCapabilityList';
+import HeyGenAuthorizationNotice from '@/components/integrations/HeyGenAuthorizationNotice';
+import useHeyGenAuthorization from '@/components/integrations/useHeyGenAuthorization';
 
 const STATUS_STYLES = {
   not_connected: { label: 'Not connected', className: 'bg-slate-100 text-slate-700 border-slate-300' },
@@ -57,17 +59,18 @@ export default function HeyGenIntegrationCard() {
     load();
   }, []);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const response = await base44.functions.invoke('heygenIntegration', { action: 'status' });
       setState(response.data);
       setGate(response.data.gate || null);
+      return response.data;
     } catch (err) {
       setError({ code: 'status_failed', message: err?.response?.data?.error?.message || err.message });
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const describeError = (err) => {
     const data = err?.response?.data;
@@ -78,22 +81,9 @@ export default function HeyGenIntegrationCard() {
     };
   };
 
-  const connect = async () => {
-    setBusy('connect');
-    setError(null);
-    try {
-      const response = await base44.functions.invoke('heygenOAuthStart', {});
-      if (response.data?.authorizeUrl) {
-        window.location.href = response.data.authorizeUrl;
-        return;
-      }
-      setError({ code: 'no_authorize_url', message: 'HeyGen did not return an authorization URL.' });
-    } catch (err) {
-      setError(describeError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
+  const { connect, authorizationUrl } = useHeyGenAuthorization({
+    load, describeError, setBusy, setError, setNotice,
+  });
 
   const run = async (action, label, payload = {}) => {
     setBusy(action);
@@ -160,6 +150,7 @@ export default function HeyGenIntegrationCard() {
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <HeyGenAuthorizationNotice authorizationUrl={authorizationUrl} />
         {notice && (
           <div
             className={`rounded-md border px-3 py-2 text-sm ${
