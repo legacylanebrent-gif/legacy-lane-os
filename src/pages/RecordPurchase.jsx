@@ -119,16 +119,16 @@ export default function RecordPurchase() {
   const searchActiveSales = async () => {
     setSearchingActive(true);
     try {
-      const threeDaysAgo = new Date();
-      threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+      const fiveDaysAgo = new Date();
+      fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
 
       const allSales = await base44.entities.EstateSale.list('-created_date', 500);
       const eligible = allSales.filter(s => {
         if (s.status === 'active' || s.status === 'upcoming') return true;
-        // Archived/completed but had a sale date within last 3 days
+        // Archived/completed but had a sale date within the last 5 days
         if ((s.status === 'completed' || s.status === 'archived') && s.sale_dates?.length > 0) {
           const lastDate = s.sale_dates[s.sale_dates.length - 1]?.date;
-          if (lastDate && new Date(lastDate + 'T23:59:59') >= threeDaysAgo) return true;
+          if (lastDate && new Date(lastDate + 'T23:59:59') >= fiveDaysAgo) return true;
         }
         return false;
       });
@@ -285,7 +285,7 @@ export default function RecordPurchase() {
             <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mb-5">
               <Info className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
               <p className="text-sm text-blue-800">
-                You can only record a purchase for a sale you've <strong>checked in at</strong>, or one that is <strong>currently active</strong> or <strong>ended within the past 3 days</strong>.
+                You can only record a purchase for a sale you've <strong>checked in at</strong>, or one that is <strong>currently active</strong> or <strong>ended within the past 5 days</strong>.
               </p>
             </div>
             <form onSubmit={handleSubmit} className="space-y-4">
