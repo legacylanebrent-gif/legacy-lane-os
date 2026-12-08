@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import QRCodeScanner from '@/components/checkin/QRCodeScanner';
+import { CHECK_IN_TYPES, pointsForCheckInType } from '@/components/checkin/checkInTypes';
 
 export default function RewardsCheckins() {
   const [user, setUser] = useState(null);
@@ -376,7 +377,7 @@ function CheckInForm({ onSuccess, onCancel }) {
     location_name: '',
     location_id: '',
     notes: '',
-    points_earned: 10
+    points_earned: pointsForCheckInType('sale_visit')
   });
   const [nearbySales, setNearbySales] = useState([]);
   const [loadingSales, setLoadingSales] = useState(false);
@@ -531,18 +532,28 @@ function CheckInForm({ onSuccess, onCancel }) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <Label>Check-in Type</Label>
-        <Select value={formData.check_in_type} onValueChange={(v) => setFormData({...formData, check_in_type: v})}>
+        <Select
+          value={formData.check_in_type}
+          onValueChange={(v) => setFormData({
+            ...formData,
+            check_in_type: v,
+            points_earned: pointsForCheckInType(v)
+          })}
+        >
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="sale_visit">Estate Sale Visit</SelectItem>
-            <SelectItem value="event_attendance">Event Attendance</SelectItem>
-            <SelectItem value="daily">Daily Check-in</SelectItem>
-            <SelectItem value="milestone">Milestone</SelectItem>
-            <SelectItem value="custom">Custom</SelectItem>
+            {CHECK_IN_TYPES.map((type) => (
+              <SelectItem key={type.value} value={type.value}>
+                {type.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
+        <p className="text-xs text-slate-500 mt-1">
+          {CHECK_IN_TYPES.find(t => t.value === formData.check_in_type)?.hint}
+        </p>
       </div>
 
       <div>
@@ -598,14 +609,9 @@ function CheckInForm({ onSuccess, onCancel }) {
         />
       </div>
 
-      <div>
-        <Label>Points to Award</Label>
-        <Input
-          type="number"
-          value={formData.points_earned}
-          onChange={(e) => setFormData({...formData, points_earned: parseInt(e.target.value) || 0})}
-          min="0"
-        />
+      <div className="rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
+        You earn <span className="font-semibold">{formData.points_earned} points</span> for this check-in.
+        Points are set by the visit type and awarded once per check-in.
       </div>
 
       <div className="flex flex-col sm:flex-row justify-end gap-2 pt-4">

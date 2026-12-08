@@ -21,6 +21,10 @@ Deno.serve(async (req) => {
     //   - the qualifying record must exist and belong to the caller,
     //   - points come from this server-side definition only,
     //   - one reward per (user, action, reference) — ever.
+    // Points per check-in type. The server reads the type off the saved record, so a
+    // browser-supplied number can never change what is awarded.
+    const CHECK_IN_POINTS = { sale_visit: 10, event_attendance: 15, shop_visit: 5 };
+
     const VERIFIED_ACTIONS = {
       purchase_reward: {
         entity: 'Income', label: 'Purchase Reward',
@@ -36,7 +40,7 @@ Deno.serve(async (req) => {
       },
       check_in: {
         entity: 'CheckIn', label: 'Check-in Bonus',
-        compute: () => 10,
+        compute: (r) => CHECK_IN_POINTS[r.check_in_type] || 10,
       },
       operator_referral_sent: {
         entity: 'Referral', label: 'Estate Sale Company Owner Referral Sent',

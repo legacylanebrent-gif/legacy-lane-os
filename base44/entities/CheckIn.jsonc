@@ -8,11 +8,12 @@
         "sale_visit",
         "sale_exit",
         "event_attendance",
+        "shop_visit",
         "daily",
         "milestone",
         "custom"
       ],
-      "description": "Type of check-in. Chapter 20 P1-11 adds 'sale_exit': an operator-recorded EXIT event at an estate sale (location_id = EstateSale id), paired with 'sale_visit' entries so the sale can display an APPROXIMATE people-inside figure (entries minus exits). Manual counting is involved, so the derived number is approximate and never a certification of occupancy."
+      "description": "Type of check-in. Chapter 20 P1-11 adds 'sale_exit': an operator-recorded EXIT event at an estate sale (location_id = EstateSale id), paired with 'sale_visit' entries so the sale can display an APPROXIMATE people-inside figure (entries minus exits). Manual counting is involved, so the derived number is approximate and never a certification of occupancy. 'event_attendance' covers trade shows, flea markets and VIP events; 'shop_visit' covers antique malls, thrift stores and retail shops. 'daily', 'milestone' and 'custom' are retired from the customer form but remain valid for existing records."
     },
     "location_name": {
       "type": "string",
@@ -33,7 +34,7 @@
     "points_earned": {
       "type": "integer",
       "default": 0,
-      "description": "Points earned from this check-in"
+      "description": "Points earned from this check-in, set automatically from check_in_type. Display only: the awarded points are computed server-side from the saved type, never from a value the browser supplies."
     },
     "notes": {
       "type": "string",
