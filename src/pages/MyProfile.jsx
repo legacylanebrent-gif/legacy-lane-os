@@ -28,7 +28,7 @@ import {
   ArrowUpCircle, ArrowDownCircle, Home, Eye, Calendar, ArrowRight,
   ShoppingBag, Share2, MapPin, Globe, Shield, Star, Crosshair,
   Image as ImageIcon, X, Plus, Mail, MessageSquare, Megaphone, Store,
-  Users, FileText, BarChart2, Send, Landmark
+  Users, FileText, BarChart2, Send, Landmark, Sparkles
 } from 'lucide-react';
 import SocialMediaTab from '@/components/profile/SocialMediaTab';
 import { getSaleDisplayStatus } from '@/components/estate/getSaleDisplayStatus';
@@ -36,6 +36,7 @@ import MarketplaceCredentialsTab from '@/components/profile/MarketplaceCredentia
 import InteractiveTerritorySelector from '@/components/profile/InteractiveTerritorySelector';
 import LocationRequiredCard from '@/components/profile/LocationRequiredCard';
 import BuyerPrefsTab from '@/components/profile/BuyerPrefsTab';
+import HouszuSynergyDialog from '@/components/profile/HouszuSynergyDialog';
 import EmailPreferencesTab from '@/components/profile/EmailPreferencesTab.jsx';
 import PaymentSettingsTab from '@/components/profile/PaymentSettingsTab.jsx';
 import IntegrationsTab from '@/components/profile/IntegrationsTab';
@@ -113,6 +114,7 @@ export default function MyProfile() {
   const [newCity, setNewCity] = useState('');
   const [confirmModal, setConfirmModal] = useState({ open: false, title: '', message: '', onConfirm: null });
   const [expandedFeatures, setExpandedFeatures] = useState({});
+  const [houszuSynergyOpen, setHouszuSynergyOpen] = useState(false);
 
   const [form, setForm] = useState({
     // personal
@@ -545,20 +547,21 @@ export default function MyProfile() {
               <div className="flex-1">
                 <h3 className="font-semibold text-slate-800 mb-1">Are you also a Real Estate Agent?</h3>
                 <p className="text-sm text-slate-600 mb-3">Upgrade to the combined <strong>Agent + Estate Sale Company Owner</strong> role to unlock RE listing pipeline, referral deal management, agent partnerships, and a bundled subscription — all in one account.</p>
-                <Button size="sm" className="bg-gradient-to-r from-orange-500 to-cyan-600 hover:from-orange-600 hover:to-cyan-700 text-white gap-2"
-                  onClick={() => setConfirmModal({
-                    open: true,
-                    title: 'Upgrade to Agent + Operator?',
-                    message: 'This unlocks all features from both roles — RE listing pipeline, referral deal management, agent partnerships, and a bundled subscription. Contact support to adjust pricing.',
-                    onConfirm: async () => {
-                      setConfirmModal(p => ({ ...p, open: false }));
-                      await base44.auth.updateMe({ previous_account_type: acct, agent_operator_upgrade_date: new Date().toISOString(), primary_account_type: 'agent_operator' });
-                      setUser(prev => ({ ...prev, previous_account_type: acct, agent_operator_upgrade_date: new Date().toISOString(), primary_account_type: 'agent_operator' }));
-                      await base44.functions.invoke('notifyAdminsOfApplication', { applicant_user_id: user?.id, applicant_name: user?.full_name, applicant_email: user?.email, application_type: 'agent_operator_upgrade', details: `Upgraded from ${acct}` });
-                    }
-                  })}>
-                  <Users className="w-4 h-4" /> Upgrade to Agent + operator
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild size="sm" className="bg-gradient-to-r from-orange-500 to-cyan-600 hover:from-orange-600 hover:to-cyan-700 text-white gap-2">
+                    <a href="https://houszu.com/" target="_blank" rel="noopener noreferrer">
+                      <Users className="w-4 h-4" /> Upgrade to Agent + operator
+                    </a>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-cyan-300 text-cyan-800 hover:bg-cyan-50 gap-2"
+                    onClick={() => setHouszuSynergyOpen(true)}
+                  >
+                    <Sparkles className="w-4 h-4" /> How EstateSalen + Houszu work together
+                  </Button>
+                </div>
               </div>
             </div>
           )}
@@ -1788,6 +1791,8 @@ export default function MyProfile() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <HouszuSynergyDialog open={houszuSynergyOpen} onOpenChange={setHouszuSynergyOpen} />
 
       <SharedFooter />
     </div>
