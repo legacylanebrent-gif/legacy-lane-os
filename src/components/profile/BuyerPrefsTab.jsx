@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import CategorySuggestions from '@/components/profile/CategorySuggestions';
 import AgentGuidedHunt from '@/components/profile/AgentGuidedHunt';
+import WantedItemCard from '@/components/profile/WantedItemCard';
 
 const CATEGORIES = [
   'Antiques', 'Art', 'Books & Media', 'Cameras & Photography',
@@ -58,7 +59,7 @@ export default function BuyerPrefsTab({ user }) {
     distance: 50,
     shipping_ok: true,
     public_visibility: true,
-    allow_dealer_contact: false,
+    allow_dealer_contact: true,
     image_urls: [],
   });
 
@@ -135,7 +136,7 @@ export default function BuyerPrefsTab({ user }) {
       distance: 50,
       shipping_ok: true,
       public_visibility: true,
-      allow_dealer_contact: false,
+      allow_dealer_contact: true,
       image_urls: [],
     });
     setEditingItem(null);
@@ -685,63 +686,13 @@ Format your response as JSON with these fields: title, category, subcategory, br
           {wantedItems.length > 0 ? (
             <div className="space-y-3">
               {wantedItems.map(item => (
-                <div key={item.id} className="flex items-start justify-between p-4 bg-white border rounded-lg hover:border-orange-200 transition-colors">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-semibold text-slate-800 text-sm">{item.title}</h4>
-                      <Badge className={item.status === 'active' ? 'bg-green-100 text-green-700' : item.status === 'fulfilled' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}>
-                        {item.status}
-                      </Badge>
-                      {!item.public_visibility && (
-                        <Badge variant="outline" className="text-slate-400 border-slate-300 gap-1">
-                          <EyeOff className="w-3 h-3" /> Private
-                        </Badge>
-                      )}
-                    </div>
-                    {item.image_urls && item.image_urls.length > 0 && (
-                      <div className="flex gap-2 mb-2 overflow-x-auto">
-                        {item.image_urls.map((url, idx) => (
-                          <img key={idx} src={url} alt={`Item ${idx + 1}`} className="w-16 h-16 object-cover rounded border flex-shrink-0" />
-                        ))}
-                      </div>
-                    )}
-                    {item.description && (
-                      <p className="text-sm text-slate-500 line-clamp-2 mb-2">{item.description}</p>
-                    )}
-                    <div className="flex flex-wrap gap-3 text-xs text-slate-400">
-                      {item.brand && <span className="flex items-center gap-1"><Package className="w-3 h-3" />{item.brand}</span>}
-                      {item.category && <span>{item.category}</span>}
-                      {item.subcategory && <span className="text-amber-600">{item.subcategory}</span>}
-                      {item.era && <Badge variant="secondary" className="text-xs font-normal">{item.era}</Badge>}
-                      {item.condition !== 'any' && <span className="capitalize">{item.condition?.replace(/_/g, ' ')}</span>}
-                      {(item.budget_min || item.budget_max) && (
-                        <span className="flex items-center gap-1 text-green-600 font-medium">
-                          <DollarSign className="w-3 h-3" />
-                          {formatCurrency(item.budget_min)} – {formatCurrency(item.budget_max)}
-                        </span>
-                      )}
-                      {item.zip_code && (
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3" />{item.zip_code} ({item.distance || 50}mi)
-                        </span>
-                      )}
-                      {item.shipping_ok && <Badge variant="secondary" className="text-xs">Shipping OK</Badge>}
-                      {item.allow_dealer_contact && <Badge className="bg-purple-100 text-purple-700 text-xs">Dealer Contact OK</Badge>}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 ml-3 flex-shrink-0">
-                    <Button variant="ghost" size="icon" onClick={() => handleToggleVisibility(item)} title={item.public_visibility ? 'Make private' : 'Make public'}>
-                      {item.public_visibility ? <Eye className="w-4 h-4 text-slate-400" /> : <EyeOff className="w-4 h-4 text-slate-400" />}
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleEditItem(item)}>
-                      <Edit3 className="w-4 h-4 text-slate-400" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDeleteItem(item)}>
-                      <Trash2 className="w-4 h-4 text-red-400" />
-                    </Button>
-                  </div>
-                </div>
+                <WantedItemCard
+                  key={item.id}
+                  item={item}
+                  onToggleVisibility={handleToggleVisibility}
+                  onEdit={handleEditItem}
+                  onDelete={handleDeleteItem}
+                />
               ))}
             </div>
           ) : !showWantedForm && !aiSuggestions ? (

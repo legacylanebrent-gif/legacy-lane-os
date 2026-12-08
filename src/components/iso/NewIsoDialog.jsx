@@ -20,7 +20,7 @@ const STEP_LABEL = {
  */
 export default function NewIsoDialog({ open, onClose, onSaved, onOpenList, accountPreferences }) {
   const [step, setStep] = useState('choose');
-  const [draft, setDraft] = useState({ entry_path: 'describe', exclusions: [], match_mode: 'similar', shipping_ok: true, pickup_ok: true, public_visibility: false });
+  const [draft, setDraft] = useState({ entry_path: 'describe', exclusions: [], match_mode: 'similar', shipping_ok: true, pickup_ok: true, public_visibility: false, allow_dealer_contact: true });
   const [suggestion, setSuggestion] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -28,7 +28,7 @@ export default function NewIsoDialog({ open, onClose, onSaved, onOpenList, accou
 
   const reset = () => {
     setStep('choose');
-    setDraft({ entry_path: 'describe', exclusions: [], match_mode: 'similar', shipping_ok: true, pickup_ok: true, public_visibility: false });
+    setDraft({ entry_path: 'describe', exclusions: [], match_mode: 'similar', shipping_ok: true, pickup_ok: true, public_visibility: false, allow_dealer_contact: true });
     setSuggestion(null);
     setSaving(false);
     setError('');
