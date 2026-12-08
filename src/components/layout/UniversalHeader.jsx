@@ -60,6 +60,33 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
     await base44.auth.logout(createPageUrl('Home'));
   };
 
+  // Operators live in this section, so it sits at the top of their menu.
+  const isOperator = ['estate_sale_operator', 'agent_operator'].includes(user?.primary_account_type);
+
+  const businessSection = (
+    <UserMenuSection label="Selling & Dashboards">
+      {['diy_seller', 'consumer', 'executor', 'home_seller', 'downsizer', 'consignor'].includes(user?.primary_account_type) && (
+        <DropdownMenuItem asChild>
+          <Link to={createPageUrl('MySales')} className="cursor-pointer font-medium">
+            <ShoppingBag className="w-4 h-4 mr-2 text-orange-500" /> My Estate Sales
+          </Link>
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem asChild>
+        <Link to={isAdminUser(user) ? '/AdminDashboard' : createPageUrl('Dashboard')} className="cursor-pointer font-medium text-orange-600">
+          <LayoutDashboard className="w-4 h-4 mr-2" /> Dashboard
+        </Link>
+      </DropdownMenuItem>
+      {isOperator && (
+        <DropdownMenuItem asChild>
+          <Link to={createPageUrl('MySales')} className="cursor-pointer font-medium">
+            <Building2 className="w-4 h-4 mr-2 text-orange-500" /> My Sales
+          </Link>
+        </DropdownMenuItem>
+      )}
+    </UserMenuSection>
+  );
+
   return (
     <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-lg">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -100,6 +127,8 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                         <p className="text-xs text-slate-500">{user?.email}</p>
                       </div>
                     </DropdownMenuLabel>
+
+                    {isOperator && businessSection}
 
                     <UserMenuSection label="Discover">
                       <DropdownMenuItem asChild>
@@ -170,27 +199,7 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                       </DropdownMenuItem>
                     </UserMenuSection>
 
-                    <UserMenuSection label="Selling & Dashboards">
-                      {['diy_seller', 'consumer', 'executor', 'home_seller', 'downsizer', 'consignor'].includes(user?.primary_account_type) && (
-                        <DropdownMenuItem asChild>
-                          <Link to={createPageUrl('MySales')} className="cursor-pointer font-medium">
-                            <ShoppingBag className="w-4 h-4 mr-2 text-orange-500" /> My Estate Sales
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem asChild>
-                        <Link to={isAdminUser(user) ? '/AdminDashboard' : createPageUrl('Dashboard')} className="cursor-pointer font-medium text-orange-600">
-                          <LayoutDashboard className="w-4 h-4 mr-2" /> Dashboard
-                        </Link>
-                      </DropdownMenuItem>
-                      {['estate_sale_operator', 'agent_operator'].includes(user?.primary_account_type) && (
-                        <DropdownMenuItem asChild>
-                          <Link to={createPageUrl('MySales')} className="cursor-pointer font-medium">
-                            <Building2 className="w-4 h-4 mr-2 text-orange-500" /> My Sales
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                    </UserMenuSection>
+                    {!isOperator && businessSection}
 
                     <UserMenuSection label="Invite & Earn">
                       <DropdownMenuItem asChild>
