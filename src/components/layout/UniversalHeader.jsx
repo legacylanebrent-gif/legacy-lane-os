@@ -178,18 +178,18 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                           </Link>
                         </DropdownMenuItem>
                       )}
-                      {(['estate_sale_operator', 'real_estate_agent', 'vendor', 'reseller', 'consignor', 'diy_seller', 'collector_dealer', 'investor'].includes(user?.primary_account_type) || user?.role === 'admin') && (
+                      <DropdownMenuItem asChild>
+                        <Link to={isAdminUser(user) ? '/AdminDashboard' : createPageUrl('Dashboard')} className="cursor-pointer font-medium text-orange-600">
+                          <LayoutDashboard className="w-4 h-4 mr-2" /> Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                      {['estate_sale_operator', 'agent_operator'].includes(user?.primary_account_type) && (
                         <DropdownMenuItem asChild>
-                          <Link to={isAdminUser(user) ? '/AdminDashboard' : createPageUrl('Dashboard')} className="cursor-pointer font-medium text-orange-600">
-                            <LayoutDashboard className="w-4 h-4 mr-2" /> Business Dashboard
+                          <Link to={createPageUrl('MySales')} className="cursor-pointer font-medium">
+                            <Building2 className="w-4 h-4 mr-2 text-orange-500" /> My Sales
                           </Link>
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem asChild>
-                        <Link to={createPageUrl('Dashboard') + '?force=consumer'} className="cursor-pointer">
-                          <LayoutDashboard className="w-4 h-4 mr-2" /> Consumer Dashboard
-                        </Link>
-                      </DropdownMenuItem>
                     </UserMenuSection>
 
                     <UserMenuSection label="Invite & Earn">
