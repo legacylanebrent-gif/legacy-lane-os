@@ -19,9 +19,12 @@ export default function SaleRecapPage() {
   async function load() {
     const params = new URLSearchParams(window.location.search);
     const slug = params.get('slug');
-    if (!slug) { setLoading(false); return; }
+    const saleId = params.get('id') || params.get('saleId');
+    if (!slug && !saleId) { setLoading(false); return; }
     try {
-      const recaps = await base44.entities.SaleRecap.filter({ slug, status: 'published' });
+      const recaps = await base44.entities.SaleRecap.filter(
+        slug ? { slug, status: 'published' } : { sale_id: saleId, status: 'published' }
+      );
       setRecap(recaps[0] || null);
     } catch (e) { console.error(e); }
     setLoading(false);

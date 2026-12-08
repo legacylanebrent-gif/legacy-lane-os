@@ -48,8 +48,8 @@ Deno.serve(async (req) => {
       link = `/EstateSaleDetail?id=${sale.id}`;
     } else if (newStatus === 'completed') {
       title = '✅ Sale Completed';
-      message = `Your sale "${sale.title}" has been marked as completed. Time to recap!`;
-      link = `/SaleRecap?id=${sale.id}`;
+      message = `Your sale "${sale.title}" has been marked as completed. Time to close it out and publish your recap!`;
+      link = `/SaleCloseout?saleId=${sale.id}`;
     } else if (newStatus === 'archived') {
       title = '📦 Sale Archived';
       message = `Your sale "${sale.title}" has been archived.`;
