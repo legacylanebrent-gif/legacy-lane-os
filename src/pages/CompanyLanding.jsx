@@ -162,7 +162,7 @@ export default function CompanyLanding() {
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <div className="flex items-center gap-3">
-              <img src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png" alt="EstateSalen.com" className="h-[68px] w-auto object-contain" />
+              <img src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png" alt="EstateSalen.com" className="h-10 sm:h-[68px] w-auto object-contain" />
             </div>
 
             {/* Desktop nav */}

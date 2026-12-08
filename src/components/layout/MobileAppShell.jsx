@@ -38,12 +38,12 @@ export default function MobileAppShell({ children, title, showHeader = true }) {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-orange-50 to-cyan-50 pb-20">
       {/* Minimal top header */}
       {showHeader && (
-        <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200 px-4 h-[88px] flex items-center justify-between">
+        <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200 px-4 h-16 flex items-center justify-between">
           <Link to="/mobile" className="flex items-center gap-2">
             <img
               src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png"
               alt="EstateSalen.com"
-              className="h-[75px] w-auto object-contain"
+              className="h-11 w-auto object-contain"
             />
           </Link>
           <div className="flex items-center gap-1">
