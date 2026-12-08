@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import MessagesDropdown from '@/components/messaging/MessagesDropdown';
 import NotificationsDropdown from '@/components/notifications/NotificationsDropdown';
+import UserMenuSection from '@/components/layout/UserMenuSection';
 import { 
   LogIn, LogOut, LayoutDashboard, Bell, ChevronDown,
   Heart, ShoppingBag, Star, QrCode, Receipt, ClipboardList, Navigation, Building2, HelpCircle,
@@ -92,103 +93,120 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                       <ChevronDown className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 max-h-[80vh] overflow-y-auto">
+                  <DropdownMenuContent align="end" className="w-64 max-h-[80vh] overflow-y-auto">
                     <DropdownMenuLabel>
                       <div>
                         <p className="font-semibold">{user?.full_name}</p>
                         <p className="text-xs text-slate-500">{user?.email}</p>
                       </div>
                     </DropdownMenuLabel>
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('HowToUse')} className="cursor-pointer">
-                        <HelpCircle className="w-4 h-4 mr-2" /> EstateSalen 411
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/CoolFindsBlog" className="cursor-pointer">
-                        <Sparkles className="w-4 h-4 mr-2" /> Cool Finds Blog
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('MyProfile')} className="cursor-pointer font-medium">
-                        <UserCircle className="w-4 h-4 mr-2 text-orange-500" /> My Profile
-                      </Link>
-                    </DropdownMenuItem>
-                    {['diy_seller', 'consumer', 'executor', 'home_seller', 'downsizer', 'consignor'].includes(user?.primary_account_type) && (
-                      <DropdownMenuItem asChild>
-                        <Link to={createPageUrl('MySales')} className="cursor-pointer font-medium">
-                          <ShoppingBag className="w-4 h-4 mr-2 text-orange-500" /> My Estates Sales
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('MyProfile') + '?tab=buyer_prefs'} className="cursor-pointer font-medium">
-                        <Target className="w-4 h-4 mr-2 text-orange-500" /> ISO Wanted Items 🔥
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/IsoCenter" className="cursor-pointer font-medium">
-                        <Target className="w-4 h-4 mr-2 text-cyan-600" /> My Searches &amp; Matches
-                      </Link>
-                    </DropdownMenuItem>
-                    {(['estate_sale_operator', 'real_estate_agent', 'vendor', 'reseller', 'consignor', 'diy_seller', 'collector_dealer', 'investor'].includes(user?.primary_account_type) || user?.role === 'admin') && (
-                      <DropdownMenuItem asChild>
-                        <Link to={isAdminUser(user) ? '/AdminDashboard' : createPageUrl('Dashboard')} className="cursor-pointer font-medium text-orange-600">
-                          <LayoutDashboard className="w-4 h-4 mr-2" /> Business Dashboard
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('Dashboard') + '?force=consumer'} className="cursor-pointer">
-                        <LayoutDashboard className="w-4 h-4 mr-2" /> Consumer Dashboard
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('Favorites')} className="cursor-pointer">
-                        <Heart className="w-4 h-4 mr-2" /> Favorite Sales
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('FavoriteCompanies')} className="cursor-pointer">
-                        <Building2 className="w-4 h-4 mr-2" /> My Favorite Companies
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('MyCalendar')} className="cursor-pointer">
-                        <CalendarDays className="w-4 h-4 mr-2" /> My Sale Calendar
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('RoutePlanner')} className="cursor-pointer">
-                        <Navigation className="w-4 h-4 mr-2" /> Route Planner
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('MyEarlySignIns')} className="cursor-pointer">
-                        <ClipboardList className="w-4 h-4 mr-2" /> My Early Sign-Ins
-                      </Link>
-                    </DropdownMenuItem>
 
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('MyRewards')} className="cursor-pointer">
-                        <Star className="w-4 h-4 mr-2" /> My Rewards
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={createPageUrl('ReferCompany')} className="cursor-pointer font-medium text-orange-600">
-                        <Send className="w-4 h-4 mr-2" /> Refer a Company
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/CommunityEventSubmit" className="cursor-pointer">
-                        <CalendarDays className="w-4 h-4 mr-2" /> Submit Community Event
-                      </Link>
-                    </DropdownMenuItem>
+                    <UserMenuSection label="Discover">
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('HowToUse')} className="cursor-pointer">
+                          <HelpCircle className="w-4 h-4 mr-2" /> EstateSalen 411
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/CoolFindsBlog" className="cursor-pointer">
+                          <Sparkles className="w-4 h-4 mr-2" /> Cool Finds Blog
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('BrowseItems')} className="cursor-pointer">
+                          <ShoppingBag className="w-4 h-4 mr-2" /> Browse Marketplace
+                        </Link>
+                      </DropdownMenuItem>
+                    </UserMenuSection>
+
+                    <UserMenuSection label="My Activity">
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('MyProfile')} className="cursor-pointer font-medium">
+                          <UserCircle className="w-4 h-4 mr-2 text-orange-500" /> My Profile
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('MyProfile') + '?tab=buyer_prefs'} className="cursor-pointer font-medium">
+                          <Target className="w-4 h-4 mr-2 text-orange-500" /> ISO Wanted Items 🔥
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/IsoCenter" className="cursor-pointer font-medium">
+                          <Target className="w-4 h-4 mr-2 text-cyan-600" /> My Searches &amp; Matches
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('Favorites')} className="cursor-pointer">
+                          <Heart className="w-4 h-4 mr-2" /> Favorite Sales
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('FavoriteCompanies')} className="cursor-pointer">
+                          <Building2 className="w-4 h-4 mr-2" /> My Favorite Companies
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('MyRewards')} className="cursor-pointer">
+                          <Star className="w-4 h-4 mr-2" /> My Rewards
+                        </Link>
+                      </DropdownMenuItem>
+                    </UserMenuSection>
+
+                    <UserMenuSection label="Plan & Visit">
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('MyCalendar')} className="cursor-pointer">
+                          <CalendarDays className="w-4 h-4 mr-2" /> My Sale Calendar
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('RoutePlanner')} className="cursor-pointer">
+                          <Navigation className="w-4 h-4 mr-2" /> Route Planner
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('MyEarlySignIns')} className="cursor-pointer">
+                          <ClipboardList className="w-4 h-4 mr-2" /> My Early Sign-Ins
+                        </Link>
+                      </DropdownMenuItem>
+                    </UserMenuSection>
+
+                    <UserMenuSection label="Selling & Dashboards">
+                      {['diy_seller', 'consumer', 'executor', 'home_seller', 'downsizer', 'consignor'].includes(user?.primary_account_type) && (
+                        <DropdownMenuItem asChild>
+                          <Link to={createPageUrl('MySales')} className="cursor-pointer font-medium">
+                            <ShoppingBag className="w-4 h-4 mr-2 text-orange-500" /> My Estate Sales
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
+                      {(['estate_sale_operator', 'real_estate_agent', 'vendor', 'reseller', 'consignor', 'diy_seller', 'collector_dealer', 'investor'].includes(user?.primary_account_type) || user?.role === 'admin') && (
+                        <DropdownMenuItem asChild>
+                          <Link to={isAdminUser(user) ? '/AdminDashboard' : createPageUrl('Dashboard')} className="cursor-pointer font-medium text-orange-600">
+                            <LayoutDashboard className="w-4 h-4 mr-2" /> Business Dashboard
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('Dashboard') + '?force=consumer'} className="cursor-pointer">
+                          <LayoutDashboard className="w-4 h-4 mr-2" /> Consumer Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                    </UserMenuSection>
+
+                    <UserMenuSection label="Invite & Earn">
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('ReferCompany')} className="cursor-pointer font-medium text-orange-600">
+                          <Send className="w-4 h-4 mr-2" /> Refer a Company
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/CommunityEventSubmit" className="cursor-pointer">
+                          <CalendarDays className="w-4 h-4 mr-2" /> Submit Community Event
+                        </Link>
+                      </DropdownMenuItem>
+                    </UserMenuSection>
+
                     {user?.primary_account_type === 'real_estate_agent' && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuLabel className="text-xs text-orange-600 font-bold uppercase tracking-wide">Agent Tools</DropdownMenuLabel>
+                      <UserMenuSection label="Agent Tools">
                         <DropdownMenuItem asChild>
                           <Link to={createPageUrl('AgentOperatorPortal')} className="cursor-pointer">
                             <Users className="w-4 h-4 mr-2" /> Estate Sale Company Owner Partnerships
@@ -214,16 +232,8 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                             <Users className="w-4 h-4 mr-2" /> Join Referral Exchange
                           </Link>
                         </DropdownMenuItem>
-                      </>
+                      </UserMenuSection>
                     )}
-                    <div className="bg-slate-50 -mx-1 px-1 py-2">
-                      <div className="px-2 py-1 flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wide">Quick Links</div>
-                      <DropdownMenuItem asChild>
-                        <Link to={createPageUrl('BrowseItems')} className="cursor-pointer">
-                          <ShoppingBag className="w-4 h-4 mr-2" /> Browse Marketplace
-                        </Link>
-                      </DropdownMenuItem>
-                    </div>
 
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} className="text-red-600 cursor-pointer hover:bg-red-50 hover:text-red-700">
