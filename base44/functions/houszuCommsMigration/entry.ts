@@ -44,6 +44,9 @@ async function buildPayload(base44) {
 
   const conversations = [...threads.values()].map((thread) => ({
     local_id: thread.local_id,
+    // The gateway keys conversation quarantine on local_thread_id; send it
+    // explicitly so a thread is never reported as missing its identifier.
+    local_thread_id: thread.local_id,
     type: 'direct',
     participants: [...thread.participants].map((uid) => ({
       local_user_id: uid,
