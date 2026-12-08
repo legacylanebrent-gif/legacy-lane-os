@@ -229,6 +229,7 @@ import AgentPendingListings from './pages/AgentPendingListings';
 import AdminAgentListingImports from './pages/AdminAgentListingImports';
 import SubmitClientReferral from './pages/SubmitClientReferral';
 import AgentReferralResponse from './pages/AgentReferralResponse';
+import CommunicationsConnect from './pages/CommunicationsConnect';
 
 // Life Transition SEO Engine — Phase 2
 import ProbateHubV2 from './pages/life-transition/ProbateHubV2';
@@ -435,6 +436,7 @@ const AuthenticatedApp = () => {
       <Route path="/AdminAgentListingImports" element={<LayoutWrapper currentPageName="AdminAgentListingImports"><AdminAgentListingImports /></LayoutWrapper>} />
       <Route path="/SubmitClientReferral" element={<LayoutWrapper currentPageName="SubmitClientReferral"><SubmitClientReferral /></LayoutWrapper>} />
       <Route path="/AgentReferralResponse" element={<AgentReferralResponse />} />
+      <Route path="/CommunicationsConnect" element={<LayoutWrapper currentPageName="CommunicationsConnect"><CommunicationsConnect /></LayoutWrapper>} />
 
       {/* ── Operator Website Template #1 (Phase 3D.1) ── */}
       <Route path="/site" element={<OperatorSitePage pageType="home" />} />

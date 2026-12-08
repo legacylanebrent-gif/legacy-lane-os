@@ -1,0 +1,93 @@
+{
+  "name": "HouszuCommsUserLink",
+  "type": "object",
+  "description": "This EstateSalen user's link to their canonical HouszuOS communications identity. The canonical_user_id is only ever written by server functions after HouszuOS confirmed that the person authorized ESTATESALEN from their own HouszuOS session. It is never accepted from a browser: a user who could write this field could point their own link at someone else's canonical identity. The gateway re-checks the active delegation on every call, so a stale or revoked link fails closed. Status is the local mirror of that delegation, never the authority for it.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "EstateSalen user this link belongs to (access anchor)."
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "canonical_user_id": {
+      "type": "string",
+      "description": "Canonical HouszuOS user id, written server-side only after the person authorized ESTATESALEN."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "authorized",
+        "consent_required",
+        "disconnected",
+        "error"
+      ],
+      "default": "consent_required",
+      "enumColors": [
+        "green",
+        "yellow",
+        "gray",
+        "red"
+      ],
+      "description": "authorized = HouszuOS confirmed an active delegation; consent_required = the person has not authorized yet; disconnected = cleared here; error = the last exchange failed."
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "grant_id": {
+      "type": "string",
+      "description": "HouszuOS authorization grant this link was established from."
+    },
+    "authorized_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_error_code": {
+      "type": "string"
+    },
+    "last_error_message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

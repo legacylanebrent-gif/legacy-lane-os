@@ -1,0 +1,53 @@
+{
+  "name": "HouszuCommsSettings",
+  "type": "object",
+  "description": "Platform-level switches for the canonical communications integration. One record with settings_key \"default\". event_publishing_enabled gates every application-generated system notice: while it is false nothing is published to the canonical service and EstateSalen's existing local notifications remain the only delivery path, so a half-verified mapping can never double-notify a person. Admin-only in both directions.",
+  "properties": {
+    "settings_key": {
+      "type": "string",
+      "default": "default",
+      "description": "Singleton key. Only one record is used."
+    },
+    "event_publishing_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Master switch for publishing application-generated system notices to the canonical service. Off until recipient eligibility and delivery are verified end to end."
+    },
+    "event_publishing_note": {
+      "type": "string",
+      "description": "Why the switch is in its current position, for the next administrator."
+    },
+    "updated_by": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "settings_key"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

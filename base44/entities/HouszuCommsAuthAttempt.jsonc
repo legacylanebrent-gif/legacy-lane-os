@@ -1,0 +1,82 @@
+{
+  "name": "HouszuCommsAuthAttempt",
+  "type": "object",
+  "description": "One open (or finished) attempt by an EstateSalen user to authorize ESTATESALEN in HouszuOS. It exists so the return leg can be validated and redeemed exactly once: state is a single-use random value bound to the user who started the flow and to the exact callback address sent to the consent screen. The callback does not rely on a browser session (a top-level redirect carries no app token), so the stored attempt \u2014 not the request \u2014 decides whose identity is linked. Written and read only by server functions; the record never holds a code, a credential or an assertion.",
+  "properties": {
+    "state": {
+      "type": "string",
+      "description": "Single-use OAuth state value, random, matched exactly on return."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "EstateSalen user who started the authorization. The identity is linked to THIS user, never to whoever opens the callback URL."
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "redirect_uri": {
+      "type": "string",
+      "description": "Exact callback address sent to the consent screen."
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "After this time the attempt is dead and the callback is refused."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "consumed",
+        "expired",
+        "error"
+      ],
+      "default": "pending",
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray",
+        "red"
+      ],
+      "description": "pending = waiting for the return leg; consumed = redeemed (single use, a replay is refused); expired = the window passed; error = the code exchange failed."
+    },
+    "consumed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "error_code": {
+      "type": "string"
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "state",
+    "user_id",
+    "expires_at",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
