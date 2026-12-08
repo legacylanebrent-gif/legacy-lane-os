@@ -47,8 +47,9 @@ const formatEventDates = (event) => {
 /**
  * The selector that matches the chosen check-in type:
  *  - sale_visit       → a nearby EstateSalen sale, or the sale's QR code
- *  - event_attendance → a published EstateSalen event
- *  - shop_visit       → the shop's own name (no shop directory exists yet)
+ *  - event_attendance → a published EstateSalen event, or the event's QR code
+ *  - shop_visit       → the shop's own name, or the shop's QR code
+ * Every type can be filled by scanning the venue's QR code.
  * onChange receives { location_id, location_name }.
  */
 export default function CheckInTargetPicker({ type, value, onChange }) {
@@ -103,16 +104,55 @@ export default function CheckInTargetPicker({ type, value, onChange }) {
     return () => { active = false; };
   }, [type]);
 
+  // A venue QR code is "id:name" (sale signage). A code with no id fills the name only.
+  const handleScan = (decodedText) => {
+    const [targetId, targetName] = decodedText.split(':');
+    onChange({
+      location_id: targetName ? targetId : '',
+      location_name: (targetName || targetId || '').trim(),
+    });
+    setShowScanner(false);
+  };
+
+  const scannerButton = (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => setShowScanner(true)}
+      className="w-full sm:w-auto whitespace-nowrap"
+    >
+      <QrCode className="w-4 h-4 mr-2" />
+      QR code scanner
+    </Button>
+  );
+
+  const scannerDialog = (
+    <Dialog open={showScanner} onOpenChange={setShowScanner}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Scan the venue's QR code</DialogTitle>
+        </DialogHeader>
+        <QRCodeScanner onScan={handleScan} onClose={() => setShowScanner(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+
   if (type === 'shop_visit') {
     return (
-      <div>
-        <Label>Shop Name *</Label>
-        <Input
-          value={value.location_name}
-          onChange={(e) => onChange({ location_name: e.target.value, location_id: '' })}
-          placeholder="Antique mall, thrift store, or retail shop"
-          required
-        />
+      <div className="space-y-3">
+        <div>
+          <Label>Shop Name *</Label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Input
+              value={value.location_name}
+              onChange={(e) => onChange({ location_name: e.target.value, location_id: '' })}
+              placeholder="Antique mall, thrift store, or retail shop"
+              required
+            />
+            {scannerButton}
+          </div>
+        </div>
+        {scannerDialog}
       </div>
     );
   }
@@ -122,29 +162,32 @@ export default function CheckInTargetPicker({ type, value, onChange }) {
       <div className="space-y-3">
         <div>
           <Label>EstateSalen Event</Label>
-          <Select
-            value={value.location_id || ''}
-            onValueChange={(id) => {
-              const event = events.find((e) => e.id === id);
-              onChange({ location_id: id, location_name: event?.title || '' });
-            }}
-            disabled={loading}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder={loading ? 'Loading events...' : 'Select an event'} />
-            </SelectTrigger>
-            <SelectContent>
-              {events.length === 0 ? (
-                <SelectItem value="none" disabled>No published events right now</SelectItem>
-              ) : (
-                events.map((event) => (
-                  <SelectItem key={event.id} value={event.id}>
-                    {event.title}{formatEventDates(event) ? ` — ${formatEventDates(event)}` : ''}
-                  </SelectItem>
-                ))
-              )}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Select
+              value={value.location_id || ''}
+              onValueChange={(id) => {
+                const event = events.find((e) => e.id === id);
+                onChange({ location_id: id, location_name: event?.title || '' });
+              }}
+              disabled={loading}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={loading ? 'Loading events...' : 'Select an event'} />
+              </SelectTrigger>
+              <SelectContent>
+                {events.length === 0 ? (
+                  <SelectItem value="none" disabled>No published events right now</SelectItem>
+                ) : (
+                  events.map((event) => (
+                    <SelectItem key={event.id} value={event.id}>
+                      {event.title}{formatEventDates(event) ? ` — ${formatEventDates(event)}` : ''}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+            {scannerButton}
+          </div>
         </div>
         <div>
           <Label>Event Name *</Label>
@@ -155,6 +198,7 @@ export default function CheckInTargetPicker({ type, value, onChange }) {
             required
           />
         </div>
+        {scannerDialog}
       </div>
     );
   }
@@ -187,15 +231,7 @@ export default function CheckInTargetPicker({ type, value, onChange }) {
               )}
             </SelectContent>
           </Select>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setShowScanner(true)}
-            className="w-full sm:w-auto whitespace-nowrap"
-          >
-            <QrCode className="w-4 h-4 mr-2" />
-            QR code scanner
-          </Button>
+          {scannerButton}
         </div>
       </div>
 
@@ -209,24 +245,7 @@ export default function CheckInTargetPicker({ type, value, onChange }) {
         />
       </div>
 
-      <Dialog open={showScanner} onOpenChange={setShowScanner}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Scan the sale's QR code</DialogTitle>
-          </DialogHeader>
-          <QRCodeScanner
-            onScan={(decodedText) => {
-              const [saleId, saleTitle] = decodedText.split(':');
-              onChange({
-                location_id: saleId || '',
-                location_name: saleTitle || 'Estate Sale',
-              });
-              setShowScanner(false);
-            }}
-            onClose={() => setShowScanner(false)}
-          />
-        </DialogContent>
-      </Dialog>
+      {scannerDialog}
     </div>
   );
 }
