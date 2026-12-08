@@ -213,11 +213,11 @@ export default function AppSidebar({ user, currentPageName, allowedPages }) {
       <aside className={`bg-slate-800 text-white flex flex-col transition-all duration-300 overflow-hidden flex-shrink-0 h-screen sticky top-0 ${open ? 'w-64' : 'w-0'}`}>
         {/* Header */}
         <div className="p-4 border-b border-slate-700 flex items-center justify-between flex-shrink-0">
-          <Link to="/" className="flex items-center gap-2 min-w-0">
+          <Link to="/" className="flex flex-col gap-1 min-w-0">
             <img
               src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png"
               alt="EstateSalen.com"
-              className="h-12 w-auto object-contain flex-shrink-0"
+              className="h-[60px] w-auto object-contain flex-shrink-0"
             />
             <div className="min-w-0">
               <p className="text-xs text-orange-400 leading-tight truncate">

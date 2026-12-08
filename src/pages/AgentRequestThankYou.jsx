@@ -12,7 +12,7 @@ export default function AgentRequestThankYou() {
           <img
             src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png"
             alt="EstateSalen.com"
-            className="h-[54px] w-auto object-contain"
+            className="h-[68px] w-auto object-contain"
           />
         </div>
       </header>
