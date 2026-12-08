@@ -7,6 +7,7 @@ import AppSidebar, { ALL_NAV_ITEMS } from '@/components/layout/AppSidebar';
 import NotificationsDropdown from '@/components/notifications/NotificationsDropdown';
 import MessagesDropdown from '@/components/messaging/MessagesDropdown';
 import UniversalHeader from '@/components/layout/UniversalHeader';
+import CanonicalCommsHeader from '@/components/communications/CanonicalCommsHeader';
 import AICoachButton from '@/components/coach/AICoachButton';
 import VoiceCommandButton from '@/components/voice/VoiceCommandButton';
 import OnboardingModal from '@/components/onboarding/OnboardingModal';
@@ -195,6 +196,7 @@ export default function Layout({ children, currentPageName }) {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar with notifications */}
         <div className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-200 px-4 h-12 flex items-center justify-end gap-3">
+          <CanonicalCommsHeader user={user} />
           <MessagesDropdown />
           <NotificationsDropdown />
         </div>

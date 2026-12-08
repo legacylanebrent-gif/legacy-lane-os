@@ -1,0 +1,7 @@
+import React,{useState} from 'react';
+import {useCommunications,useNotificationFeed} from '@/components/communications/useCommunications';
+import NotificationList from '@/components/communications/NotificationList';
+export default function NotificationFeed(){const {client,refresh}=useCommunications(),feed=useNotificationFeed(),[error,setError]=useState(null);
+ const action=async(fn)=>{try{setError(null);await fn();await feed.refresh();await refresh();}catch(e){setError(e.message);}};
+ const open=async(n)=>action(async()=>{await client.readNotification(n.id);const link=await client.resolveLink(n.id);const raw=link.absolute_url||link.url||link.route;if(!raw)throw new Error('Destination unavailable');const url=new URL(raw,window.location.origin);if(url.protocol!=='https:')throw new Error('Unsafe destination');window.location.href=url.href;});
+ return <div><button onClick={()=>action(()=>client.readAllNotifications())} className="p-3 text-xs font-semibold text-primary">Mark all read</button><NotificationList {...feed} error={error||feed.error} onRead={id=>action(()=>client.readNotification(id))} onDismiss={id=>action(()=>client.dismissNotification(id))} onOpen={open}/>{feed.hasMore&&<button disabled={feed.loading} onClick={feed.loadMore} className="p-3 text-xs">Load more notifications</button>}</div>;}

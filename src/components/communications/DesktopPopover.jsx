@@ -1,0 +1,3 @@
+import React from 'react';
+import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
+export default function DesktopPopover({trigger,label,children}){return <Popover><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent align="end" aria-label={label} className="hz-comm-surface w-[min(380px,calc(100vw-2rem))] p-0"><div className="max-h-[70vh] overflow-y-auto">{children}</div></PopoverContent></Popover>;}

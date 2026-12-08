@@ -1,0 +1,2 @@
+import React from 'react';
+export default function UnreadBadge({count=0}){return count>0?<span aria-label={count+' unread'} className="hz-comm-badge inline-flex rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums">{count>99?'99+':count}</span>:null;}

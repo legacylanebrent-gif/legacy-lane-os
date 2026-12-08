@@ -1,0 +1,5 @@
+import React,{useState} from 'react';
+import {useCommunications} from '@/components/communications/CommunicationsProvider';
+export default function MessageAttachments({message}){const {client}=useCommunications(),[error,setError]=useState(null),[busy,setBusy]=useState(false);
+ const open=async(index)=>{setBusy(true);setError(null);try{const result=await client.attachments(message.id);const link=result.attachments?.[index]?.signed_url;if(!link)throw new Error('Attachment unavailable');const u=new URL(link);if(u.protocol!=='https:')throw new Error('Unsafe attachment');window.open(u.href,'_blank','noopener,noreferrer');}catch(e){setError(e.message);}finally{setBusy(false);}};
+ return <div>{(message.attachments||[]).map((a,i)=><button key={i} disabled={busy} onClick={()=>open(i)} className="block text-xs underline">{a.filename||'Open attachment'}</button>)}{error&&<p role="alert">{error}</p>}</div>;}

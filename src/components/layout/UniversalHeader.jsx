@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import CanonicalCommsHeader from '@/components/communications/CanonicalCommsHeader';
 import MessagesDropdown from '@/components/messaging/MessagesDropdown';
 import NotificationsDropdown from '@/components/notifications/NotificationsDropdown';
 import UserMenuSection from '@/components/layout/UserMenuSection';
@@ -106,6 +107,7 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                 <Link to={createPageUrl('EstateSaleFinder')} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Search Estate Sales">
                   <Search className="w-5 h-5" />
                 </Link>
+                <CanonicalCommsHeader user={user} />
                 <MessagesDropdown />
                 <NotificationsDropdown user={user} />
                 <DropdownMenu>

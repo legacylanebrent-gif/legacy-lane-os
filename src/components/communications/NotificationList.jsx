@@ -1,0 +1,8 @@
+import React from 'react';
+import moment from 'moment';
+import SourceEntityLabel from '@/components/communications/SourceEntityLabel';
+export default function NotificationList({notifications=[],loading,error,onRead,onDismiss,onOpen}){
+ if(error)return <p role="alert" className="p-4 text-destructive">{error}</p>;
+ if(loading&&!notifications.length)return <p role="status" className="p-4">Loading notifications…</p>;
+ if(!notifications.length)return <div className="p-8 text-center text-muted-foreground">No notifications. You are all caught up.</div>;
+ return <div className="divide-y divide-border">{notifications.map(n=><div key={n.id} className={'flex gap-3 px-4 py-3 '+(!n.read?'bg-accent/40':'')}><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><SourceEntityLabel appKey={n.app_key}/><h3 className={'text-sm '+(!n.read?'font-semibold':'text-muted-foreground')}>{n.title}</h3><time className="text-[11px] text-muted-foreground">{moment(n.source_timestamp||n.created_date).fromNow()}</time></div><p className="mt-1 text-xs text-muted-foreground">{n.message}</p>{(n.action?.route||n.link)&&<button onClick={()=>onOpen(n)} className="mt-1 text-xs font-semibold text-primary">{n.action?.label||'View'}</button>}</div><div className="flex flex-col items-end gap-1 text-[11px] text-muted-foreground">{!n.read&&<button onClick={()=>onRead(n.id)}>Mark read</button>}<button onClick={()=>onDismiss(n.id)}>Dismiss</button></div></div>)}</div>;}

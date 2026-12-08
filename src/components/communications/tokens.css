@@ -1,0 +1,4 @@
+/* Scoped approved communications tokens: no global host palette changes. */
+.hz-comm-surface { --primary:162 88% 26%;--primary-foreground:0 0% 100%;--card:0 0% 100%;--foreground:210 51% 16%;--card-foreground:210 51% 16%;--muted:214 53% 97%;--muted-foreground:215 16% 47%;--border:0 0% 90%;--input:0 0% 90%;--accent:158 55% 93%;background:hsl(var(--card));color:hsl(var(--foreground));font-family:Inter,Arial,sans-serif;border-radius:8px; }
+.hz-comm-badge { background:hsl(0 84% 60%);color:hsl(0 0% 100%); }
+@media(prefers-reduced-motion:reduce){.hz-comm-surface *{scroll-behavior:auto;transition:none;}}

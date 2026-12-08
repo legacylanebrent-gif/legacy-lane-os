@@ -1,0 +1,5 @@
+import React,{useState} from 'react';
+import {Send} from 'lucide-react';
+export default function MessageComposer({onSend,sending,disabled}){const [value,setValue]=useState('');
+ const submit=async()=>{if(!value.trim()||sending||disabled)return;const result=await onSend(value.trim());if(result?.ok!==false)setValue('');};
+ return <div className="border-t border-border bg-card p-3"><div className="flex items-end gap-2"><textarea aria-label="Message" rows={2} value={value} disabled={disabled||sending} onChange={e=>setValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit();}}} placeholder="Write a message…" className="min-h-[44px] min-w-0 flex-1 resize-none rounded-xl border border-input bg-card p-2 text-sm"/><button type="button" onClick={submit} disabled={disabled||sending||!value.trim()} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-primary-foreground disabled:opacity-50"><Send className="h-4 w-4"/>{sending?'Sending…':'Send'}</button></div><p className="mt-1 text-[10px] text-muted-foreground">Enter sends · Shift + Enter adds a line</p></div>;}

@@ -31,10 +31,16 @@ export default async function (req) {
     const link = page?.items?.[0] || null;
 
     if (!link || link.status !== 'authorized' || !link.canonical_user_id) {
+      // Same envelope the UI already understands, so the surface shows a clear
+      // "connect" message instead of an empty inbox.
       return Response.json({
+        ok: false,
         connected: false,
         status: link?.status || 'consent_required',
-        message: 'This account has not authorized EstateSalen communications in HouszuOS yet.',
+        error: {
+          code: 'NOT_CONNECTED',
+          message: 'This account has not authorized EstateSale in HouszuOS yet. Use the connection page to authorize it.',
+        },
       });
     }
 

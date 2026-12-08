@@ -18,7 +18,7 @@ import { secrets } from "base44:runtime";
 export const PARTNER_APP_NAME = "ESTATESALEN";
 export const APP_KEY_NAME = "estatesalen";
 export const HOUSZU_ORIGIN_URL = "https://houszu.com";
-export const AUTH_PATH = "/auth/authorize";
+export const AUTH_PATH = "/partner/authorize";
 export const API_CONTRACT_VERSION = "1.8.0";
 
 const GATEWAY_ENDPOINT = "https://houszuos.base44.app/functions/savorStylePartnerApi";
@@ -169,6 +169,8 @@ export function buildAuthorizeUrl(state, redirectUri) {
 
 // Redeem the single-use authorization code the person approved on the branded
 // consent screen. Requires the partner credential; no user session exists yet.
-export async function exchangeAuthorizationCode(code, state) {
-  return callPartnerApi("authorization_exchange", { code, state });
+// The identical redirect_uri sent to the consent screen is REQUIRED on exchange
+// (contract 1.8.0): the gateway refuses a callback that was not the approved one.
+export async function exchangeAuthorizationCode(code, state, redirectUri) {
+  return callPartnerApi("authorization_exchange", { code, state, redirect_uri: redirectUri });
 }

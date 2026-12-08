@@ -90,7 +90,7 @@ export default async function (req) {
       });
 
       try {
-        const exchanged = await exchangeAuthorizationCode(code, state);
+        const exchanged = await exchangeAuthorizationCode(code, state, attempt.redirect_uri || REDIRECT_URI);
         const canonicalUserId = exchanged?.canonical_user_id;
         if (!canonicalUserId) throw new Error('The gateway did not return a canonical user id.');
 
@@ -144,6 +144,20 @@ export default async function (req) {
       { sort: '-created_date', limit: 1 }
     );
     const link = page?.items?.[0] || null;
+
+    // Host sign-out clears the delegated server session (the cached assertion)
+    // without destroying the grant, so a later sign-in does not re-authorize.
+    if (action === 'end_session') {
+      if (link?.canonical_user_id) clearCachedSession(link.canonical_user_id);
+      return Response.json({ ok: true, status: link?.status || 'consent_required' });
+    }
+
+    // Clears the delegated server session only. The grant itself stays intact,
+    // so a normal sign-out does not force the person to authorize again.
+    if (action === 'end_session') {
+      if (link?.canonical_user_id) clearCachedSession(link.canonical_user_id);
+      return Response.json({ connected: link?.status === 'authorized', session_cleared: true });
+    }
 
     if (action === 'disconnect') {
       if (link) {
