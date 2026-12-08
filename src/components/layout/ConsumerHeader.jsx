@@ -34,11 +34,7 @@ export default function ConsumerHeader({ user }) {
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link to={createPageUrl('Home')} className="flex items-center gap-3">
-            <img src="https://media.base44.com/images/public/69471382fc72e5b50c72fcc7/9e49bee96_logo_pic.png" alt="logo" className="h-12 w-12 object-contain" />
-            <div className="hidden sm:block">
-              <h1 className="text-xl font-serif font-bold text-white">EstateSalen.com</h1>
-              <p className="text-xs text-orange-400">Discover Sales Near You!</p>
-            </div>
+            <img src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png" alt="EstateSalen.com" className="h-11 w-auto object-contain" />
           </Link>
 
           <div className="flex items-center gap-2">

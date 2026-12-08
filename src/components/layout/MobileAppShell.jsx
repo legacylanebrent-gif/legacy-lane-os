@@ -41,11 +41,10 @@ export default function MobileAppShell({ children, title, showHeader = true }) {
         <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200 px-4 h-[72px] flex items-center justify-between">
           <Link to="/mobile" className="flex items-center gap-2">
             <img
-              src="https://media.base44.com/images/public/69471382fc72e5b50c72fcc7/9e49bee96_logo_pic.png"
-              alt="EstateSalen"
-              className="h-10 w-10 object-contain"
+              src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png"
+              alt="EstateSalen.com"
+              className="h-10 w-auto object-contain"
             />
-            <span className="text-base font-serif font-bold text-slate-800">EstateSalen</span>
           </Link>
           <div className="flex items-center gap-1">
             <MobileQRCheckIn />

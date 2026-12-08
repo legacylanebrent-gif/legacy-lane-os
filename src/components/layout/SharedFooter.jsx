@@ -9,11 +9,7 @@ export default function SharedFooter() {
         <div className="grid md:grid-cols-5 gap-8 mb-12">
           <div className="md:col-span-2">
             <div className="flex items-center gap-3 mb-6">
-              <img src="https://media.base44.com/images/public/69471382fc72e5b50c72fcc7/9e49bee96_logo_pic.png" alt="logo" className="h-14 w-14 object-contain" />
-              <div>
-                <h3 className="text-2xl font-serif font-bold">EstateSalen.com</h3>
-                <p className="text-sm text-orange-400">Estate Sale Finder</p>
-              </div>
+              <img src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png" alt="EstateSalen.com" className="h-14 w-auto object-contain" />
             </div>
             <p className="text-slate-400 text-lg mb-6">
               Discover amazing estate sales, find treasures near you, and connect with trusted estate sale companies nationwide. Powered by AI SuperAgents, ISO Wanted Items™, Google Lens™, and a native mobile app.

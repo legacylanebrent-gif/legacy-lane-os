@@ -215,12 +215,11 @@ export default function AppSidebar({ user, currentPageName, allowedPages }) {
         <div className="p-4 border-b border-slate-700 flex items-center justify-between flex-shrink-0">
           <Link to="/" className="flex items-center gap-2 min-w-0">
             <img
-              src="https://media.base44.com/images/public/69471382fc72e5b50c72fcc7/9e49bee96_logo_pic.png"
-              alt="logo"
-              className="h-8 w-8 object-contain flex-shrink-0"
+              src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png"
+              alt="EstateSalen.com"
+              className="h-8 w-auto object-contain flex-shrink-0"
             />
             <div className="min-w-0">
-              <p className="text-sm font-serif font-bold text-white leading-tight truncate">EstateSalen.com</p>
               <p className="text-xs text-orange-400 leading-tight truncate">
                 {user?.primary_account_type?.replace(/_/g, ' ') || 'User'}
               </p>

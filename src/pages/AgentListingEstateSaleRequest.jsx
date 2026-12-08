@@ -110,11 +110,10 @@ export default function AgentListingEstateSaleRequest() {
       <header className="bg-white border-b border-slate-100 px-6 py-4 shadow-sm">
         <div className="max-w-5xl mx-auto flex items-center gap-3">
           <img
-            src="https://media.base44.com/images/public/69471382fc72e5b50c72fcc7/9e49bee96_logo_pic.png"
-            alt="EstateSalen"
-            className="h-9 w-9 object-contain"
+            src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png"
+            alt="EstateSalen.com"
+            className="h-9 w-auto object-contain"
           />
-          <span className="font-serif font-bold text-slate-800 text-xl">EstateSalen.com</span>
         </div>
       </header>
 
