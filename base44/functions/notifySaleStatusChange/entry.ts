@@ -78,11 +78,26 @@ Deno.serve(async (req) => {
 
     // Send email notification
     if (pref?.sale_update_email && operator.email) {
-      const saleAddress = sale.property_address
-        ? `${sale.property_address.city}, ${sale.property_address.state}`
-        : 'Location TBA';
-      
-      const body = `
+      if (newStatus === 'completed') {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: operator.email,
+          template_name: 'SaleCompleted',
+          category: 'transactional',
+          variables: {
+            operator_name: operator.full_name || 'there',
+            sale_title: sale.title,
+            sale_location: sale.property_address
+              ? `${sale.property_address.city}, ${sale.property_address.state}`
+              : 'Location not recorded',
+            sale_id: sale.id
+          }
+        });
+      } else {
+        const saleAddress = sale.property_address
+          ? `${sale.property_address.city}, ${sale.property_address.state}`
+          : 'Location TBA';
+
+        const body = `
 <h2 style="color:#1e293b;font-family:Georgia,serif;">${title}</h2>
 <p style="color:#475569;">Hi ${operator.full_name || 'there'},</p>
 <p style="color:#475569;">${message}</p>
@@ -102,13 +117,14 @@ Deno.serve(async (req) => {
   You're receiving this because you have sale update notifications enabled.
   <a href="https://estatesalen.com/NotificationSettings" style="color:#f97316;">Manage preferences</a>
 </p>
-      `.trim();
+        `.trim();
 
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: operator.email,
-        subject: `${title}: ${sale.title}`,
-        body
-      });
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: operator.email,
+          subject: `${title}: ${sale.title}`,
+          body
+        });
+      }
       sent++;
     }
 

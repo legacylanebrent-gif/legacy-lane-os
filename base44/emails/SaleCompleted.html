@@ -1,0 +1,115 @@
+<mjml>
+  <mj-head>
+    <mj-title>Your sale is complete: {{sale_title}}</mj-title>
+    <mj-preview>Enter your transactions, close the sale out, and turn leftover inventory into cash.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 32px" />
+      <mj-text color="#0f172a" font-size="15px" line-height="1.65" padding="0" />
+      <mj-button background-color="#0891b2" color="#000000" border-radius="0px" font-weight="700" font-size="15px" inner-padding="14px 26px" align="left" />
+      <mj-class name="h" font-family="Georgia, 'Times New Roman', serif" font-weight="700" color="#0f172a" />
+      <mj-class name="label" font-size="11px" font-weight="700" letter-spacing="1.5px" color="#0891b2" />
+      <mj-class name="muted" color="#64748b" font-size="14px" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#ffffff" width="600px">
+
+    <mj-section background-color="#0891b2" padding="26px 40px">
+      <mj-column>
+        <mj-image src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/69471382fc72e5b50c72fcc7/4988b3f54_logo.png" alt="EstateSalen" width="170px" align="left" padding="0" />
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="38px 40px 0">
+      <mj-column>
+        <mj-text mj-class="h" font-size="11px" letter-spacing="2px" color="#0891b2" padding="0 0 12px">SALE COMPLETE</mj-text>
+        <mj-text mj-class="h" font-size="30px" line-height="1.2" padding="0 0 12px">{{sale_title}} is in the books.</mj-text>
+        <mj-text color="#64748b" font-size="16px" padding="0">The sale is finished. What happens in the next few days decides how much of it you actually keep, so here is the short list of what is waiting for you in My Sales.</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="28px 32px 0">
+      <mj-column background-color="#f8fafc" padding="20px 22px">
+        <mj-text font-size="13px" color="#64748b" padding="0 0 4px">SALE</mj-text>
+        <mj-text mj-class="h" font-size="20px" padding="0 0 6px">{{sale_title}}</mj-text>
+        <mj-text font-size="14px" color="#64748b" padding="0">{{sale_location}} &nbsp;|&nbsp; Status: completed</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="32px 32px 0">
+      <mj-column background-color="#ecfeff" padding="24px 22px">
+        <mj-text mj-class="label" font-size="11px" font-weight="700" letter-spacing="1.5px" color="#0891b2" padding="0 0 8px">START HERE</mj-text>
+        <mj-text mj-class="h" font-size="24px" line-height="1.25" padding="0 0 10px">Your Transactions record is the money</mj-text>
+        <mj-text padding="0 0 14px">Plenty of operators run the sale on paper tickets or a spreadsheet on a laptop. That works on the driveway, but nothing downstream can see those numbers: your statistics stay empty, your payout cannot be calculated, and your closeout cannot be proven. Enter the sale in the Transactions section and the rest of this list starts working for you.</mj-text>
+        <mj-text padding="0 0 14px"><strong>Already have it in a spreadsheet?</strong> Open Transactions, choose Import from Excel or CSV, and upload your .csv, .xlsx or .xls file. The platform reads it, you confirm the rows, and your sale is recorded in minutes instead of an evening of typing.</mj-text>
+        <mj-text padding="0 0 18px">What you get the moment it is in: item-level sold totals, average sale price, sell-through, revenue against your estimate, and a settlement you can defend.</mj-text>
+        <mj-button href="https://estatesalen.com/Worksheet?saleId={{sale_id}}">Open Transactions</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="34px 32px 0">
+      <mj-column>
+        <mj-text mj-class="h" font-size="22px" line-height="1.25" padding="0 0 6px">Then close the sale out</mj-text>
+        <mj-text padding="0">Four steps that turn a finished sale into a clean file and a second round of revenue.</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="22px 32px 0">
+      <mj-column>
+        <mj-divider border-color="#e5e7eb" padding="0 0 18px" />
+        <mj-text mj-class="h" font-size="17px" padding="0 0 4px">1. Closeout and sale recap</mj-text>
+        <mj-text padding="0 0 8px">Confirm the property walkthrough, remaining merchandise and key return in one pass, then publish the sale recap. The recap puts your results on your public page and gives you a link worth sharing with your next seller.</mj-text>
+        <mj-text><a href="https://estatesalen.com/SaleCloseout?saleId={{sale_id}}" style="color:#0891b2;font-weight:700;text-decoration:none;">Open Sale Closeout</a></mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="18px 32px 0">
+      <mj-column>
+        <mj-divider border-color="#e5e7eb" padding="0 0 18px" />
+        <mj-text mj-class="h" font-size="17px" padding="0 0 4px">Sell the leftovers in one shot</mj-text>
+        <mj-text padding="0 0 8px">Do not haul the last truckload home. Post a Full Buyout as a Reseller Pack-Up Event and resellers in your area get notified the moment you publish it, photos included.</mj-text>
+        <mj-text><a href="https://estatesalen.com/ResellerPackupEventEditor?saleId={{sale_id}}" style="color:#0891b2;font-weight:700;text-decoration:none;">Create a Reseller Event</a></mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="18px 32px 0">
+      <mj-column>
+        <mj-divider border-color="#e5e7eb" padding="0 0 18px" />
+        <mj-text mj-class="h" font-size="17px" padding="0 0 4px">Read the numbers back</mj-text>
+        <mj-text padding="0 0 8px">See what sold, what is still sitting, what the average sale was, and which categories carried the weekend. This is the report you show the next client.</mj-text>
+        <mj-text><a href="https://estatesalen.com/SaleStatistics?saleId={{sale_id}}" style="color:#0891b2;font-weight:700;text-decoration:none;">Open Sale Statistics</a></mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="18px 32px 0">
+      <mj-column>
+        <mj-divider border-color="#e5e7eb" padding="0 0 18px" />
+        <mj-text mj-class="h" font-size="17px" padding="0 0 4px">Hand your client a real file</mj-text>
+        <mj-text padding="0 0 8px">Export every item and transaction to a spreadsheet for your client, your bookkeeper or your own records. It takes seconds once the sale is entered.</mj-text>
+        <mj-text><a href="https://estatesalen.com/SaleExport?saleId={{sale_id}}" style="color:#0891b2;font-weight:700;text-decoration:none;">Export This Sale</a></mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="32px 32px 0">
+      <mj-column background-color="#f8fafc" padding="24px 22px">
+        <mj-text mj-class="h" font-size="20px" padding="0 0 8px">Everything above lives in one place</mj-text>
+        <mj-text padding="0 0 16px">Transactions, closeout, reseller events, expenses, statistics and export all sit on the completed sale card in your My Sales panel. Open it, work down the list, and the sale is truly done.</mj-text>
+        <mj-button href="https://estatesalen.com/MySales">Open My Sales</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="36px 32px 0">
+      <mj-column>
+        <mj-divider border-color="#e5e7eb" padding="0 0 16px" />
+        <mj-text font-size="12px" color="#64748b" padding="0 0 6px">You are receiving this because sale update emails are turned on for your account.</mj-text>
+        <mj-text font-size="12px" color="#64748b" padding="0">EstateSalen &nbsp;|&nbsp; <a href="https://estatesalen.com/NotificationSettings" style="color:#0891b2;text-decoration:none;">Manage your notification preferences</a> &nbsp;|&nbsp; <a href="https://estatesalen.com" style="color:#0891b2;text-decoration:none;">estatesalen.com</a></mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="0">
+      <mj-column>
+        <mj-spacer height="28px" />
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>
