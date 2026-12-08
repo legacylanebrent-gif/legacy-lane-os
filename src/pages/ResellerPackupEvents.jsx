@@ -17,7 +17,7 @@ const EVENT_TYPE_LABELS = {
   fill_a_bag: 'Fill-A-Bag',
   fill_a_car: 'Fill-A-Car',
   fill_a_trailer: 'Fill-A-Trailer',
-  bundle_buyout: 'Bundle Buyout',
+  bundle_buyout: 'Full Buyout',
 };
 
 const STATUS_COLORS = {
@@ -454,7 +454,7 @@ export default function ResellerPackupEvents() {
                                   )}
                                   {ev.event_type === 'bundle_buyout' && (
                                     <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                                      <p className="text-xs font-semibold text-amber-800 mb-1">Bundle Buyout</p>
+                                      <p className="text-xs font-semibold text-amber-800 mb-1">Full Buyout</p>
                                       <p className="text-xs text-amber-700">
                                         Remaining inventory as grouped pickup. No bidding.
                                         {ev.bundle_buyout_amount ? ` $${ev.bundle_buyout_amount.toLocaleString()}` : ''}

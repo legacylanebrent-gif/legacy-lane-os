@@ -19,7 +19,7 @@ const EVENT_TYPE_LABELS = {
   fill_a_bag: 'Fill-A-Bag',
   fill_a_car: 'Fill-A-Car',
   fill_a_trailer: 'Fill-A-Trailer',
-  bundle_buyout: 'Bundle Buyout',
+  bundle_buyout: 'Full Buyout',
 };
 
 const SELLER_GOAL_LABELS = {
@@ -39,6 +39,7 @@ export default function ResellerPackupEventEditor() {
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
   const [event, setEvent] = useState(null);
   const [photos, setPhotos] = useState([]);
+  const [pendingPhotos, setPendingPhotos] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [parentSale, setParentSale] = useState(null);
   const [eventId, setEventId] = useState(null);
@@ -72,7 +73,16 @@ export default function ResellerPackupEventEditor() {
 
     if (saleId) {
       const sales = await base44.entities.EstateSale.filter({ id: saleId });
-      if (sales[0]) setParentSale(sales[0]);
+      if (sales[0]) {
+        setParentSale(sales[0]);
+        if (!eid) {
+          setForm(f => ({
+            ...f,
+            event_title: `${sales[0].title} — Reseller Pack-Up Event`,
+            event_type: 'bundle_buyout',
+          }));
+        }
+      }
     }
 
     if (eid) {
@@ -109,35 +119,55 @@ export default function ResellerPackupEventEditor() {
     setLoading(false);
   };
 
-  const handlePhotoUpload = async (e) => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-    if (!eventId) { alert('Save the event first before uploading photos.'); return; }
-
+  const uploadFiles = async (files, targetEventId) => {
     setUploadingPhotos(true);
     setUploadProgress({ current: 0, total: files.length });
+    const created = [];
     try {
+      const user = await base44.auth.me();
       for (let i = 0; i < files.length; i++) {
         setUploadProgress({ current: i + 1, total: files.length });
         const { file_url } = await base44.integrations.Core.UploadFile({ file: files[i] });
         const newPhoto = await base44.entities.ResellerPackupPhoto.create({
-          event_id: eventId,
+          event_id: targetEventId,
           original_sale_id: event?.original_sale_id || parentSale?.id,
           photo_url: file_url,
-          storage_path: `reseller-packup/${eventId}`,
-          sort_order: photos.length + i,
-          uploaded_by: (await base44.auth.me()).id,
+          storage_path: `reseller-packup/${targetEventId}`,
+          sort_order: photos.length + created.length,
+          uploaded_by: user.id,
         });
-        setPhotos(prev => [...prev, newPhoto]);
+        created.push(newPhoto);
         await new Promise(r => setTimeout(r, 200));
       }
+      setPhotos(prev => [...prev, ...created]);
     } catch (err) {
       alert('Photo upload failed: ' + err.message);
     } finally {
       setUploadingPhotos(false);
       setUploadProgress({ current: 0, total: 0 });
-      e.target.value = '';
     }
+    return created;
+  };
+
+  // Photos picked before the event exists are held here and uploaded on save/publish
+  const handlePhotoUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    e.target.value = '';
+    if (!files.length) return;
+    if (!eventId) {
+      setPendingPhotos(prev => [...prev, ...files.map(file => ({ file, preview: URL.createObjectURL(file) }))]);
+      return;
+    }
+    await uploadFiles(files, eventId);
+  };
+
+  const removePendingPhoto = (index) => {
+    setPendingPhotos(prev => {
+      const next = [...prev];
+      URL.revokeObjectURL(next[index]?.preview);
+      next.splice(index, 1);
+      return next;
+    });
   };
 
   const handleDeletePhoto = async (photoId) => {
@@ -146,13 +176,10 @@ export default function ResellerPackupEventEditor() {
     setPhotos(prev => prev.filter(p => p.id !== photoId));
   };
 
-  const handleSave = async () => {
-    if (!form.event_type) { alert('Please select an event type.'); return; }
-    setSaving(true);
-    try {
-      const user = await base44.auth.me();
-      const saleId = parentSale?.id || event?.original_sale_id;
-      const sale = parentSale || event;
+  const saveEventRecord = async () => {
+    const user = await base44.auth.me();
+    const saleId = parentSale?.id || event?.original_sale_id;
+    const sale = parentSale || event;
 
       const payload = {
         ...form,
@@ -172,16 +199,33 @@ export default function ResellerPackupEventEditor() {
         original_sale_date: sale?.sale_dates?.[0]?.date || null,
       };
 
-      if (eventId) {
-        await base44.entities.ResellerPackupEvent.update(eventId, payload);
-        alert('Event saved.');
-      } else {
-        const created = await base44.entities.ResellerPackupEvent.create(payload);
-        setEventId(created.id);
-        setEvent(created);
-        alert('Event created. You can now upload photos.');
-        window.history.replaceState({}, '', `?eventId=${created.id}&saleId=${saleId}`);
-      }
+    if (eventId) {
+      await base44.entities.ResellerPackupEvent.update(eventId, payload);
+      return { id: eventId };
+    }
+    const created = await base44.entities.ResellerPackupEvent.create(payload);
+    setEventId(created.id);
+    setEvent(created);
+    window.history.replaceState({}, '', `?eventId=${created.id}&saleId=${saleId || ''}`);
+    return created;
+  };
+
+  // Uploads any photos picked before the event existed
+  const flushPendingPhotos = async (targetEventId) => {
+    if (!pendingPhotos.length) return 0;
+    const files = pendingPhotos.map(p => p.file);
+    const uploaded = await uploadFiles(files, targetEventId);
+    if (uploaded.length === files.length) setPendingPhotos([]);
+    return uploaded.length;
+  };
+
+  const handleSave = async () => {
+    if (!form.event_type) { alert('Please select an event type.'); return; }
+    setSaving(true);
+    try {
+      const saved = await saveEventRecord();
+      await flushPendingPhotos(saved.id);
+      alert('Event saved.');
     } catch (err) {
       alert('Save failed: ' + err.message);
     } finally {
@@ -190,9 +234,9 @@ export default function ResellerPackupEventEditor() {
   };
 
   const handlePublish = () => {
-    if (!eventId) { alert('Save the event first.'); return; }
-    if (!photos.length) { alert('Please upload at least one photo before publishing.'); return; }
+    if (!form.event_type) { alert('Please select an event type.'); return; }
     if (!form.event_date) { alert('Please set an event date before publishing.'); return; }
+    if (!photos.length && !pendingPhotos.length) { alert('Please add at least one photo before publishing.'); return; }
     setShowPublishModal(true);
   };
 
@@ -200,16 +244,26 @@ export default function ResellerPackupEventEditor() {
     setPublishing(true);
     setShowPublishModal(false);
     try {
-      await base44.entities.ResellerPackupEvent.update(eventId, {
+      // Create the event and upload its photos first, so resellers see everything in one publish
+      const saved = await saveEventRecord();
+      const uploadedCount = await flushPendingPhotos(saved.id);
+      const totalPhotos = photos.length + uploadedCount;
+      if (!totalPhotos) {
+        alert('Photo upload failed. Please add photos and publish again.');
+        setPublishing(false);
+        return;
+      }
+
+      await base44.entities.ResellerPackupEvent.update(saved.id, {
         status: 'open',
         published_to_resellers_at: new Date().toISOString(),
-        photo_count: photos.length,
+        photo_count: totalPhotos,
       });
-      setEvent(prev => ({ ...prev, status: 'open', published_to_resellers_at: new Date().toISOString() }));
+      setEvent(prev => ({ ...(prev || {}), status: 'open', published_to_resellers_at: new Date().toISOString() }));
 
       // Trigger notifications (email + in-app always free; SMS if opted-in)
       const result = await base44.functions.invoke('notifyResellerEventResellers', {
-        event_id: eventId,
+        event_id: saved.id,
         include_sms,
       });
 
@@ -260,7 +314,7 @@ export default function ResellerPackupEventEditor() {
     <div className="min-h-screen bg-slate-50">
       {showPublishModal && (
         <PublishEventModal
-          event={event}
+          event={event || (parentSale ? { zip: parentSale.property_address?.zip } : null)}
           radiusMiles={parseInt(form.reseller_invite_radius_miles) || 25}
           onConfirm={handleConfirmPublish}
           onCancel={() => setShowPublishModal(false)}
@@ -281,21 +335,6 @@ export default function ResellerPackupEventEditor() {
               </div>
               {parentSale && <p className="text-xs text-slate-500">Attached to: {parentSale.title}</p>}
             </div>
-          </div>
-          <div className="flex gap-2 flex-shrink-0">
-            <Button variant="outline" size="sm" onClick={handleSave} disabled={saving}>
-              {saving ? 'Saving...' : 'Save'}
-            </Button>
-            {currentStatus === 'draft' && (
-              <Button size="sm" className="bg-purple-600 hover:bg-purple-700 text-white" onClick={handlePublish} disabled={publishing}>
-                {publishing ? 'Publishing...' : 'Publish to Resellers'}
-              </Button>
-            )}
-            {currentStatus === 'open' && (
-              <Button size="sm" variant="outline" className="text-red-600 border-red-300" onClick={handleCloseEvent}>
-                Close Event
-              </Button>
-            )}
           </div>
         </div>
       </div>
@@ -376,7 +415,7 @@ export default function ResellerPackupEventEditor() {
             </div>
             {form.event_type === 'bundle_buyout' && (
               <div>
-                <Label>Requested Bundle Buyout Amount (Optional)</Label>
+                <Label>Requested Full Buyout Amount (Optional)</Label>
                 <Input type="number" min="0" step="0.01" value={form.bundle_buyout_amount} onChange={e => setForm(f => ({ ...f, bundle_buyout_amount: e.target.value }))} placeholder="Leave blank if flexible" />
                 <p className="text-xs text-slate-500 mt-1">This is a simple buyout opportunity. No bidding. Resellers may request to inquire.</p>
               </div>
@@ -440,18 +479,10 @@ export default function ResellerPackupEventEditor() {
                   These photos are stored separately from the original sale — no AI pricing, no titles, no Google Lens lookup.
                 </p>
               </div>
-              <Badge variant="outline">{photos.length} photo{photos.length !== 1 ? 's' : ''}</Badge>
+              <Badge variant="outline">{(photos.length + pendingPhotos.length)} photo{(photos.length + pendingPhotos.length) !== 1 ? 's' : ''}</Badge>
             </div>
 
-            {!eventId && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-800">
-                Save the event first, then upload photos.
-              </div>
-            )}
-
-            {eventId && (
-              <>
-                {uploadingPhotos && uploadProgress.total > 0 && (
+            {uploadingPhotos && uploadProgress.total > 0 && (
                   <div className="space-y-1">
                     <Progress value={(uploadProgress.current / uploadProgress.total) * 100} />
                     <p className="text-xs text-slate-500 text-center">Uploading {uploadProgress.current} of {uploadProgress.total}...</p>
@@ -474,6 +505,26 @@ export default function ResellerPackupEventEditor() {
                   </div>
                 )}
 
+                {pendingPhotos.length > 0 && (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                    {pendingPhotos.map((p, i) => (
+                      <div key={i} className="relative rounded-lg overflow-hidden aspect-square bg-slate-200">
+                        <img src={p.preview} alt="New event photo" className="w-full h-full object-cover" />
+                        <button
+                          onClick={() => removePendingPhoto(i)}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded p-1"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {pendingPhotos.length > 0 && (
+                  <p className="text-xs text-slate-500">These photos are uploaded when you save or publish.</p>
+                )}
+
                 <div className="grid grid-cols-2 gap-3">
                   <div className="border-2 border-dashed border-purple-300 rounded-lg p-4 text-center bg-purple-50">
                     <input type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} className="hidden" id="reseller-camera" disabled={uploadingPhotos} multiple />
@@ -490,8 +541,6 @@ export default function ResellerPackupEventEditor() {
                     </label>
                   </div>
                 </div>
-              </>
-            )}
           </CardContent>
         </Card>
 
@@ -536,6 +585,11 @@ export default function ResellerPackupEventEditor() {
           {currentStatus === 'draft' && (
             <Button className="bg-purple-600 hover:bg-purple-700 text-white" onClick={handlePublish} disabled={publishing}>
               {publishing ? 'Publishing...' : 'Publish to Resellers'}
+            </Button>
+          )}
+          {currentStatus === 'open' && (
+            <Button variant="outline" className="text-red-600 border-red-300" onClick={handleCloseEvent}>
+              Close Event
             </Button>
           )}
         </div>

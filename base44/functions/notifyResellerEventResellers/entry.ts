@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
       fill_a_bag: 'Fill-A-Bag',
       fill_a_car: 'Fill-A-Car',
       fill_a_trailer: 'Fill-A-Trailer',
-      bundle_buyout: 'Bundle Buyout',
+      bundle_buyout: 'Full Buyout',
     };
 
     const eventTypeLabel = eventTypeLabels[event.event_type] || event.event_type;
