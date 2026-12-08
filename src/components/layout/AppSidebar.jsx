@@ -217,7 +217,7 @@ export default function AppSidebar({ user, currentPageName, allowedPages }) {
             <img
               src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png"
               alt="EstateSalen.com"
-              className="h-8 w-auto object-contain flex-shrink-0"
+              className="h-12 w-auto object-contain flex-shrink-0"
             />
             <div className="min-w-0">
               <p className="text-xs text-orange-400 leading-tight truncate">

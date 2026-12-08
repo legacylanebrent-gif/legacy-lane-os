@@ -32,9 +32,9 @@ export default function ConsumerHeader({ user }) {
   return (
     <nav className="bg-slate-800 border-b border-slate-700 sticky top-0 z-50">
       <div className="px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between h-20">
           <Link to={createPageUrl('Home')} className="flex items-center gap-3">
-            <img src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png" alt="EstateSalen.com" className="h-11 w-auto object-contain" />
+            <img src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png" alt="EstateSalen.com" className="h-[66px] w-auto object-contain" />
           </Link>
 
           <div className="flex items-center gap-2">

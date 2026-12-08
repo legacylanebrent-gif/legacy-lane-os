@@ -93,7 +93,7 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
         <div className="flex items-center justify-between h-14">
           {/* Logo */}
            <Link to="/" className="flex items-center gap-3 cursor-pointer pointer-events-auto touch-manipulation relative z-50">
-             <img src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png" alt="EstateSalen.com" className="h-9 w-auto object-contain" />
+             <img src="https://base44.app/api/apps/69471382fc72e5b50c72fcc7/files/mp/public/69471382fc72e5b50c72fcc7/41dcc5057baa9536128ac2c2ecc3c9b9_estatesalen-logo.png" alt="EstateSalen.com" className="h-[54px] w-auto object-contain" />
            </Link>
 
           {/* Right Side - User Options */}
