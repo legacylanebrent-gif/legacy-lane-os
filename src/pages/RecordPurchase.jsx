@@ -428,7 +428,7 @@ export default function RecordPurchase() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate(createPageUrl('Dashboard'))}
+                  onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(createPageUrl('Dashboard')))}
                   className="flex-1"
                 >
                   Cancel
