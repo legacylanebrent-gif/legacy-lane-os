@@ -9,61 +9,69 @@ Deno.serve(async (req) => {
         }
 
         const body = await req.json();
-        const { category, query } = body;
+        const query = (body.query || '').trim();
+        const category = (body.category || '').trim();
+        const categories = Array.isArray(body.categories) ? body.categories : [];
 
-        if (!category || !query) {
-            return Response.json({ error: 'Category and query are required' }, { status: 400 });
+        if (!query) {
+            return Response.json({ error: 'Tell us what you are hunting for' }, { status: 400 });
         }
 
-        const prompt = `You are an expert estate sale and antiques discovery guide.
+        const prompt = `You help an estate sale shopper turn what they are hunting for into a short list of things to watch for at sales.
 
-A buyer is hunting for items in the category "${category}" and searched: "${query}".
+What they are hunting for: "${query}"
+${category ? `Category they picked: "${category}".` : 'They did not pick a category, so choose the best one yourself.'}
 
-Your job is to help them DISCOVER what to look for. Based on the search, suggest:
-- If the query is a medium/technique (e.g., "enamel on copper", "watercolor", "bronze"): suggest notable artists known for that medium, key styles, and what collectors look for
-- If the query is an artist name: list their most collectible/popular works and what typically appears at estate sales
-- If the query is a brand/designer: list their iconic pieces and hidden gems
-- If the query is a style/period: list key designers, notable pieces, and what to watch for
+Return exactly three groups, in this order:
 
-For each suggestion include:
-- title: a descriptive label (e.g., "Artists who worked in enamel on copper", or "Eames Lounge Chair - Herman Miller")
-- description: 1-2 sentences explaining what makes this worth hunting for and what to look for
-- brand: if a specific brand/artist/designer is being referenced
-- subcategory: a more specific subcategory within ${category}
-- era: the decade or period
-- estimated_value_min: typical low-end price seen at estate sales
-- estimated_value_max: typical high-end price
+1. key "specific" — 3 to 5 concrete items that match what they described: the exact item, plus other pieces by the same brand, maker or designer. These are the specific things they would love to find.
+2. key "similar" — 3 to 5 items that are just like what they described but from OTHER brands or makers, so they have alternatives when the exact piece is not there.
+3. key "category" — 5 to 8 general kinds of items in the wider category, so they can pick a whole area to watch instead of one exact item.
 
-Return as JSON with an "items" array of 8-15 suggestions. Focus on EDUCATIONAL DISCOVERY — help them build knowledge, not a shopping list. Include a mix of specific items, notable makers, and collecting tips.`;
+Rules:
+- Every description is one short sentence, under 20 words.
+- Never invent a brand or maker you are not sure of; leave brand empty when unknown.
+- estimated_value_min and estimated_value_max are typical estate sale prices in US dollars, whole numbers.
+- Also return inferred_category (one category name${categories.length ? `, preferring one from this list: ${categories.join(', ')}` : ''}) and suggested_related_categories (3 or 4 other categories worth a look).`;
 
         const result = await base44.integrations.Core.InvokeLLM({
             prompt,
             response_json_schema: {
                 type: 'object',
                 properties: {
-                    items: {
+                    inferred_category: { type: 'string' },
+                    groups: {
                         type: 'array',
                         items: {
                             type: 'object',
                             properties: {
-                                title: { type: 'string' },
-                                description: { type: 'string' },
-                                brand: { type: 'string' },
-                                subcategory: { type: 'string' },
-                                era: { type: 'string' },
-                                estimated_value_min: { type: 'number' },
-                                estimated_value_max: { type: 'number' },
+                                key: { type: 'string', enum: ['specific', 'similar', 'category'] },
+                                items: {
+                                    type: 'array',
+                                    items: {
+                                        type: 'object',
+                                        properties: {
+                                            title: { type: 'string' },
+                                            description: { type: 'string' },
+                                            brand: { type: 'string' },
+                                            subcategory: { type: 'string' },
+                                            era: { type: 'string' },
+                                            estimated_value_min: { type: 'number' },
+                                            estimated_value_max: { type: 'number' }
+                                        },
+                                        required: ['title', 'description']
+                                    }
+                                }
                             },
-                            required: ['title', 'description', 'subcategory', 'era']
+                            required: ['key', 'items']
                         }
                     },
                     suggested_related_categories: {
                         type: 'array',
-                        items: { type: 'string' },
-                        description: '3-5 related categories the buyer might also want to explore'
+                        items: { type: 'string' }
                     }
                 },
-                required: ['items']
+                required: ['groups']
             }
         });
 

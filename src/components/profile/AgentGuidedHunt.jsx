@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,9 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Sparkles, ArrowRight, Search, Check, Plus, Loader2,
+  Sparkles, Search, Check, Plus, Loader2,
   ShoppingBag, ChevronRight, RotateCcw, X, ListFilter,
-  Image as ImageIcon, Upload
+  Image as ImageIcon
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -23,129 +23,159 @@ const CATEGORIES = [
   'Vinyl Records', 'Vintage Fashion', 'Watches'
 ];
 
-const STEPS = ['category', 'search', 'results'];
+const GROUP_ORDER = ['specific', 'similar', 'category'];
 
 export default function AgentGuidedHunt({ user, onItemsAdded }) {
-  const [step, setStep] = useState('category');
+  const [step, setStep] = useState('find');
   const [category, setCategory] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [generating, setGenerating] = useState(false);
-  const [results, setResults] = useState(null);
-  const [selectedItems, setSelectedItems] = useState(new Set());
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [customTitle, setCustomTitle] = useState('');
-  const [customItems, setCustomItems] = useState([]);
-  const [uploadedImage, setUploadedImage] = useState(null);
+  const [query, setQuery] = useState('');
+  const [imageUrl, setImageUrl] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [analyzingImage, setAnalyzingImage] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [result, setResult] = useState(null);
+  const [selected, setSelected] = useState({});
+  const [customTitle, setCustomTitle] = useState('');
+  const [customItems, setCustomItems] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  const addCustomItem = () => {
-    const title = customTitle.trim();
-    if (!title) return;
-    setCustomItems(prev => [...prev, { title, description: '', brand: '', subcategory: '', era: '', estimated_value_min: null, estimated_value_max: null, isCustom: true }]);
-    setCustomTitle('');
+  const groups = useMemo(() => {
+    if (!result?.groups) return [];
+    return GROUP_ORDER
+      .map(key => result.groups.find(g => g?.key === key))
+      .filter(g => g && Array.isArray(g.items) && g.items.length > 0);
+  }, [result]);
+
+  const groupLabel = (key) => {
+    if (key === 'specific') return 'Exact items and the same brand';
+    if (key === 'similar') return 'Similar items from other brands';
+    return result?.inferred_category ? `Anything in ${result.inferred_category}` : 'Anything in this category';
   };
 
-  const removeCustomItem = (idx) => {
-    setCustomItems(prev => prev.filter((_, i) => i !== idx));
-  };
+  const totalSelected = Object.keys(selected).length + customItems.length;
 
   const reset = () => {
-    setStep('category');
+    setStep('find');
     setCategory('');
-    setSearchQuery('');
-    setResults(null);
-    setSelectedItems(new Set());
+    setQuery('');
+    setResult(null);
+    setSelected({});
     setCustomItems([]);
     setCustomTitle('');
     setError('');
-    setUploadedImage(null);
+    setImageUrl(null);
   };
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) return;
+  const handleImage = async (file) => {
+    if (!file) return;
+    setUploadingImage(true);
+    setError('');
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setImageUrl(file_url);
+
+      setAnalyzingImage(true);
+      const response = await base44.functions.invoke('analyzeItemImage', {
+        image_url: file_url,
+        categories: CATEGORIES,
+      });
+      const analysis = response.data;
+      if (analysis && analysis.sensitive) {
+        setError('That photo may contain sensitive material, so it was not used. Please describe the item instead.');
+      } else if (analysis && analysis.searchQuery) {
+        setQuery(analysis.searchQuery);
+        if (analysis.category) setCategory(analysis.category);
+      } else if (analysis && analysis.category) {
+        setCategory(analysis.category);
+      } else {
+        setError('We could not read that photo. Please describe the item below.');
+      }
+    } catch (err) {
+      console.error('Upload or analysis error:', err);
+      setError('We could not read that photo. Please describe the item below.');
+    } finally {
+      setUploadingImage(false);
+      setAnalyzingImage(false);
+    }
+  };
+
+  const handleFind = async () => {
+    if (!query.trim()) return;
     setGenerating(true);
     setError('');
     try {
       const response = await base44.functions.invoke('generateItemList', {
         category,
-        query: searchQuery.trim(),
+        query: query.trim(),
+        categories: CATEGORIES,
       });
-      setResults(response.data);
+      setResult(response.data);
+      setSelected({});
       setStep('results');
     } catch (e) {
-      setError('Could not generate items. Please try again.');
+      setError('Could not find items. Please try again.');
       console.error('generateItemList error:', e);
     } finally {
       setGenerating(false);
     }
   };
 
-  const toggleItem = (idx) => {
-    const next = new Set(selectedItems);
-    if (next.has(idx)) {
-      next.delete(idx);
-    } else {
-      next.add(idx);
-    }
-    setSelectedItems(next);
+  const toggleItem = (id, item) => {
+    setSelected(prev => {
+      const next = { ...prev };
+      if (next[id]) delete next[id];
+      else next[id] = item;
+      return next;
+    });
   };
 
-  const toggleAll = () => {
-    if (!results?.items) return;
-    if (selectedItems.size === results.items.length) {
-      setSelectedItems(new Set());
-    } else {
-      setSelectedItems(new Set(results.items.map((_, i) => i)));
-    }
-  };
+  const groupIds = (group) => group.items.map((_, idx) => `${group.key}-${idx}`);
+  const groupAllSelected = (group) => groupIds(group).every(id => selected[id]);
 
-  const handleSaveSelected = async () => {
-    if (selectedItems.size === 0 && customItems.length === 0) return;
-    setSaving(true);
-    try {
-      const llmItems = Array.from(selectedItems).map(idx => {
-        const item = results.items[idx];
-        return {
-          buyer_id: user.id,
-          buyer_name: user.full_name || user.email,
-          title: item.title,
-          description: item.description || '',
-          brand: item.brand || '',
-          category: category,
-          subcategory: item.subcategory || '',
-          era: item.era || '',
-          budget_min: item.estimated_value_min || null,
-          budget_max: item.estimated_value_max || null,
-          condition: 'any',
-          shipping_ok: true,
-          public_visibility: true,
-          status: 'active',
-        };
-      });
-
-      const manualItems = customItems.map(item => ({
-        buyer_id: user.id,
-        buyer_name: user.full_name || user.email,
-        title: item.title,
-        description: item.description || '',
-        brand: item.brand || '',
-        category: category,
-        subcategory: item.subcategory || '',
-        era: item.era || '',
-        budget_min: item.estimated_value_min || null,
-        budget_max: item.estimated_value_max || null,
-        condition: 'any',
-        shipping_ok: true,
-        public_visibility: true,
-        status: 'active',
-      }));
-
-      const itemsToSave = [...llmItems, ...manualItems];
-      if (itemsToSave.length > 0) {
-        await base44.entities.WantedItem.bulkCreate(itemsToSave);
+  const toggleGroup = (group) => {
+    setSelected(prev => {
+      const next = { ...prev };
+      if (groupIds(group).every(id => prev[id])) {
+        groupIds(group).forEach(id => delete next[id]);
+      } else {
+        group.items.forEach((item, idx) => { next[`${group.key}-${idx}`] = item; });
       }
+      return next;
+    });
+  };
+
+  const addCustomItem = () => {
+    const title = customTitle.trim();
+    if (!title) return;
+    setCustomItems(prev => [...prev, { title, description: '', brand: '', subcategory: '', era: '', estimated_value_min: null, estimated_value_max: null }]);
+    setCustomTitle('');
+  };
+
+  const toWantedItem = (item) => ({
+    buyer_id: user.id,
+    buyer_name: user.full_name || user.email,
+    title: item.title,
+    description: item.description || '',
+    brand: item.brand || '',
+    category: item.category || result?.inferred_category || category || '',
+    subcategory: item.subcategory || '',
+    era: item.era || '',
+    budget_min: item.estimated_value_min || null,
+    budget_max: item.estimated_value_max || null,
+    condition: 'any',
+    shipping_ok: true,
+    public_visibility: true,
+    status: 'active',
+  });
+
+  const handleSave = async () => {
+    if (totalSelected === 0) return;
+    setSaving(true);
+    setError('');
+    try {
+      const itemsToSave = [...Object.values(selected), ...customItems].map(toWantedItem);
+      await base44.entities.WantedItem.bulkCreate(itemsToSave);
       if (onItemsAdded) onItemsAdded();
       reset();
     } catch (e) {
@@ -156,23 +186,24 @@ export default function AgentGuidedHunt({ user, onItemsAdded }) {
     }
   };
 
-  const stepIndex = STEPS.indexOf(step);
+  const stepIndex = step === 'results' ? 1 : 0;
+  const canFind = !!query.trim() && !generating && !analyzingImage && !uploadingImage;
 
   return (
     <Card className="border-orange-200 bg-gradient-to-br from-white via-orange-50/30 to-amber-50/30">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <Sparkles className="w-5 h-5 text-orange-500" />
-          AI guided item hunter
+          Find what you're hunting for
         </CardTitle>
         <p className="text-xs text-slate-500">
-          Pick a category, name what you're after, and we'll generate a complete hunt list
+          Upload a photo or describe the item — then pick from exact matches, similar pieces or the whole category
         </p>
       </CardHeader>
       <CardContent>
         {/* Step indicators */}
         <div className="flex items-center gap-2 mb-5">
-          {STEPS.map((s, i) => (
+          {['Find', 'Select'].map((s, i) => (
             <React.Fragment key={s}>
               <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                 i < stepIndex ? 'bg-green-100 text-green-700' :
@@ -186,304 +217,203 @@ export default function AgentGuidedHunt({ user, onItemsAdded }) {
                 }`}>
                   {i < stepIndex ? <Check className="w-2.5 h-2.5" /> : i + 1}
                 </span>
-                {s === 'category' ? 'Category' : s === 'search' ? 'Search' : 'Select'}
+                {s}
               </div>
-              {i < STEPS.length - 1 && <ChevronRight className="w-3 h-3 text-slate-300" />}
+              {i === 0 && <ChevronRight className="w-3 h-3 text-slate-300" />}
             </React.Fragment>
           ))}
         </div>
 
-        {/* Step 1: Category */}
-        {step === 'category' && (
+        {/* Step 1: describe or photograph the item */}
+        {step === 'find' && (
           <div className="space-y-4">
-            {/* Image Upload */}
             <div>
-              <Label className="text-sm mb-2 block">Upload a Photo (Optional)</Label>
+              <Label className="text-sm mb-2 block">Photo (optional)</Label>
               <div className="border-2 border-dashed border-slate-300 rounded-lg p-4 bg-slate-50">
-                {uploadedImage ? (
-                  <div className="space-y-3">
-                    <div className="relative flex items-center justify-center bg-white rounded-lg border border-slate-200 p-2">
-                      <img src={uploadedImage} alt="Uploaded item" className="max-w-full max-h-40 w-auto h-auto object-contain rounded" />
-                      <button
-                        type="button"
-                        onClick={() => { setUploadedImage(null); setCategory(''); setSearchQuery(''); setError(''); }}
-                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600 shadow-sm"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                    {analyzingImage && (
-                      <div className="flex items-center justify-center gap-2 text-sm text-purple-700">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Analyzing your image...
-                      </div>
-                    )}
+                {imageUrl ? (
+                  <div className="relative flex items-center justify-center bg-white rounded-lg border border-slate-200 p-2">
+                    <img src={imageUrl} alt="Uploaded item" className="max-w-full max-h-40 w-auto h-auto object-contain rounded" />
+                    <button
+                      type="button"
+                      onClick={() => { setImageUrl(null); setError(''); }}
+                      className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600 shadow-sm"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
                   </div>
                 ) : (
                   <label className="cursor-pointer block">
-                    <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <div className="flex flex-col items-center justify-center py-6 text-center">
                       {uploadingImage ? (
                         <Loader2 className="w-8 h-8 text-orange-500 animate-spin mb-3" />
                       ) : (
                         <ImageIcon className="w-8 h-8 text-slate-400 mb-3" />
                       )}
                       <p className="text-sm font-medium text-slate-700 mb-1">
-                        {uploadingImage ? 'Uploading...' : 'Upload a photo of what you\'re hunting for'}
+                        {uploadingImage ? 'Uploading...' : 'Upload a photo of the item'}
                       </p>
                       <p className="text-xs text-slate-500">
-                        Our AI will analyze it and suggest the category and search terms
+                        We'll describe it for you — you can edit the description below
                       </p>
                     </div>
                     <input
                       type="file"
                       accept="image/*"
                       className="hidden"
-                      onChange={async (e) => {
-                        const file = e.target.files[0];
-                        if (!file) return;
-                        setUploadingImage(true);
-                        setError('');
-                        try {
-                          const { file_url } = await base44.integrations.Core.UploadFile({ file });
-                          setUploadedImage(file_url);
-                          console.log('Image uploaded:', file_url);
-                          
-                          // Auto-analyze the uploaded image using backend function
-                          setAnalyzingImage(true);
-                          const response = await base44.functions.invoke('analyzeItemImage', {
-                            image_url: file_url,
-                            categories: CATEGORIES,
-                          });
-                          console.log('AI Analysis response:', response.data);
-                          const analysis = response.data;
-                          if (analysis && analysis.sensitive) {
-                            setError('Potentially sensitive material — review before cataloging or publishing. This image was not cataloged or searched.');
-                          } else if (analysis && analysis.category) {
-                            setCategory(analysis.category);
-                            if (analysis.searchQuery) {
-                              setSearchQuery(analysis.searchQuery);
-                            }
-                            console.log('Analysis successful:', { category: analysis.category, searchQuery: analysis.searchQuery });
-                          } else {
-                            console.error('Invalid analysis response:', analysis);
-                            setError('Could not analyze image. Please select category manually.');
-                          }
-                        } catch (err) {
-                          console.error('Upload or analysis error:', err);
-                          setError('Could not analyze image. Please select category manually.');
-                        } finally {
-                          setUploadingImage(false);
-                          setAnalyzingImage(false);
-                        }
-                      }}
+                      onChange={(e) => handleImage(e.target.files?.[0])}
                       disabled={uploadingImage || analyzingImage}
                     />
                   </label>
                 )}
+                {analyzingImage && (
+                  <div className="flex items-center justify-center gap-2 text-sm text-purple-700 mt-3">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Reading your photo...
+                  </div>
+                )}
               </div>
             </div>
-
-            {/* Error message */}
-            {error && (
-              <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-sm text-red-700">{error}</p>
-              </div>
-            )}
-
-            {/* Show analysis results after analysis */}
-            {uploadedImage && category && searchQuery && (
-              <div className="mt-3 p-4 bg-green-50 border border-green-200 rounded-lg">
-                <div className="flex items-start gap-2 mb-3">
-                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-semibold text-green-800">AI Analysis Complete!</p>
-                    <p className="text-xs text-green-700 mt-1">
-                      We detected: <span className="font-medium">{category}</span> — "{searchQuery}"
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    className="bg-green-600 hover:bg-green-700 text-xs h-8 flex-1"
-                    onClick={() => setStep('search')}
-                  >
-                    Continue to Step 2 <ArrowRight className="w-3 h-3 ml-1" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-xs h-8 border-green-300 text-green-700 hover:bg-green-100 flex-1"
-                    onClick={() => {
-                      setCategory('');
-                      setSearchQuery('');
-                    }}
-                  >
-                    <RotateCcw className="w-3 h-3 mr-1" /> Clear
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            <p className="text-xs text-slate-500 text-center">
-              <ImageIcon className="w-3 h-3 inline mr-1" />
-              One image at a time for AI analysis
-            </p>
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-slate-200" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-slate-500">Or select manually</span>
+                <span className="bg-white px-2 text-slate-500">or just describe it</span>
               </div>
             </div>
 
             <div>
               <Label className="text-sm">What are you hunting for?</Label>
-              <Select value={category} onValueChange={setCategory}>
+              <Input
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder={'e.g. "Herman Miller lounge chair", "vintage watering cans"'}
+                className="mt-1"
+                onKeyDown={e => e.key === 'Enter' && canFind && handleFind()}
+              />
+            </div>
+
+            <div>
+              <Label className="text-sm">
+                Category <span className="font-normal text-slate-400">(optional)</span>
+              </Label>
+              <Select value={category || 'auto'} onValueChange={v => setCategory(v === 'auto' ? '' : v)}>
                 <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Choose a category..." />
+                  <SelectValue placeholder="We'll pick one for you" />
                 </SelectTrigger>
                 <SelectContent className="max-h-60">
+                  <SelectItem value="auto">We'll pick one for you</SelectItem>
                   {CATEGORIES.map(c => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+
+            {error && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            )}
+
             <Button
               className="bg-orange-600 hover:bg-orange-700 w-full"
-              disabled={!category}
-              onClick={() => setStep('search')}
+              disabled={!canFind}
+              onClick={handleFind}
             >
-              Continue <ArrowRight className="w-4 h-4 ml-1" />
+              {generating ? (
+                <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Finding items...</>
+              ) : (
+                <><Search className="w-4 h-4 mr-1" /> Find items</>
+              )}
             </Button>
           </div>
         )}
 
-        {/* Step 2: Search query */}
-        {step === 'search' && (
-          <div className="space-y-4">
-            <div>
-              <Label className="text-sm">
-                Describe what you're looking for in <span className="font-semibold text-orange-700">{category}</span>
-              </Label>
-              <p className="text-xs text-slate-400 mt-1 mb-2">
-                Be specific — an artist, brand, designer, style, or type of item
-              </p>
-              <Input
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder={`e.g., "Elvis", "Herman Miller", "Art Deco lamps", "Chinese porcelain"`}
-                className="mt-1"
-                autoFocus
-                onKeyDown={e => e.key === 'Enter' && handleSearch()}
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setStep('category')} className="flex-1">
-                Back
-              </Button>
-              <Button
-                className="bg-orange-600 hover:bg-orange-700 flex-1"
-                disabled={!searchQuery.trim() || generating}
-                onClick={handleSearch}
-              >
-                {generating ? (
-                  <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Finding items...</>
-                ) : (
-                  <><Search className="w-4 h-4 mr-1" /> Find Items</>
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Step 3: Results */}
-        {step === 'results' && results && (
+        {/* Step 2: pick from the suggestions */}
+        {step === 'results' && (
           <div className="space-y-4">
             {error && (
               <div className="p-3 bg-red-50 text-red-700 text-sm rounded-lg">{error}</div>
             )}
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="font-semibold text-slate-800 text-sm">
-                  Found {results.items?.length || 0} items for "{searchQuery}"
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Check the ones you want to hunt for
-                </p>
+                <h3 className="font-semibold text-slate-800 text-sm">Pick what to watch for</h3>
+                <p className="text-xs text-slate-500">Choose as many as you like — exact, similar or whole category</p>
               </div>
-              <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={toggleAll} className="text-xs">
-                  {selectedItems.size === results.items?.length ? 'Deselect All' : 'Select All'}
-                </Button>
-                <Badge variant="outline" className="text-orange-600 border-orange-300">
-                  {selectedItems.size + customItems.length} selected
-                </Badge>
-              </div>
+              <Badge variant="outline" className="text-orange-600 border-orange-300 flex-shrink-0">
+                {totalSelected} selected
+              </Badge>
             </div>
 
-            {/* Items grid */}
-            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-              {results.items?.map((item, idx) => {
-                const isSelected = selectedItems.has(idx);
-                return (
-                  <div
-                    key={idx}
-                    onClick={() => toggleItem(idx)}
-                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                      isSelected
-                        ? 'border-orange-400 bg-orange-50 shadow-sm'
-                        : 'border-slate-200 bg-white hover:border-orange-200'
-                    }`}
+            {groups.map(group => (
+              <div key={group.key} className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    {groupLabel(group.key)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group)}
+                    className="text-[11px] font-medium text-orange-600 hover:text-orange-700 flex-shrink-0"
                   >
-                    <div className={`mt-0.5 w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                      isSelected
-                        ? 'bg-orange-500 border-orange-500'
-                        : 'border-slate-300'
-                    }`}>
-                      {isSelected && <Check className="w-3 h-3 text-white" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm text-slate-800">{item.title}</p>
-                      <p className="text-xs text-slate-500 line-clamp-1">{item.description}</p>
-                      <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        {item.brand && (
-                          <Badge variant="secondary" className="text-[10px]">{item.brand}</Badge>
+                    {groupAllSelected(group) ? 'Clear' : 'Select all'}
+                  </button>
+                </div>
+
+                {group.items.map((item, idx) => {
+                  const id = `${group.key}-${idx}`;
+                  const isSelected = !!selected[id];
+                  return (
+                    <div
+                      key={id}
+                      onClick={() => toggleItem(id, item)}
+                      className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                        isSelected
+                          ? 'border-orange-400 bg-orange-50 shadow-sm'
+                          : 'border-slate-200 bg-white hover:border-orange-200'
+                      }`}
+                    >
+                      <div className={`mt-0.5 w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                        isSelected ? 'bg-orange-500 border-orange-500' : 'border-slate-300'
+                      }`}>
+                        {isSelected && <Check className="w-3 h-3 text-white" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm text-slate-800 break-words">{item.title}</p>
+                        {item.description && (
+                          <p className="text-xs text-slate-500 line-clamp-2">{item.description}</p>
                         )}
-                        {item.subcategory && (
-                          <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-300">{item.subcategory}</Badge>
-                        )}
-                        {item.era && (
-                          <Badge variant="outline" className="text-[10px]">{item.era}</Badge>
-                        )}
-                        {(item.estimated_value_min || item.estimated_value_max) && (
-                          <span className="text-[10px] text-green-600 font-medium">
-                            ${item.estimated_value_min || 0}–${item.estimated_value_max || '?'}
-                          </span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                          {item.brand && (
+                            <Badge variant="secondary" className="text-[10px]">{item.brand}</Badge>
+                          )}
+                          {(item.estimated_value_min || item.estimated_value_max) && (
+                            <span className="text-[10px] text-green-600 font-medium">
+                              ${item.estimated_value_min || 0}–${item.estimated_value_max || '?'}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            ))}
 
-            {/* Custom item entry */}
+            {/* Add your own */}
             <div className="p-3 bg-white rounded-lg border border-dashed border-slate-300">
               <p className="text-xs font-medium text-slate-600 mb-2 flex items-center gap-1">
-                <Plus className="w-3 h-3" /> Not finding what you want? Add your own:
+                <Plus className="w-3 h-3" /> Not seeing it? Add your own:
               </p>
               <div className="flex gap-2">
                 <Input
                   value={customTitle}
                   onChange={e => setCustomTitle(e.target.value)}
                   placeholder="Enter an exact item title..."
-                  className="text-sm h-9"
+                  className="text-sm h-9 min-w-0 flex-1"
                   onKeyDown={e => e.key === 'Enter' && addCustomItem()}
                 />
                 <Button
@@ -502,7 +432,7 @@ export default function AgentGuidedHunt({ user, onItemsAdded }) {
                     <div key={i} className="flex items-center gap-2 px-3 py-1.5 rounded bg-orange-50 border border-orange-200 text-sm">
                       <ShoppingBag className="w-3 h-3 text-orange-500 flex-shrink-0" />
                       <span className="flex-1 text-slate-700 truncate">{item.title}</span>
-                      <button onClick={() => removeCustomItem(i)} className="text-slate-400 hover:text-red-500">
+                      <button onClick={() => setCustomItems(prev => prev.filter((_, idx) => idx !== i))} className="text-slate-400 hover:text-red-500">
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -512,47 +442,47 @@ export default function AgentGuidedHunt({ user, onItemsAdded }) {
             </div>
 
             {/* Related categories */}
-            {results.suggested_related_categories?.length > 0 && (
+            {result?.suggested_related_categories?.length > 0 && (
               <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
                 <p className="text-xs font-medium text-amber-800 mb-2 flex items-center gap-1">
                   <ListFilter className="w-3 h-3" /> You might also hunt for:
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {results.suggested_related_categories.map((rc, i) => (
+                  {result.suggested_related_categories.map((rc, i) => (
                     <Button
                       key={i}
                       variant="outline"
                       size="sm"
-                      className="text-xs h-6 border-amber-300 text-amber-700 hover:bg-amber-100"
+                      className="text-xs h-7 border-amber-300 text-amber-700 hover:bg-amber-100 max-w-full"
                       onClick={() => {
                         setCategory(rc);
-                        setSearchQuery('');
-                        setStep('search');
+                        setQuery('');
+                        setStep('find');
                       }}
                     >
-                      {rc} <ArrowRight className="w-3 h-3 ml-1" />
+                      <span className="truncate">{rc}</span>
                     </Button>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="flex gap-2 pt-2">
-              <Button variant="outline" onClick={reset} className="flex-1">
+            <div className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+              <Button variant="outline" onClick={reset} className="w-full sm:flex-1">
                 <RotateCcw className="w-4 h-4 mr-1" /> Start Over
               </Button>
-              <Button variant="outline" onClick={() => setStep('search')} className="flex-1">
+              <Button variant="outline" onClick={() => setStep('find')} className="w-full sm:flex-1">
                 Refine Search
               </Button>
               <Button
-                className="bg-orange-600 hover:bg-orange-700 flex-1"
-                disabled={(selectedItems.size === 0 && customItems.length === 0) || saving}
-                onClick={handleSaveSelected}
+                className="bg-orange-600 hover:bg-orange-700 w-full sm:flex-1"
+                disabled={totalSelected === 0 || saving}
+                onClick={handleSave}
               >
                 {saving ? (
                   <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Saving...</>
                 ) : (
-                  <><ShoppingBag className="w-4 h-4 mr-1" /> Add {selectedItems.size + customItems.length} to Hunt List</>
+                  <><ShoppingBag className="w-4 h-4 mr-1" /> Add {totalSelected} to Hunt List</>
                 )}
               </Button>
             </div>
