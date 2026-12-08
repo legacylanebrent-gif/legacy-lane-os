@@ -1,4 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
+import { validateCredentialEncryption } from "../../shared/integrationCrypto.ts";
 import {
   heygenConfig,
   resolveClientId,
@@ -59,7 +60,7 @@ export default async function (req) {
         config: {
           redirectUri: config.redirectUri,
           clientRegistered: Boolean(await resolveClientId(service)),
-          encryptionReady: config.encryptionReady,
+          encryptionReady: config.encryptionReady && await validateCredentialEncryption(),
         },
         connection: sanitizeConnection(connection),
       });

@@ -33,13 +33,45 @@ function fromBase64(value) {
 async function importKey() {
   const raw = readSecret("HEYGEN_TOKEN_ENCRYPTION_KEY");
   if (!raw) return null;
-  const bytes = fromBase64(raw);
-  if (bytes.length !== 32) throw new Error("credential_encryption_key_invalid");
+
+  // Setup accepts a long random string, not necessarily Base64. Preserve the exact
+  // key bytes for existing 32-byte Base64 keys so stored v1 credentials still open.
+  // URL-safe Base64 uses the same bytes; all other long random strings are hashed
+  // to a 256-bit AES key. Never replace or expose the configured secret.
+  let bytes = null;
+  const normalized = raw.replace(/\s/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (/^[A-Za-z0-9+/]{43}=?$/.test(normalized)) {
+    const decoded = fromBase64(normalized.padEnd(44, "="));
+    if (decoded.length === 32) bytes = decoded;
+  }
+  if (!bytes) {
+    if (raw.length < 32) {
+      const error = new Error("The HeyGen encryption secret must contain at least 32 random characters.");
+      error.code = "credential_encryption_key_invalid";
+      throw error;
+    }
+    bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
+  }
   return crypto.subtle.importKey("raw", bytes, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 
 export function encryptionConfigured() {
-  return Boolean(readSecret("HEYGEN_TOKEN_ENCRYPTION_KEY"));
+  return (readSecret("HEYGEN_TOKEN_ENCRYPTION_KEY") || "").length >= 32;
+}
+
+// Exercise the real encryption/decryption path before an operator leaves to sign
+// in. A configured-but-unusable secret must not waste a one-time HeyGen grant.
+export async function validateCredentialEncryption() {
+  const probe = { value: randomToken(16) };
+  const aad = "heygen:encryption-preflight";
+  const ciphertext = await encryptCredentials(probe, aad);
+  const restored = await decryptCredentials(ciphertext, aad);
+  if (restored?.value !== probe.value) {
+    const error = new Error("Secure storage for HeyGen could not be verified. Please try connecting again later.");
+    error.code = "credential_encryption_failed";
+    throw error;
+  }
+  return true;
 }
 
 export async function encryptCredentials(payload, aad) {

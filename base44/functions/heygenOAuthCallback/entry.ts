@@ -1,5 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
-import { randomToken } from "../../shared/integrationCrypto.ts";
+import { randomToken, validateCredentialEncryption } from "../../shared/integrationCrypto.ts";
 import {
   HEYGEN_ENDPOINTS,
   heygenConfig,
@@ -11,7 +11,7 @@ import {
   exchangeAuthorizationCode,
   appendAudit,
 } from "../../shared/heygenService.ts";
-import { fetchHeyGenIdentity } from "../../shared/heygenMcpClient.ts";
+import { fetchHeyGenIdentity, sanitizeProviderMessage } from "../../shared/heygenMcpClient.ts";
 
 // OAuth callback for the HeyGen integration. Public endpoint (the provider redirects a
 // browser here), so it authenticates the REQUEST instead of the user:
@@ -33,9 +33,11 @@ function redirect(req, params) {
 }
 
 export default async function (req) {
+  let service = null;
+  let claimedAttempt = null;
   try {
     const base44 = createClientFromRequest(req);
-    const service = base44.asServiceRole;
+    service = base44.asServiceRole;
     const url = new URL(req.url);
     const state = url.searchParams.get("state");
     const code = url.searchParams.get("code");
@@ -85,6 +87,7 @@ export default async function (req) {
       );
     }
 
+    claimedAttempt = attempt;
     const company = await service.entities.Company.get(attempt.company_id).catch(() =>
       null
     );
@@ -128,35 +131,14 @@ export default async function (req) {
       return redirect(req, { heygen: "error", reason: "integration_not_configured" });
     }
 
-    let bundle;
-    try {
-      bundle = await exchangeAuthorizationCode({
-        code,
-        codeVerifier: attempt.code_verifier,
-        redirectUri: attempt.redirect_uri,
-        clientId,
-      });
-    } catch (exchangeError) {
-      await service.entities.CompanyIntegrationAuthAttempt.update(attempt.id, {
-        status: "error",
-        error_code: exchangeError.code || "token_exchange_failed",
-        error_message: String(exchangeError.providerMessage || exchangeError.message).slice(0, 300),
-      }).catch(() => null);
-      const existing = await getConnection(service, company.id);
-      await upsertConnection(service, company.id, {
-        status: "connection_error",
-        last_error_at: new Date().toISOString(),
-        last_error_code: exchangeError.code || "token_exchange_failed",
-        last_error_message: String(exchangeError.providerMessage || exchangeError.message).slice(0, 300),
-        audit: appendAudit(existing ? existing.audit : [], {
-          action: "authorization_failed",
-          status_from: existing ? existing.status : "not_connected",
-          status_to: "connection_error",
-          detail: exchangeError.code || "token_exchange_failed",
-        }),
-      });
-      return redirect(req, { heygen: "error", reason: exchangeError.code || "token_exchange_failed" });
-    }
+    // Validate secure storage before exchanging the provider's single-use code.
+    await validateCredentialEncryption();
+    const bundle = await exchangeAuthorizationCode({
+      code,
+      codeVerifier: attempt.code_verifier,
+      redirectUri: attempt.redirect_uri,
+      clientId,
+    });
 
     const identity = await fetchHeyGenIdentity(bundle.access_token, HEYGEN_ENDPOINTS.userInfo).catch(() => ({}));
     const existing = await getConnection(service, company.id);
@@ -200,6 +182,30 @@ export default async function (req) {
       return redirect(req, { heygen: "error", reason: verifyError.code || "verification_failed" });
     }
   } catch (error) {
-    return Response.json({ error: { code: error.code || "unexpected_error", message: error.message } }, { status: 500 });
+    const errorCode = typeof error.code === "string" ? error.code : "authorization_failed";
+    const message = sanitizeProviderMessage(error.providerMessage || error.message || "HeyGen sign-in could not be completed.");
+    if (service && claimedAttempt) {
+      await service.entities.CompanyIntegrationAuthAttempt.update(claimedAttempt.id, {
+        status: "error",
+        error_code: errorCode,
+        error_message: message,
+      }).catch(() => null);
+      const existing = await getConnection(service, claimedAttempt.company_id).catch(() => null);
+      if (existing) {
+        await upsertConnection(service, claimedAttempt.company_id, {
+          status: "connection_error",
+          last_error_at: new Date().toISOString(),
+          last_error_code: errorCode,
+          last_error_message: message,
+          audit: appendAudit(existing.audit, {
+            action: "authorization_failed",
+            status_from: existing.status,
+            status_to: "connection_error",
+            detail: errorCode,
+          }),
+        }).catch(() => null);
+      }
+    }
+    return redirect(req, { heygen: "error", reason: errorCode });
   }
 }

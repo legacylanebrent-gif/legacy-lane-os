@@ -1,5 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
-import { randomToken, pkceChallenge } from "../../shared/integrationCrypto.ts";
+import { randomToken, pkceChallenge, validateCredentialEncryption } from "../../shared/integrationCrypto.ts";
 import {
   HEYGEN_ENDPOINTS,
   heygenConfig,
@@ -42,7 +42,7 @@ export default async function (req) {
     if (!config.encryptionReady) {
       return Response.json(
         {
-          error: { code: "integration_not_configured", message: "HeyGen integration is missing its encryption key" },
+          error: { code: "integration_not_configured", message: "HeyGen needs a token-encryption secret containing at least 32 random characters." },
           missing: ["HEYGEN_TOKEN_ENCRYPTION_KEY"],
         },
         { status: 503 }
@@ -59,6 +59,8 @@ export default async function (req) {
         { status: 503 }
       );
     }
+
+    await validateCredentialEncryption();
 
     const company = authorityResult.company;
     const state = randomToken(32);
