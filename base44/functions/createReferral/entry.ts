@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
+import { runRewardAction } from '../../shared/rewardEngine.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -66,6 +67,18 @@ Deno.serve(async (req) => {
       connection_type: 'referral',
       source: 'operator_signup'
     });
+
+    // Award the referrer's "Refer New User" points — verified against this referral.
+    try {
+      await runRewardAction(base44, {
+        userId: referrer.id,
+        actionId: 'refer_user',
+        referenceId: referral.id,
+        notes: 'Referred a new member to EstateSalen',
+      });
+    } catch (rewardError) {
+      console.error('Referral reward not recorded:', rewardError);
+    }
 
     return Response.json({ 
       success: true, 

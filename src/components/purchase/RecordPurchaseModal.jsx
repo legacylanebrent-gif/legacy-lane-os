@@ -37,9 +37,6 @@ export default function RecordPurchaseModal({ open, onClose, onSuccess }) {
     try {
       const user = await base44.auth.me();
       
-      // Calculate points (1 point per $10 spent)
-      const pointsEarned = Math.floor(formData.purchase_amount / 10);
-      
       // Create purchase record as income (negative to track spending)
       const income = await base44.entities.Income.create({
         income_date: new Date().toISOString().split('T')[0],
@@ -52,19 +49,21 @@ export default function RecordPurchaseModal({ open, onClose, onSuccess }) {
       
       // Award points through the sanctioned server path — points are derived
       // server-side from the recorded purchase; the client never sets them.
-      if (pointsEarned > 0 && income?.id) {
+      let rewardMessage = 'Purchase recorded!';
+      if (income?.id) {
         try {
-          await base44.functions.invoke('completeRewardAction', {
-            action_id: 'purchase_reward',
+          const reward = await base44.functions.invoke('completeRewardAction', {
+            action_id: 'document_purchase',
             reference_id: income.id,
             notes: `Purchase: ${formData.item_name}`
           });
+          if (reward.data?.success) rewardMessage = `Purchase recorded! ${reward.data.message}`;
         } catch (rewardErr) {
           console.error('Reward not recorded:', rewardErr);
         }
       }
-      
-      alert(`Purchase recorded! You earned ${pointsEarned} points!`);
+
+      alert(rewardMessage);
       onSuccess?.();
       onClose();
       
@@ -84,7 +83,10 @@ export default function RecordPurchaseModal({ open, onClose, onSuccess }) {
     }
   };
 
-  const estimatedPoints = Math.floor(formData.purchase_amount / 10);
+  // Matches the server rules: 15 for documenting, +75 at $100, +200 at $500.
+  const estimatedPoints = formData.purchase_amount > 0
+    ? 15 + (formData.purchase_amount >= 100 ? 75 : 0) + (formData.purchase_amount >= 500 ? 200 : 0)
+    : 0;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -125,7 +127,7 @@ export default function RecordPurchaseModal({ open, onClose, onSuccess }) {
             {estimatedPoints > 0 && (
               <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
                 <Gift className="w-3 h-3" />
-                You'll earn {estimatedPoints} points! (1 point per $10 spent)
+                You'll earn {estimatedPoints} points! (15 for documenting, +75 at $100, +200 at $500)
               </p>
             )}
           </div>

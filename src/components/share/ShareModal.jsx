@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Copy, Check } from 'lucide-react';
+import { awardPoints } from '@/lib/rewardPoints';
 
 const SOCIALS = [
   {
@@ -49,6 +50,7 @@ export default function ShareModal({ open, onClose, url, title }) {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      awardPoints('share_sale', { notes: `Shared ${title || 'a sale'}` });
     } catch {
       // Fallback for insecure contexts
       const textArea = document.createElement('textarea');

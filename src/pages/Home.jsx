@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { resolveCurrentLocation } from '@/lib/browserLocation';
@@ -476,14 +477,14 @@ export default function Home() {
       const addr = sale.property_address ? `${sale.property_address.street || ''}, ${sale.property_address.city || ''}, ${sale.property_address.state || ''} ${sale.property_address.zip || ''}`.trim() : '';
       const existing = await base44.entities.UserCalendarEntry.filter({ user_id: userData.id, sale_id: sale.id });
       if (existing.length === 0) {
-        await base44.entities.UserCalendarEntry.create({
+        const entry = await base44.entities.UserCalendarEntry.create({
           user_id: userData.id, sale_id: sale.id, sale_title: sale.title || '',
           sale_operator_name: sale.operator_name || '', sale_address: addr,
           sale_dates: sale.sale_dates || [], added_date: new Date().toISOString(),
         });
         // Only award points on first add — not on re-clicking the same sale
         try {
-          const res = await base44.functions.invoke('completeRewardAction', { action_id: 'add_calendar', reference_id: sale.id, notes: `Added ${sale.title} to calendar` });
+          const res = await base44.functions.invoke('completeRewardAction', { action_id: 'add_calendar', reference_id: entry?.id, notes: `Added ${sale.title} to calendar` });
           if (res.data?.success && res.data?.message) { setDebugMessage(res.data.message); setTimeout(() => setDebugMessage(''), 4000); }
         } catch (e) { /* silent */ }
       }
@@ -560,7 +561,8 @@ export default function Home() {
             source: saleId
           };
           setDebugMessage(`🔄 Creating connection... User: ${currentUser.id}, operator: ${sale.operator_id}`);
-          await base44.entities.Connection.create(connectionData);
+          const favorite = await base44.entities.Connection.create(connectionData);
+          awardPoints('save_sale', { referenceId: favorite?.id, notes: `Saved ${sale.title || 'a sale'}` });
           setDebugMessage('✅ Connection created successfully!');
           setTimeout(() => setDebugMessage(''), 5000);
         } catch (connError) {
@@ -743,7 +745,7 @@ export default function Home() {
                         // Award points through the sanctioned server path
                         try {
                           await base44.functions.invoke('completeRewardAction', {
-                            action_id: 'qr_check_in',
+                            action_id: 'checkin_sale',
                             reference_id: checkIn?.id,
                             notes: `QR check-in at ${saleTitle || 'Estate Sale'}`
                           });
@@ -752,7 +754,7 @@ export default function Home() {
                         }
 
                         setShowQRScanner(false);
-                        alert('Check-in successful! +15 points earned');
+                        alert('Check-in successful! Your points were added to My Rewards.');
                       } catch (err) {
                         console.error('Error creating check-in:', err);
                         setShowQRScanner(false);

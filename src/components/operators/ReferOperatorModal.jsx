@@ -22,7 +22,7 @@ export async function logReferral({ currentUser, operator, contactEmail }) {
   // server-side from this referral record; the client never sets them.
   try {
     await base44.functions.invoke('completeRewardAction', {
-      action_id: 'operator_referral_sent',
+      action_id: 'refer_operator',
       reference_id: referral?.id,
       notes: `Referred ${operator.company_name} to join EstateSalen.com`
     });

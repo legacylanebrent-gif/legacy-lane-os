@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { getImageSrc } from '@/utils/imageOptimizer';
@@ -242,7 +243,7 @@ export default function EstateSaleDetail() {
       // Create connection
       if (sale.operator_id) {
         try {
-          await base44.entities.Connection.create({
+          const favorite = await base44.entities.Connection.create({
             account_owner_id: sale.operator_id,
             account_owner_type: 'estate_sale_operator',
             connected_user_id: currentUser.id,
@@ -252,6 +253,7 @@ export default function EstateSaleDetail() {
             connection_type: 'favorite',
             source: sale.id
           });
+          awardPoints('save_sale', { referenceId: favorite?.id, notes: `Saved ${sale.title || 'a sale'}` });
         } catch (connError) {
           console.log('Connection already exists or could not create:', connError);
         }
@@ -427,7 +429,7 @@ export default function EstateSaleDetail() {
       const primaryCategory = sale.categories?.[0] || 'other';
       
       // Create a wanted item based on the saved image
-      await base44.entities.WantedItem.create({
+      const wanted = await base44.entities.WantedItem.create({
         buyer_id: currentUser.id,
         buyer_name: currentUser.full_name || currentUser.email,
         title: name || `Item from ${sale.title}`,
@@ -440,7 +442,8 @@ export default function EstateSaleDetail() {
         shipping_ok: true,
         allow_dealer_contact: true,
       });
-      
+      awardPoints('create_wishlist', { referenceId: wanted?.id, notes: 'Added an item to the wanted list' });
+
       alert('✓ Item saved to your wanted list! We\'ll notify you when similar items are found.');
     } catch (error) {
       console.error('Error creating wanted item:', error);

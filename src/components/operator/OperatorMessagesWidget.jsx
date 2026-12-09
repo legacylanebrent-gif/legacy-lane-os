@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
@@ -98,6 +99,7 @@ export default function OperatorMessagesWidget({ user }) {
       };
 
       const created = await base44.entities.Message.create(messageData);
+      awardPoints('message_operator', { referenceId: created?.id, notes: 'Messaged a platform member' });
       setMessages([...messages, created]);
       setNewMessage('');
       loadConversations();

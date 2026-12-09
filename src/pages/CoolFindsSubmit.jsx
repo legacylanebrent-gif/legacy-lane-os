@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -160,7 +161,7 @@ Return JSON with:
       const aiContent = aiResult.story_content || form.story_content;
       const slug = aiTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
 
-      await base44.entities.CoolFindStory.create({
+      const story = await base44.entities.CoolFindStory.create({
         ...form,
         title: aiTitle,
         story_content: aiContent,
@@ -173,6 +174,7 @@ Return JSON with:
         ai_metadata_status: 'pending',
         submitted_at: new Date().toISOString(),
       });
+      if (photos?.length) awardPoints('upload_photo', { referenceId: story?.id, notes: 'Shared a photo story' });
 
       if (form.operator_id) {
         try {
@@ -202,7 +204,7 @@ Return JSON with:
     try {
       const slug = form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
 
-      await base44.entities.CoolFindStory.create({
+      const story = await base44.entities.CoolFindStory.create({
         ...form,
         slug,
         photos,
@@ -213,6 +215,7 @@ Return JSON with:
         ai_metadata_status: 'pending',
         submitted_at: new Date().toISOString(),
       });
+      if (photos?.length) awardPoints('upload_photo', { referenceId: story?.id, notes: 'Shared a photo story' });
 
       // If an operator submitted, ensure they have a company SEO page for cross-linking
       if (form.operator_id) {

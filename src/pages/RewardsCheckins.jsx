@@ -154,7 +154,7 @@ export default function RewardsCheckins() {
                         // Award points through the sanctioned server path
                         try {
                           await base44.functions.invoke('completeRewardAction', {
-                            action_id: 'qr_check_in',
+                            action_id: 'checkin_sale',
                             reference_id: checkIn?.id,
                             notes: `QR check-in at ${saleTitle || 'Estate Sale'}`
                           });
@@ -400,7 +400,7 @@ function CheckInForm({ onSuccess, onCancel }) {
             // Award points through the sanctioned server path
             try {
               await base44.functions.invoke('completeRewardAction', {
-                action_id: 'check_in',
+                action_id: 'checkin_sale',
                 reference_id: checkIn?.id,
                 notes: `Check-in at ${formData.location_name}`
               });
@@ -416,7 +416,7 @@ function CheckInForm({ onSuccess, onCancel }) {
             // Award points through the sanctioned server path
             try {
               await base44.functions.invoke('completeRewardAction', {
-                action_id: 'check_in',
+                action_id: 'checkin_sale',
                 reference_id: checkIn?.id,
                 notes: `Check-in at ${formData.location_name}`
               });
@@ -432,7 +432,7 @@ function CheckInForm({ onSuccess, onCancel }) {
         // Award points through the sanctioned server path
         try {
           await base44.functions.invoke('completeRewardAction', {
-            action_id: 'check_in',
+            action_id: 'checkin_sale',
             reference_id: checkIn?.id,
             notes: `Check-in at ${formData.location_name}`
           });

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import RecordPurchaseModal from '@/components/purchase/RecordPurchaseModal';
+import { awardPoints } from '@/lib/rewardPoints';
 import { toast } from 'sonner';
 
 const CATEGORY_ICONS = {
@@ -201,10 +202,15 @@ export default function MyRewards() {
         label: 'Share App', icon: Share2, 
         onClick: async () => {
           if (navigator.share) {
-            await navigator.share({ title: 'EstateSalen.com', text: 'Find estate sales near you!', url: window.location.origin });
+            await navigator.share({ title: 'EstateSalen.com', text: 'Find estate sales near you!', url: window.location.origin }).catch(() => {});
           } else {
             await navigator.clipboard.writeText(window.location.origin);
             toast.success('Link copied! Share it with friends.');
+          }
+          const result = await awardPoints('share_app', { notes: 'Shared the app' });
+          if (result?.success) {
+            toast.success(result.message);
+            loadData();
           }
         },
         context: 'Share the app link with friends to earn 10 points.' 
@@ -236,13 +242,33 @@ export default function MyRewards() {
       },
       rate_app: { 
         label: 'Rate the App', icon: Star, 
-        onClick: () => toast.success('Thanks! We\'d love your review in the app store.'),
+        onClick: async () => {
+          const result = await awardPoints('rate_app', { notes: 'Rated the app' });
+          toast.success(result?.success ? result.message : 'Thanks! We\'d love your review in the app store.');
+          if (result?.success) loadData();
+        },
         context: 'Leave a rating in the app store to earn 25 points.' 
       },
       newsletter_signup: { 
         label: 'Subscribe', icon: Send, 
-        onClick: () => toast.success('You\'re subscribed! Watch your inbox for updates.'),
+        onClick: async () => {
+          const prefs = await base44.entities.EmailPreferences.filter({ user_id: user?.id });
+          if (prefs.length) await base44.entities.EmailPreferences.update(prefs[0].id, { local_sale_notifications: true });
+          else await base44.entities.EmailPreferences.create({ user_id: user?.id, user_email: user?.email, local_sale_notifications: true });
+          const result = await awardPoints('newsletter_signup', { notes: 'Subscribed to email updates' });
+          toast.success(result?.success ? result.message : 'You\'re subscribed! Watch your inbox for updates.');
+          loadData();
+        },
         context: 'Sign up for email updates to earn 15 points.' 
+      },
+      social_follow: {
+        label: 'Follow EstateSalen', icon: Share2,
+        onClick: async () => {
+          const result = await awardPoints('social_follow', { notes: 'Followed EstateSalen on social media' });
+          toast.success(result?.success ? result.message : 'Thanks for following us!');
+          if (result?.success) loadData();
+        },
+        context: 'Follow EstateSalen on Facebook and Instagram to earn 15 points.'
       },
       message_operator: { 
         label: 'Message an Operator', icon: Send, 

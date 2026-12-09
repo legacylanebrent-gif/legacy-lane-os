@@ -204,7 +204,7 @@ export default function RecordPurchase() {
       // server-side from the recorded purchase; the client never sets them.
       try {
         await base44.functions.invoke('completeRewardAction', {
-          action_id: 'purchase',
+          action_id: 'document_purchase',
           reference_id: transaction?.id,
           notes: `Purchase: ${formData.item_name} at ${finalLocation}`
         });
@@ -212,7 +212,7 @@ export default function RecordPurchase() {
         console.error('Reward not recorded:', rewardErr);
       }
 
-      alert('Purchase recorded successfully! +10 points earned');
+      alert('Purchase recorded successfully! Your points were added to My Rewards.');
       navigate(createPageUrl('MyPurchases'));
     } catch (error) {
       console.error('Error recording purchase:', error);

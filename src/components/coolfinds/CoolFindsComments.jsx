@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -56,13 +57,14 @@ export default function CoolFindsComments({ storyId, user }) {
     setSubmitting(true);
     setError('');
     try {
-      await base44.entities.CoolFindComment.create({
+      const posted = await base44.entities.CoolFindComment.create({
         story_id: storyId,
         author_id: user.id,
         author_name: user.full_name || 'Anonymous',
         content: newComment.trim(),
         status: 'visible'
       });
+      awardPoints('community_helper', { referenceId: posted?.id, notes: 'Helped the community with a comment' });
       setNewComment('');
       // Comment will appear via realtime subscription or reload
       loadComments();

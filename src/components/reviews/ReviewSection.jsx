@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -101,7 +102,8 @@ export default function ReviewSection({ reviewType, targetId, sellerId }) {
         console.warn('Could not verify purchase:', verifyErr);
       }
 
-      await base44.entities.Review.create(payload);
+      const createdReview = await base44.entities.Review.create(payload);
+      awardPoints('write_review', { referenceId: createdReview?.id, notes: 'Wrote a review' });
       toast({ title: 'Review submitted! Thank you.' });
       setShowForm(false);
       setTitle('');

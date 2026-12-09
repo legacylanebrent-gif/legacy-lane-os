@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -145,6 +146,7 @@ export default function MessageModal({ open, onClose, recipient, relatedEntity, 
        }
 
       const created = await base44.entities.Message.create(messageData);
+      awardPoints('message_operator', { referenceId: created?.id, notes: 'Messaged a platform member' });
       setMessages([...messages, created]);
       setNewMessage('');
       setSelectedPhotos([]);

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Button } from '@/components/ui/button';
 import { ClipboardList, Loader2, CheckCircle2, ChevronDown } from 'lucide-react';
 import {
@@ -114,6 +115,7 @@ export default function SignTheListButton({ saleId, saleTitle, saleDates, user, 
       const prefs = await base44.entities.EmailPreferences.filter({ user_id: u.id });
       if (prefs.length) await base44.entities.EmailPreferences.update(prefs[0].id, { local_sale_notifications: true });
       else await base44.entities.EmailPreferences.create({ user_id: u.id, user_email: u.email, local_sale_notifications: true });
+      awardPoints('newsletter_signup', { notes: 'Opted in to sale emails' });
     } catch (e) { /* non-fatal */ }
     try {
       const np = await base44.entities.NotificationPreference.filter({ user_id: u.id });

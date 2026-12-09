@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { createPageUrl } from '@/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -48,7 +49,7 @@ export default function ComposeMessageModal({ open, onClose, currentUser, recipi
     try {
       const recipient = users.find(u => u.id === formData.recipient_id);
       
-      await base44.entities.Message.create({
+      const sent = await base44.entities.Message.create({
         sender_id: currentUser.id,
         sender_name: currentUser.full_name,
         sender_email: currentUser.email,
@@ -60,6 +61,7 @@ export default function ComposeMessageModal({ open, onClose, currentUser, recipi
         read: false,
         type: 'internal'
       });
+      awardPoints('message_operator', { referenceId: sent?.id, notes: 'Messaged a platform member' });
 
       // Create notification for recipient
       await base44.entities.Notification.create({

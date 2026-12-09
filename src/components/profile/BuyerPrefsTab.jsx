@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -203,7 +204,8 @@ export default function BuyerPrefsTab({ user }) {
       if (editingItem) {
         await base44.entities.WantedItem.update(editingItem.id, payload);
       } else {
-        await base44.entities.WantedItem.create(payload);
+        const created = await base44.entities.WantedItem.create(payload);
+        awardPoints('create_wishlist', { referenceId: created?.id, notes: 'Added a wanted item' });
       }
 
       resetForm();
@@ -366,8 +368,9 @@ Format your response as JSON with these fields: title, category, subcategory, br
     setSaving(true);
     try {
       const toAdd = aiSuggestions.filter((_, i) => selectedSuggestions.has(i));
+      let firstCreatedId = null;
       for (const s of toAdd) {
-        await base44.entities.WantedItem.create({
+        const created = await base44.entities.WantedItem.create({
           buyer_id: user.id,
           buyer_name: user.full_name || user.email,
           title: s.title,
@@ -376,7 +379,9 @@ Format your response as JSON with these fields: title, category, subcategory, br
           era: s.era || '',
           status: 'active',
         });
+        firstCreatedId = firstCreatedId || created?.id;
       }
+      if (firstCreatedId) awardPoints('create_wishlist', { referenceId: firstCreatedId, notes: 'Added wanted items' });
       setAiSuggestions(null);
       const wantedData = await base44.entities.WantedItem.filter({ buyer_id: user.id }, '-created_date', 50);
       setWantedItems(wantedData);

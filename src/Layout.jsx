@@ -13,6 +13,7 @@ import VoiceCommandButton from '@/components/voice/VoiceCommandButton';
 import OnboardingModal from '@/components/onboarding/OnboardingModal';
 import { useOperatorOnboarding } from '@/hooks/useOperatorOnboarding';
 import { isProfileComplete, getMissingFields } from '@/components/profile/ProfileCompletionGate';
+import useDailyVisitReward from '@/hooks/useDailyVisitReward';
 
 // The canonical communications icons (messages + notifications) are the live ones.
 // The old message and notification dropdowns stay in the code, hidden, so the
@@ -87,6 +88,9 @@ export default function Layout({ children, currentPageName }) {
     document.title = `${friendly} | EstateSalen.com`;
   }
   const { showOnboarding, handleClose, handleDismissPermanently } = useOperatorOnboarding(user);
+
+  // Daily visit + streak points — once per Eastern day, enforced server-side.
+  useDailyVisitReward();
 
   useEffect(() => {
     loadUserAndAccess();

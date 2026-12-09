@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { awardPoints } from '@/lib/rewardPoints';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -279,6 +280,9 @@ export default function MyProfile() {
 
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
+
+      // Complete-profile reward — the server re-checks the saved profile itself.
+      awardPoints('profile_complete', { notes: 'Profile saved' });
 
       // Auto-award phone verification reward if phone was just added
       if (wasPhoneEmpty && form.phone && form.phone.trim()) {
