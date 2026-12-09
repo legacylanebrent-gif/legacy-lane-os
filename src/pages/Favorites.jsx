@@ -164,14 +164,11 @@ export default function Favorites() {
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 p-6 lg:p-8 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-4xl font-serif font-bold text-slate-900 mb-2">❤️ Favorite Sales</h1>
-          <p className="text-slate-600">
-            {activeFavorites.length} active · {pastFavorites.length} past
-          </p>
-        </div>
-        <Button onClick={loadFavorites} variant="outline">Refresh</Button>
+      <div>
+        <h1 className="text-4xl font-serif font-bold text-slate-900 mb-2">❤️ Favorite Sales</h1>
+        <p className="text-slate-600">
+          {activeFavorites.length} active · {pastFavorites.length} past
+        </p>
       </div>
 
       {/* Tabs */}
