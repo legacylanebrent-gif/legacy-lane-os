@@ -22,6 +22,7 @@ Deno.serve(async (req) => {
         full_name: u.full_name,
         city: u.city,
         state: u.state,
+        logo_url: u.company_logo_url || u.logo_dark || u.logo_light || u.profile_image_url || '',
         location: u.location || null,
         primary_account_type: u.primary_account_type,
         role: u.role,

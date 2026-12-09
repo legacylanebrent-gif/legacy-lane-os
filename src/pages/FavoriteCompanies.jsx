@@ -407,8 +407,16 @@ export default function FavoriteCompanies() {
                   className="w-full p-4 hover:bg-slate-50 transition-colors text-left cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center flex-shrink-0">
-                      <Building2 className="w-5 h-5 text-orange-600" />
+                    <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      {operatorMap[follow.operator_id]?.logo_url ? (
+                        <img
+                          src={operatorMap[follow.operator_id].logo_url}
+                          alt={`${operatorMap[follow.operator_id]?.company_name || follow.operator_name} logo`}
+                          className="w-full h-full object-contain bg-white"
+                        />
+                      ) : (
+                        <Building2 className="w-5 h-5 text-orange-600" />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-slate-900 truncate">{
