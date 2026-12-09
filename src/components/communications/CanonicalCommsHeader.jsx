@@ -20,7 +20,7 @@ export default function CanonicalCommsHeader({ user }) {
 
   return (
     <CommunicationsProvider user={user} invoke={invoke} onAuthorize={onAuthorize} onLogout={onLogout}>
-      <div className="hz-comm-surface flex items-center gap-0.5 rounded-md border border-border px-1">
+      <div className="hz-comm-surface flex items-center gap-0.5 rounded-md bg-transparent px-1">
         <MessageIcon onOpen={() => setOpen(true)} />
         <NotificationBell />
       </div>
