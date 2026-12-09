@@ -287,22 +287,24 @@ export default function EstateSaleCompanyDirectory() {
         />
 
         {/* Hero */}
-        <section className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 py-12 px-4">
+        <section className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 py-8 sm:py-12 px-4">
           <div className="max-w-7xl mx-auto">
             <button onClick={handleBackToStates} className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors mb-6 text-sm">
               <ArrowLeft className="w-4 h-4" /> Back to All States
             </button>
             <div className="flex flex-wrap items-center gap-4">
-              <div className="w-12 h-12 bg-cyan-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                <span className="text-white font-bold text-lg">{selectedState}</span>
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="w-12 h-12 bg-cyan-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <span className="text-white font-bold text-lg">{selectedState}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h1 className="text-xl sm:text-4xl font-serif font-bold text-white leading-tight">{stateName} Estate Sale Companies</h1>
+                  <p className="text-slate-400 text-sm mt-1">
+                    {loading ? 'Loading...' : `${displayedOperators.length.toLocaleString()} companies in directory`}
+                  </p>
+                </div>
               </div>
-              <div className="flex-1 min-w-0">
-                <h1 className="text-2xl sm:text-4xl font-serif font-bold text-white break-words">{stateName} Estate Sale Companies</h1>
-                <p className="text-slate-400 text-sm">
-                  {loading ? 'Loading...' : `${displayedOperators.length.toLocaleString()} companies in directory`}
-                </p>
-              </div>
-              <Button className="bg-orange-500 hover:bg-orange-600 text-white px-6 h-11 text-base whitespace-nowrap" asChild>
+              <Button className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white px-6 h-11 text-base whitespace-nowrap" asChild>
                 <Link to="/OperatorPackages">
                   + Add My Business
                 </Link>
@@ -383,9 +385,9 @@ export default function EstateSaleCompanyDirectory() {
             {eliteOperators.length > 0 && (
               <section className="py-10 px-4 bg-gradient-to-br from-yellow-50 to-orange-50 border-y border-yellow-200">
                 <div className="max-w-7xl mx-auto">
-                  <div className="flex items-center gap-3 mb-6">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-6">
                     <Star className="w-6 h-6 text-yellow-500 fill-yellow-400" />
-                    <h2 className="text-2xl font-serif font-bold text-slate-900">Verified EstateSalen Members</h2>
+                    <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900">Verified EstateSalen Members</h2>
                     <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300">Active Subscribers</Badge>
                   </div>
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -398,8 +400,8 @@ export default function EstateSaleCompanyDirectory() {
             {/* All Other Companies */}
             <section className="py-10 px-4">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-serif font-bold text-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900">
                     All Companies in {stateName}
                   </h2>
                   <Badge variant="outline" className="text-sm">{unpaidOperators.length} unclaimed</Badge>
@@ -441,9 +443,9 @@ export default function EstateSaleCompanyDirectory() {
       {/* Hero */}
       <section className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 py-14 px-4">
         <div className="max-w-5xl mx-auto text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-4">
             <Building2 className="w-10 h-10 text-orange-400" />
-            <h1 className="text-4xl sm:text-5xl font-serif font-bold text-white">Estate Sale Company Directory</h1>
+            <h1 className="text-3xl sm:text-5xl font-serif font-bold text-white leading-tight">Estate Sale Company Directory</h1>
           </div>
           <p className="text-slate-300 text-lg mb-8 max-w-2xl mx-auto">
             {loading ? 'Loading...' : `Browse ${totalCount.toLocaleString()}+ estate sale companies across all 50 states`}
