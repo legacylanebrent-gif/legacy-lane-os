@@ -166,7 +166,7 @@ export default function Favorites() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-serif font-bold text-slate-900 mb-2">❤️ My Favorites</h1>
+          <h1 className="text-4xl font-serif font-bold text-slate-900 mb-2">❤️ Favorite Sales</h1>
           <p className="text-slate-600">
             {activeFavorites.length} active · {pastFavorites.length} past
           </p>

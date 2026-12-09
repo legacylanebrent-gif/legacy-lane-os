@@ -46,7 +46,7 @@ const CONSUMER_ROLES = ['consumer', 'executor', 'home_seller', 'buyer', 'downsiz
 // Friendly display names for browser tab titles
 const PAGE_TITLES = {
   Dashboard: 'Dashboard',
-  Favorites: 'Favorites',
+  Favorites: 'Favorite Sales',
   MyProfile: 'My Profile',
   Notifications: 'Notifications',
   MyTickets: 'My Tickets',
