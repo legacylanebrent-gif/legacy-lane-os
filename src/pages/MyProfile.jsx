@@ -22,7 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { createPageUrl } from '@/utils';
 import SharedFooter from '@/components/layout/SharedFooter';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   User, Building2, Bell, CreditCard, Save, Upload, Check, Target,
   ArrowUpCircle, ArrowDownCircle, Home, Eye, Calendar, ArrowRight,
@@ -105,9 +105,16 @@ export default function MyProfile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const searchParams = new URLSearchParams(window.location.search);
+  // The tab lives in the URL, so a link like /MyProfile?tab=buyer_prefs always
+  // switches tabs — even when the person is already on this page.
+  const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState(tabParam && ['account','buyer_prefs','estate_sales','business','territory','sales','payments','marketplace','integrations','agent_tools','vendor_services','vendor_leads','reseller_prefs','reseller_leads','dealer_profile','subscription','email_preferences'].includes(tabParam) ? tabParam : 'account');
+  const activeTab = tabParam && ['account','buyer_prefs','estate_sales','business','territory','sales','payments','marketplace','integrations','agent_tools','vendor_services','vendor_leads','reseller_prefs','reseller_leads','dealer_profile','subscription','email_preferences'].includes(tabParam) ? tabParam : 'account';
+  const setActiveTab = (value) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', value);
+    setSearchParams(next, { replace: true });
+  };
   const [marketplaceTab, setMarketplaceTab] = useState('social');
   const [uploading, setUploading] = useState({});
   const [newCounty, setNewCounty] = useState('');
