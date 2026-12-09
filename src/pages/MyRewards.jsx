@@ -10,7 +10,7 @@ import {
   Trophy, Star, Gift, TrendingUp, Calendar, CheckCircle, 
   Users, DollarSign, Heart, Share2, Camera, ShoppingBag,
   MessageSquare, ThumbsUp, Award, ArrowRight, MapPin,
-  PlusCircle, ExternalLink, UserCheck, Send, RefreshCw, CalendarDays
+  PlusCircle, ExternalLink, UserCheck, Send, CalendarDays
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import RecordPurchaseModal from '@/components/purchase/RecordPurchaseModal';
@@ -52,7 +52,6 @@ export default function MyRewards() {
   const [recentCheckIns, setRecentCheckIns] = useState(0);
   const [showRecordPurchase, setShowRecordPurchase] = useState(false);
   const [showReferModal, setShowReferModal] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -341,29 +340,13 @@ export default function MyRewards() {
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 p-6 lg:p-8 space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-4xl font-serif font-bold text-slate-900 mb-2">My Rewards</h1>
-          <p className="text-slate-600 max-w-2xl">
-            Earn points all month long for the things you already do here — every point is an entry in the
-            monthly prize draw, drawn on the last day of the month, and points reset on the 1st so everyone
-            starts fresh. The more points you earn, the higher your chances.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={async () => {
-            setRefreshing(true);
-            await loadData();
-            setRefreshing(false);
-          }}
-          disabled={refreshing}
-          className="gap-2"
-        >
-          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+      <div>
+        <h1 className="text-4xl font-serif font-bold text-slate-900 mb-2">My Rewards</h1>
+        <p className="text-slate-600 max-w-2xl">
+          Earn points all month long for the things you already do here — every point is an entry in the
+          monthly prize draw, drawn on the last day of the month, and points reset on the 1st so everyone
+          starts fresh. The more points you earn, the higher your chances.
+        </p>
       </div>
 
       {/* Prize Banner */}
@@ -378,7 +361,7 @@ export default function MyRewards() {
               <p className="text-purple-100 leading-relaxed mb-3">
                 <span className="text-white font-semibold">{monthName} prize:</span> {monthPrize}
               </p>
-              <div className="flex items-center gap-6 text-sm">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
                 <div>
                   <span className="text-purple-200">Draw Date:</span>
                   <span className="font-semibold ml-2">
@@ -446,7 +429,7 @@ export default function MyRewards() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="col-span-2 sm:col-span-1">
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-2">
               <Gift className="w-4 h-4 text-purple-600" />
