@@ -138,24 +138,6 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
 
                     {isOperator && businessSection}
 
-                    <UserMenuSection label="Discover">
-                      <DropdownMenuItem asChild>
-                        <Link to={createPageUrl('HowToUse')} className="cursor-pointer">
-                          <HelpCircle className="w-4 h-4 mr-2" /> EstateSalen 411
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to="/CoolFindsBlog" className="cursor-pointer">
-                          <Sparkles className="w-4 h-4 mr-2" /> Cool Finds Blog
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to={createPageUrl('BrowseItems')} className="cursor-pointer">
-                          <ShoppingBag className="w-4 h-4 mr-2" /> Browse Marketplace
-                        </Link>
-                      </DropdownMenuItem>
-                    </UserMenuSection>
-
                     <UserMenuSection label="My Activity">
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('MyProfile')} className="cursor-pointer font-medium">
@@ -203,6 +185,24 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('MyEarlySignIns')} className="cursor-pointer">
                           <ClipboardList className="w-4 h-4 mr-2" /> My Early Sign-Ins
+                        </Link>
+                      </DropdownMenuItem>
+                    </UserMenuSection>
+
+                    <UserMenuSection label="Discover">
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('HowToUse')} className="cursor-pointer">
+                          <HelpCircle className="w-4 h-4 mr-2" /> EstateSalen 411
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/CoolFindsBlog" className="cursor-pointer">
+                          <Sparkles className="w-4 h-4 mr-2" /> Cool Finds Blog
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={createPageUrl('BrowseItems')} className="cursor-pointer">
+                          <ShoppingBag className="w-4 h-4 mr-2" /> Browse Marketplace
                         </Link>
                       </DropdownMenuItem>
                     </UserMenuSection>
