@@ -157,6 +157,16 @@ export default function FavoriteCompanies() {
   // Build operator lookup for current company names
   const operatorMap = {};
   operators.forEach(op => { operatorMap[op.id] = op; });
+  // The operator list excludes the signed-in user, so add them back when their own company is followed
+  if (currentUser) {
+    operatorMap[currentUser.id] = {
+      ...(operatorMap[currentUser.id] || {}),
+      id: currentUser.id,
+      company_name: currentUser.company_name || currentUser.full_name,
+      full_name: currentUser.full_name,
+      logo_url: currentUser.company_logo_url || currentUser.logo_dark || currentUser.logo_light || currentUser.profile_image_url || '',
+    };
+  }
 
   // Browse results: exclude already-followed, apply radius + search
   const browseResults = operators.filter(op => {
@@ -441,7 +451,7 @@ export default function FavoriteCompanies() {
                     </div>
                   </div>
                   {/* Quick links on one row, aligned under the company name */}
-                  <div className="flex items-center gap-4 mt-2 pl-[52px]" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex flex-nowrap items-center gap-3 mt-2 pl-12" onClick={(e) => e.stopPropagation()}>
                     <Link
                       to={`/BusinessProfile?id=${follow.operator_id}`}
                       className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700 hover:underline whitespace-nowrap"
