@@ -1,12 +1,13 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, Sparkles, EyeOff } from 'lucide-react';
 import { SALE_EDITOR_TABS } from './SaleEditorTabs';
 
 // Animated first-visit walkthrough for the sale editor. Dims the page, keeps the tab
 // bar bright and highlighted (see SaleEditorTabs' `raised`/`highlightValue`), and
-// advances through the real sections. The X ends and permanently dismisses the tour.
-export default function SaleEditorWalkthrough({ open, step, onNext, onPrev, onExit }) {
+// advances through the real sections. The X closes it for now; "Don't show" stores the
+// operator's choice in their preferences so the tour never opens again.
+export default function SaleEditorWalkthrough({ open, step, onNext, onPrev, onExit, onDismissForever }) {
   const tab = SALE_EDITOR_TABS[step];
   if (!tab) return null;
   const isLast = step === SALE_EDITOR_TABS.length - 1;
@@ -105,6 +106,14 @@ export default function SaleEditorWalkthrough({ open, step, onNext, onPrev, onEx
                       )}
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={onDismissForever}
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                  >
+                    <EyeOff className="w-3 h-3" /> Do not show again
+                  </button>
                 </motion.div>
               </AnimatePresence>
             </div>

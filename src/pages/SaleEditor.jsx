@@ -207,24 +207,34 @@ export default function SaleEditor() {
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
-  // First-visit walkthrough — shows on the user's first and second visit only,
-  // and stops for good the moment they exit it.
+  // First-visit walkthrough — shows on the user's first and second visit only, and never
+  // again once they press "Do not show again" (saved on their preferences).
   useEffect(() => {
     if (!user?.id) return;
     const doneKey = `saleEditorTourDone_${user.id}`;
     const visitsKey = `saleEditorVisits_${user.id}`;
     const visits = (parseInt(localStorage.getItem(visitsKey) || '0', 10) || 0) + 1;
     localStorage.setItem(visitsKey, String(visits));
-    if (visits > 2 || localStorage.getItem(doneKey)) return;
+    if (user.sale_editor_tour_dismissed || localStorage.getItem(doneKey)) return;
+    if (visits > 2) return;
     setTourStep(0);
     setActiveTab(SALE_EDITOR_TABS[0].value);
     const timer = setTimeout(() => setTourOpen(true), 800);
     return () => clearTimeout(timer);
   }, [user?.id]);
 
-  const closeTour = () => {
+  // Keep the floating AI Coach / voice controls out of the way while the tour is open.
+  useEffect(() => {
+    document.body.classList.toggle('tour-active', tourOpen);
+    return () => document.body.classList.remove('tour-active');
+  }, [tourOpen]);
+
+  const closeTour = () => setTourOpen(false);
+
+  const dismissTourForever = async () => {
     setTourOpen(false);
     if (user?.id) localStorage.setItem(`saleEditorTourDone_${user.id}`, '1');
+    await base44.auth.updateMe({ sale_editor_tour_dismissed: true }).catch(() => {});
   };
 
   const goToTourStep = (next) => {
@@ -2180,6 +2190,7 @@ Return ONLY the description text, no extra commentary.`
         onNext={() => goToTourStep(tourStep + 1)}
         onPrev={() => goToTourStep(tourStep - 1)}
         onExit={closeTour}
+        onDismissForever={dismissTourForever}
       />
     </div>
   );

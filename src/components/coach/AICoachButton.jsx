@@ -32,6 +32,7 @@ export default function AICoachButton() {
       {/* Floating trigger button */}
       <button
         onClick={() => setOpen(true)}
+        data-floating-control=""
         className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white font-semibold text-sm px-4 py-3 rounded-full shadow-2xl transition-all duration-200 hover:scale-105 hover:shadow-orange-500/30 ${open ? 'opacity-0 pointer-events-none scale-90' : 'opacity-100'}`}
         aria-label="Open AI Coach"
       >

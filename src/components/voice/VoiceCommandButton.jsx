@@ -148,6 +148,7 @@ export default function VoiceCommandButton({ user }) {
       {/* Floating voice button (stacked above the AI Coach button) */}
       <button
         onClick={listening ? () => recognitionRef.current?.stop() : startListening}
+        data-floating-control=""
         className={`fixed bottom-24 right-6 z-50 lg:hidden flex items-center justify-center w-14 h-14 rounded-full shadow-2xl transition-all duration-200 hover:scale-105 ${
           listening
             ? 'bg-red-600 hover:bg-red-700 text-white'

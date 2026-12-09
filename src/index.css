@@ -88,3 +88,8 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Floating helpers (AI Coach, voice) step aside while a guided tour is on screen. */
+body.tour-active [data-floating-control] {
+  display: none;
+}
