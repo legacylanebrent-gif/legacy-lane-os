@@ -7,6 +7,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import SharedFooter from '@/components/layout/SharedFooter';
 import { ArrowLeft, Star, Trophy, Gift, Calendar, Heart, Share2, ShoppingBag, Users, DollarSign, Camera, MessageSquare, ThumbsUp, Phone, UserPlus, ShoppingCart, ExternalLink } from 'lucide-react';
+import { awardPoints } from '@/lib/rewardPoints';
+import { toast } from 'sonner';
 
 const CATEGORY_ICONS = {
   engagement: Heart,
@@ -218,14 +220,16 @@ export default function RewardDetail() {
           if (cta.action === 'share') {
             return (
               <Button
-                onClick={() => {
+                onClick={async () => {
                   const shareData = { title: 'EstateSalen.com', text: 'Find estate sales near you — EstateSalen.com', url: window.location.origin };
                   if (navigator.share) {
-                    navigator.share(shareData).catch(() => {});
+                    await navigator.share(shareData).catch(() => {});
                   } else {
-                    navigator.clipboard.writeText(window.location.origin);
-                    alert('Link copied! Share it with friends.');
+                    await navigator.clipboard.writeText(window.location.origin);
+                    toast.success('Link copied! Share it with friends.');
                   }
+                  const result = await awardPoints('share_app', { notes: 'Shared the app' });
+                  if (result?.success) toast.success(result.message);
                 }}
                 className="w-full bg-orange-600 hover:bg-orange-700"
               >
@@ -237,10 +241,13 @@ export default function RewardDetail() {
           if (cta.action === 'rate') {
             return (
               <Button
-                onClick={() => window.open('https://apps.apple.com/app/estatesalen', '_blank')}
+                onClick={async () => {
+                  const result = await awardPoints('rate_app', { notes: 'Rated the app' });
+                  toast.success(result?.success ? result.message : "Thanks! We'd love your review in the app store.");
+                }}
                 className="w-full bg-orange-600 hover:bg-orange-700"
               >
-                <ExternalLink className="w-4 h-4 mr-2" /> {cta.label}
+                <CtaIcon className="w-4 h-4 mr-2" /> {cta.label}
               </Button>
             );
           }

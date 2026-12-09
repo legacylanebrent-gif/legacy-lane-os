@@ -35,6 +35,11 @@ const CATEGORY_COLORS = {
   content: 'bg-cyan-100 text-cyan-700'
 };
 
+// Prize for each month's draw (1 = January). Add a month when its prize is set.
+const MONTHLY_PRIZES = {
+  12: '$100 Visa Gift Card',
+};
+
 export default function MyRewards() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
@@ -101,6 +106,8 @@ export default function MyRewards() {
 
   const currentMonth = new Date().toISOString().slice(0, 7);
   const currentYear = new Date().getFullYear().toString();
+  const monthName = new Date().toLocaleString('default', { month: 'long' });
+  const monthPrize = MONTHLY_PRIZES[new Date().getMonth() + 1] || 'To be announced';
   const totalPoints = userRewards.reduce((sum, r) => sum + (r.points_earned || 0), 0);
   const actionsCompleted = new Set(userRewards.map(r => r.action_id)).size;
 
@@ -167,6 +174,46 @@ export default function MyRewards() {
         label: 'Find Your First Sale', icon: MapPin, 
         onClick: () => navigate(createPageUrl('EstateSaleFinder')),
         context: 'Find an estate sale near you and check in to earn 25 bonus points.' 
+      },
+      daily_visit: {
+        label: 'Browse Sales', icon: Calendar,
+        onClick: () => navigate(createPageUrl('EstateSaleFinder')),
+        context: 'Credited automatically each day you open EstateSalen.'
+      },
+      monthly_streak_7: {
+        label: 'Visit Daily', icon: CalendarDays,
+        onClick: () => navigate(createPageUrl('EstateSaleFinder')),
+        context: 'Open EstateSalen 7 days in a row — the streak is credited automatically.'
+      },
+      monthly_streak_30: {
+        label: 'Visit Daily', icon: CalendarDays,
+        onClick: () => navigate(createPageUrl('EstateSaleFinder')),
+        context: 'Open EstateSalen 30 days in a row — the streak is credited automatically.'
+      },
+      early_bird: {
+        label: 'Find Morning Sales', icon: MapPin,
+        onClick: () => navigate(createPageUrl('EstateSaleFinder')),
+        context: 'Check in before 10 AM and this is added automatically.'
+      },
+      weekend_shopper: {
+        label: 'Find Weekend Sales', icon: MapPin,
+        onClick: () => navigate(createPageUrl('EstateSaleFinder')),
+        context: 'Check in on a Saturday or Sunday and this is added automatically.'
+      },
+      phone_verified: {
+        label: 'Add Your Phone', icon: UserCheck,
+        onClick: () => navigate(createPageUrl('MyProfile')),
+        context: 'Add your phone number to your profile to earn this.'
+      },
+      feedback_submit: {
+        label: 'Send Feedback', icon: MessageSquare,
+        onClick: () => navigate(createPageUrl('MyTickets')),
+        context: 'Report an issue or an idea — it goes straight to our build list.'
+      },
+      community_helper: {
+        label: 'Visit Cool Finds', icon: MessageSquare,
+        onClick: () => navigate(createPageUrl('CoolFindsBlog')),
+        context: 'Comment on a Cool Finds story to help the community.'
       },
       attend_3_sales: { 
         label: 'Find Sales', icon: MapPin, 
@@ -297,7 +344,11 @@ export default function MyRewards() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-4xl font-serif font-bold text-slate-900 mb-2">My Rewards</h1>
-          <p className="text-slate-600">Earn points for actions and enter monthly prize draws</p>
+          <p className="text-slate-600 max-w-2xl">
+            Earn points all month long for the things you already do here — every point is an entry in the
+            monthly prize draw, drawn on the last day of the month, and points reset on the 1st so everyone
+            starts fresh. The more points you earn, the higher your chances.
+          </p>
         </div>
         <Button
           variant="outline"
@@ -325,8 +376,7 @@ export default function MyRewards() {
             <div className="flex-1">
               <h3 className="text-2xl font-bold mb-2">Monthly Prize Draw</h3>
               <p className="text-purple-100 leading-relaxed mb-3">
-                Earn points all month long. We draw winners on the last day of {new Date().toLocaleString('default', { month: 'long' })}, 
-                and points reset on the 1st so everyone starts fresh. The more points you earn, the higher your chances!
+                <span className="text-white font-semibold">{monthName} prize:</span> {monthPrize}
               </p>
               <div className="flex items-center gap-6 text-sm">
                 <div>

@@ -61,8 +61,13 @@ function isoWeekKey(dayKey: string) {
 
 async function getRecord(base44: any, entity: string, id: any) {
   if (!id) return null;
-  const rows = await base44.asServiceRole.entities[entity].filter({ id });
-  return rows?.[0] || null;
+  try {
+    const rows = await base44.asServiceRole.entities[entity].filter({ id });
+    return rows?.[0] || null;
+  } catch {
+    // A malformed id is simply "no such record" — never a server error.
+    return null;
+  }
 }
 
 function deny(reason) {
