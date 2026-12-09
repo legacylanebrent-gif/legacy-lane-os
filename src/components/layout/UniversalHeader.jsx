@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import CanonicalCommsHeader from '@/components/communications/CanonicalCommsHeader';
+import SearchPopup from '@/components/search/SearchPopup';
 import MessagesDropdown from '@/components/messaging/MessagesDropdown';
 import NotificationsDropdown from '@/components/notifications/NotificationsDropdown';
 import UserMenuSection from '@/components/layout/UserMenuSection';
@@ -33,6 +34,7 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
   // Self-fetch auth state when props aren't passed (e.g. on public SEO/guide pages)
   const [fetchedUser, setFetchedUser] = useState(null);
   const [fetchedAuth, setFetchedAuth] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const propsProvided = userProp !== undefined || isAuthProp !== undefined;
   const user = propsProvided ? userProp : fetchedUser;
   const isAuthenticated = propsProvided ? isAuthProp : fetchedAuth;
@@ -109,9 +111,9 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                 <Link to={createPageUrl('BrowseItems')} className="hidden sm:flex text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Marketplace">
                   <ShoppingBag className="w-5 h-5" />
                 </Link>
-                <Link to={createPageUrl('EstateSaleFinder')} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Search Estate Sales">
+                <button type="button" onClick={() => setSearchOpen(true)} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Search">
                   <Search className="w-5 h-5" />
-                </Link>
+                </button>
                 <CanonicalCommsHeader user={user} />
                 {SHOW_LEGACY_COMMS_ICONS && <MessagesDropdown />}
                 {SHOW_LEGACY_COMMS_ICONS && <NotificationsDropdown user={user} />}
@@ -262,9 +264,9 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                 <Link to={createPageUrl('BrowseItems')} className="hidden sm:flex text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Marketplace">
                   <ShoppingBag className="w-5 h-5" />
                 </Link>
-                <Link to={createPageUrl('EstateSaleFinder')} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Search Estate Sales">
+                <button type="button" onClick={() => setSearchOpen(true)} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Search">
                   <Search className="w-5 h-5" />
-                </Link>
+                </button>
                 <>
                   <Button
                     variant="ghost"
@@ -288,6 +290,7 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
           </div>
         </div>
       </div>
+      <SearchPopup open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
   );
 }
