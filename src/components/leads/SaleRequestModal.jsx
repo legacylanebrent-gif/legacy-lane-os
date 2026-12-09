@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CheckCircle, ArrowLeft, ArrowRight, MapPin, Building2, Users } from 'lucide-react';
+import { CheckCircle, ArrowLeft, ArrowRight, MapPin, Building2, Users, X } from 'lucide-react';
 
 const US_STATES = [
   { code: 'AL', name: 'Alabama' }, { code: 'AK', name: 'Alaska' }, { code: 'AZ', name: 'Arizona' },
@@ -212,16 +212,21 @@ export default function SaleRequestModal({ open, onClose }) {
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col [&>button]:hidden">
-        {/* Custom close button */}
-        <button onClick={handleClose} className="absolute right-4 top-4 rounded-full w-8 h-8 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-600 z-10">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        {/* Exit button on every step — wrapped in a div so the dialog's close-hiding rule doesn't hide it */}
+        <div className="absolute right-3 top-3 z-20">
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Exit without finishing"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         {/* Fixed header */}
         <div className="flex-none">
-          <DialogHeader>
+          <DialogHeader className="pr-10">
             <DialogTitle className="text-2xl font-serif">
               {submitted ? 'Request Received!' : 
                 step <= 2 ? 'Find Estate Sale Companies Near You' : 'Submit Estate Sale Request'}
