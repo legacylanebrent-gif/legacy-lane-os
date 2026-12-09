@@ -11,11 +11,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   ShoppingBag, Target, Plus, X, Clock, DollarSign, MapPin,
   Package, Search, Trash2, Edit3, Check, Eye, EyeOff, Sparkles, ArrowRight,
-  Image as ImageIcon, Upload, Loader2
+  Image as ImageIcon, Upload, Loader2, ListPlus
 } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
 import CategorySuggestions from '@/components/profile/CategorySuggestions';
 import AgentGuidedHunt from '@/components/profile/AgentGuidedHunt';
 import WantedItemCard from '@/components/profile/WantedItemCard';
+import NewIsoDialog from '@/components/iso/NewIsoDialog';
+import IsoListBuilder from '@/components/iso/IsoListBuilder';
+import IsoMatchesPanel from '@/components/iso/IsoMatchesPanel';
 
 const CATEGORIES = [
   'Antiques', 'Art', 'Books & Media', 'Cameras & Photography',
@@ -37,6 +41,10 @@ const CONDITIONS = [
 ];
 
 export default function BuyerPrefsTab({ user }) {
+  const { toast } = useToast();
+  const [newOpen, setNewOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [isoRefresh, setIsoRefresh] = useState(0);
   const [purchases, setPurchases] = useState([]);
   const [wantedItems, setWantedItems] = useState([]);
   const [loadingPurchases, setLoadingPurchases] = useState(true);
@@ -409,6 +417,18 @@ Format your response as JSON with these fields: title, category, subcategory, br
 
   return (
     <div className="space-y-6">
+      {/* ── ISO search tools + live matches ── */}
+      <div className="flex flex-wrap gap-2">
+        <Button className="bg-cyan-700 hover:bg-cyan-800 gap-1.5" onClick={() => setNewOpen(true)}>
+          <Plus className="w-4 h-4" /> New search
+        </Button>
+        <Button variant="outline" onClick={() => setListOpen(true)} className="gap-1.5">
+          <ListPlus className="w-4 h-4" /> Build a list
+        </Button>
+      </div>
+
+      <IsoMatchesPanel reloadToken={isoRefresh} onChanged={loadData} />
+
       {/* ── AI-Guided Hunt Builder ── */}
       <AgentGuidedHunt
         user={user}
@@ -838,6 +858,42 @@ Format your response as JSON with these fields: title, category, subcategory, br
           )}
         </CardContent>
       </Card>
+
+      <NewIsoDialog
+        open={newOpen}
+        onClose={() => setNewOpen(false)}
+        onOpenList={() => { setNewOpen(false); setListOpen(true); }}
+        onSaved={(res) => {
+          setNewOpen(false);
+          const found = res?.match ? (res.match.strong || 0) + (res.match.possible || 0) : 0;
+          toast({
+            title: 'Search saved',
+            description: found > 0 ? `We already found ${found} possible match${found === 1 ? '' : 'es'}.` : 'We will keep checking for you.',
+          });
+          setIsoRefresh(k => k + 1);
+          loadData();
+        }}
+        accountPreferences={{
+          zip: user?.address_zip || user?.zip_code || '',
+          state: user?.state || '',
+          shipping_ok: true,
+        }}
+      />
+
+      <IsoListBuilder
+        open={listOpen}
+        onClose={() => setListOpen(false)}
+        onSaved={(res) => {
+          setListOpen(false);
+          const created = (res?.created || []).length;
+          toast({
+            title: 'List saved',
+            description: created > 0 ? `${created} interest${created === 1 ? '' : 's'} added to your searches.` : 'Those interests were already on your list.',
+          });
+          setIsoRefresh(k => k + 1);
+          loadData();
+        }}
+      />
     </div>
   );
 }

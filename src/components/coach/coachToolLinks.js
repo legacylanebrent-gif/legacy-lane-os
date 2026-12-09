@@ -62,8 +62,8 @@ export const COACH_TOOL_LINKS = [
   },
   {
     key: 'iso',
-    label: 'My Searches',
-    path: '/IsoCenter',
+    label: 'ISO Wanted Items',
+    path: '/MyProfile?tab=buyer_prefs',
     hint: 'Match buyers to items',
     test: /(iso\b|in search of|wanted item|buyer wants|collector|reseller)/i,
   },

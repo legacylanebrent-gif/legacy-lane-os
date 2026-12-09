@@ -150,11 +150,6 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
-                        <Link to="/IsoCenter" className="cursor-pointer font-medium">
-                          <Target className="w-4 h-4 mr-2 text-cyan-600" /> My Searches &amp; Matches
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
                         <Link to={createPageUrl('Favorites')} className="cursor-pointer">
                           <Heart className="w-4 h-4 mr-2" /> Favorite Sales
                         </Link>
