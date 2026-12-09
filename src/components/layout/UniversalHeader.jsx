@@ -82,7 +82,7 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
       )}
       <DropdownMenuItem asChild>
         <Link to={isAdminUser(user) ? '/AdminDashboard' : createPageUrl('Dashboard')} className="cursor-pointer font-medium text-orange-600">
-          <LayoutDashboard className="w-4 h-4 mr-2" /> Dashboard
+        <LayoutDashboard className="w-4 h-4 mr-2 text-orange-500" /> Dashboard
         </Link>
       </DropdownMenuItem>
       {isOperator && (
@@ -141,27 +141,27 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                     <UserMenuSection label="My Activity">
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('MyProfile')} className="cursor-pointer font-medium">
-                          <UserCircle className="w-4 h-4 mr-2 text-orange-500" /> My Profile
+                          <UserCircle className="w-4 h-4 mr-2 text-cyan-600" /> My Profile
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('MyProfile') + '?tab=buyer_prefs'} className="cursor-pointer font-medium">
-                          <Target className="w-4 h-4 mr-2 text-orange-500" /> ISO Wanted Items 🔥
+                          <Target className="w-4 h-4 mr-2 text-cyan-600" /> ISO Wanted Items 🔥
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('Favorites')} className="cursor-pointer">
-                          <Heart className="w-4 h-4 mr-2" /> Favorite Sales
+                          <Heart className="w-4 h-4 mr-2 text-cyan-600" /> Favorite Sales
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('FavoriteCompanies')} className="cursor-pointer">
-                          <Building2 className="w-4 h-4 mr-2" /> My Favorite Companies
+                          <Building2 className="w-4 h-4 mr-2 text-cyan-600" /> Favorite Companies
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('MyRewards')} className="cursor-pointer">
-                          <Star className="w-4 h-4 mr-2" /> My Rewards
+                          <Star className="w-4 h-4 mr-2 text-cyan-600" /> My Rewards
                         </Link>
                       </DropdownMenuItem>
                     </UserMenuSection>
@@ -169,17 +169,17 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                     <UserMenuSection label="Plan & Visit">
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('MyCalendar')} className="cursor-pointer">
-                          <CalendarDays className="w-4 h-4 mr-2" /> My Sale Calendar
+                          <CalendarDays className="w-4 h-4 mr-2 text-violet-600" /> My Sale Calendar
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('RoutePlanner')} className="cursor-pointer">
-                          <Navigation className="w-4 h-4 mr-2" /> Route Planner
+                          <Navigation className="w-4 h-4 mr-2 text-violet-600" /> Route Planner
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('MyEarlySignIns')} className="cursor-pointer">
-                          <ClipboardList className="w-4 h-4 mr-2" /> My Early Sign-Ins
+                          <ClipboardList className="w-4 h-4 mr-2 text-violet-600" /> My Early Sign-Ins
                         </Link>
                       </DropdownMenuItem>
                     </UserMenuSection>
@@ -187,17 +187,17 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                     <UserMenuSection label="Discover">
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('HowToUse')} className="cursor-pointer">
-                          <HelpCircle className="w-4 h-4 mr-2" /> EstateSalen 411
+                          <HelpCircle className="w-4 h-4 mr-2 text-amber-600" /> EstateSalen 411
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to="/CoolFindsBlog" className="cursor-pointer">
-                          <Sparkles className="w-4 h-4 mr-2" /> Cool Finds Blog
+                          <Sparkles className="w-4 h-4 mr-2 text-amber-600" /> Cool Finds Blog
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('BrowseItems')} className="cursor-pointer">
-                          <ShoppingBag className="w-4 h-4 mr-2" /> Browse Marketplace
+                          <ShoppingBag className="w-4 h-4 mr-2 text-amber-600" /> Browse Marketplace
                         </Link>
                       </DropdownMenuItem>
                     </UserMenuSection>
@@ -207,12 +207,12 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                     <UserMenuSection label="Invite & Earn">
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('ReferCompany')} className="cursor-pointer font-medium text-orange-600">
-                          <Send className="w-4 h-4 mr-2" /> Refer a Company
+                          <Send className="w-4 h-4 mr-2 text-emerald-600" /> Refer a Company
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link to="/CommunityEventSubmit" className="cursor-pointer">
-                          <CalendarDays className="w-4 h-4 mr-2" /> Submit Community Event
+                          <CalendarDays className="w-4 h-4 mr-2 text-emerald-600" /> Submit Community Event
                         </Link>
                       </DropdownMenuItem>
                     </UserMenuSection>
@@ -221,27 +221,27 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                       <UserMenuSection label="Agent Tools">
                         <DropdownMenuItem asChild>
                           <Link to={createPageUrl('AgentOperatorPortal')} className="cursor-pointer">
-                            <Users className="w-4 h-4 mr-2" /> Estate Sale Company Owner Partnerships
+                            <Users className="w-4 h-4 mr-2 text-blue-600" /> Estate Sale Company Owner Partnerships
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                           <Link to={createPageUrl('AgentPartnerships')} className="cursor-pointer">
-                            <Send className="w-4 h-4 mr-2" /> Agent Partnerships
+                            <Send className="w-4 h-4 mr-2 text-blue-600" /> Agent Partnerships
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                           <Link to={createPageUrl('ReferralDealPipeline')} className="cursor-pointer">
-                            <BarChart2 className="w-4 h-4 mr-2" /> Referral Deal Pipeline
+                            <BarChart2 className="w-4 h-4 mr-2 text-blue-600" /> Referral Deal Pipeline
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                           <Link to={createPageUrl('ReferralDashboard')} className="cursor-pointer">
-                            <FileText className="w-4 h-4 mr-2" /> Referral Dashboard
+                            <FileText className="w-4 h-4 mr-2 text-blue-600" /> Referral Dashboard
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                           <Link to={createPageUrl('JoinReferralExchange')} className="cursor-pointer">
-                            <Users className="w-4 h-4 mr-2" /> Join Referral Exchange
+                            <Users className="w-4 h-4 mr-2 text-blue-600" /> Join Referral Exchange
                           </Link>
                         </DropdownMenuItem>
                       </UserMenuSection>
