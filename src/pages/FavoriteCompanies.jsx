@@ -404,47 +404,50 @@ export default function FavoriteCompanies() {
                       toggleExpanded(follow.id);
                     }
                   }}
-                  className="w-full flex items-start gap-3 p-4 hover:bg-slate-50 transition-colors text-left cursor-pointer"
+                  className="w-full p-4 hover:bg-slate-50 transition-colors text-left cursor-pointer"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center flex-shrink-0">
-                    <Building2 className="w-5 h-5 text-orange-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-900 truncate">{
-                      operatorMap[follow.operator_id]?.company_name || follow.operator_name
-                    }</p>
-                    {operatorMap[follow.operator_id]?.full_name &&
-                      operatorMap[follow.operator_id]?.full_name !== (operatorMap[follow.operator_id]?.company_name) && (
-                        <p className="text-xs text-slate-500 truncate">{operatorMap[follow.operator_id].full_name}</p>
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center flex-shrink-0">
+                      <Building2 className="w-5 h-5 text-orange-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-slate-900 truncate">{
+                        operatorMap[follow.operator_id]?.company_name || follow.operator_name
+                      }</p>
+                      {operatorMap[follow.operator_id]?.full_name &&
+                        operatorMap[follow.operator_id]?.full_name !== (operatorMap[follow.operator_id]?.company_name) && (
+                          <p className="text-xs text-slate-500 truncate">{operatorMap[follow.operator_id].full_name}</p>
+                        )}
+                      {(follow.operator_city || follow.operator_state) && (
+                        <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                          <MapPin className="w-3 h-3" />
+                          {[follow.operator_city, follow.operator_state].filter(Boolean).join(', ')}
+                        </p>
                       )}
-                    {(follow.operator_city || follow.operator_state) && (
-                      <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                        <MapPin className="w-3 h-3" />
-                        {[follow.operator_city, follow.operator_state].filter(Boolean).join(', ')}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2" onClick={(e) => e.stopPropagation()}>
-                      <Link
-                        to={`/BusinessProfile?id=${follow.operator_id}`}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700 hover:underline whitespace-nowrap"
-                      >
-                        <Building2 className="w-3 h-3" />
-                        Business Profile
-                      </Link>
-                      <Link
-                        to={`/EstateSaleFinder?search=${encodeURIComponent(operatorMap[follow.operator_id]?.company_name || follow.operator_name)}`}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700 hover:underline whitespace-nowrap"
-                      >
-                        <ShoppingBag className="w-3 h-3" />
-                        View Sales
-                      </Link>
+                    </div>
+                    {/* Badge summary when collapsed, with the expand control */}
+                    <div className="flex items-center gap-1 flex-shrink-0 mt-0.5">
+                      {!isExpanded && follow.notify_inapp && <span className="text-xs bg-orange-100 text-orange-600 rounded px-1.5 py-0.5">🔔</span>}
+                      {!isExpanded && follow.auto_favorite && <span className="text-xs bg-yellow-100 text-yellow-600 rounded px-1.5 py-0.5">⭐</span>}
+                      <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </div>
                   </div>
-                  {/* Badge summary when collapsed, with the expand control */}
-                  <div className="flex items-center gap-1 flex-shrink-0 mt-0.5">
-                    {!isExpanded && follow.notify_inapp && <span className="text-xs bg-orange-100 text-orange-600 rounded px-1.5 py-0.5">🔔</span>}
-                    {!isExpanded && follow.auto_favorite && <span className="text-xs bg-yellow-100 text-yellow-600 rounded px-1.5 py-0.5">⭐</span>}
-                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                  {/* Quick links on one row, aligned under the company name */}
+                  <div className="flex items-center gap-4 mt-2 pl-[52px]" onClick={(e) => e.stopPropagation()}>
+                    <Link
+                      to={`/BusinessProfile?id=${follow.operator_id}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700 hover:underline whitespace-nowrap"
+                    >
+                      <Building2 className="w-3 h-3" />
+                      Business Profile
+                    </Link>
+                    <Link
+                      to={`/EstateSaleFinder?search=${encodeURIComponent(operatorMap[follow.operator_id]?.company_name || follow.operator_name)}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700 hover:underline whitespace-nowrap"
+                    >
+                      <ShoppingBag className="w-3 h-3" />
+                      View Sales
+                    </Link>
                   </div>
                 </div>
 
