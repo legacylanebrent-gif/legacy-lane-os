@@ -106,7 +106,7 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
           <div className="flex items-center gap-3 sm:gap-4">
             {isAuthenticated && user ? (
               <>
-                <Link to={createPageUrl('BrowseItems')} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Marketplace">
+                <Link to={createPageUrl('BrowseItems')} className="hidden sm:flex text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Marketplace">
                   <ShoppingBag className="w-5 h-5" />
                 </Link>
                 <Link to={createPageUrl('EstateSaleFinder')} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Search Estate Sales">
@@ -259,7 +259,7 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
               </>
             ) : (
               <>
-                <Link to={createPageUrl('BrowseItems')} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Marketplace">
+                <Link to={createPageUrl('BrowseItems')} className="hidden sm:flex text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Marketplace">
                   <ShoppingBag className="w-5 h-5" />
                 </Link>
                 <Link to={createPageUrl('EstateSaleFinder')} className="text-slate-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center min-w-10 min-h-10 touch-manipulation" title="Search Estate Sales">
