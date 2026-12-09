@@ -28,6 +28,7 @@ import SaleRequestModal from '@/components/leads/SaleRequestModal';
 import QRCodeScanner from '@/components/checkin/QRCodeScanner';
 import RecordPurchaseModal from '@/components/purchase/RecordPurchaseModal';
 import LocalVendorSection from '@/components/home/LocalVendorSection';
+import MyActivityCards from '@/components/home/MyActivityCards';
 import MarketplaceFeatureSection from '@/components/home/MarketplaceFeatureSection';
 import RecentBlogPosts from '@/components/home/RecentBlogPosts';
 import CoolFindsCommunitySection from '@/components/home/CoolFindsCommunitySection';
@@ -957,6 +958,9 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      {/* My Activity — shortcuts to the signed-in shopper's own sections */}
+      {isAuthenticated && <MyActivityCards />}
 
       {/* Quick Stats */}
       <section className="py-16 px-4 bg-white hidden">
