@@ -24,6 +24,11 @@ import {
 import { base44 } from '@/api/base44Client';
 import { isAdminUser } from '@/lib/isAdminUser';
 
+// The canonical communications icons (messages + notifications) are the live ones.
+// The old message and notification dropdowns stay in the code, hidden, so the
+// previous header chrome can be restored by flipping this flag back to true.
+const SHOW_LEGACY_COMMS_ICONS = false;
+
 export default function UniversalHeader({ user: userProp, isAuthenticated: isAuthProp }) {
   // Self-fetch auth state when props aren't passed (e.g. on public SEO/guide pages)
   const [fetchedUser, setFetchedUser] = useState(null);
@@ -108,8 +113,8 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                   <Search className="w-5 h-5" />
                 </Link>
                 <CanonicalCommsHeader user={user} />
-                <MessagesDropdown />
-                <NotificationsDropdown user={user} />
+                {SHOW_LEGACY_COMMS_ICONS && <MessagesDropdown />}
+                {SHOW_LEGACY_COMMS_ICONS && <NotificationsDropdown user={user} />}
                 <DropdownMenu>
                    <DropdownMenuTrigger asChild>
                      <Button variant="ghost" className="flex items-center gap-2 text-white hover:bg-orange-500/20 hover:text-orange-300 pointer-events-auto touch-manipulation min-h-10">

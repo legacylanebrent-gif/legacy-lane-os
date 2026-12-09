@@ -14,6 +14,11 @@ import OnboardingModal from '@/components/onboarding/OnboardingModal';
 import { useOperatorOnboarding } from '@/hooks/useOperatorOnboarding';
 import { isProfileComplete, getMissingFields } from '@/components/profile/ProfileCompletionGate';
 
+// The canonical communications icons (messages + notifications) are the live ones.
+// The old message and notification dropdowns stay in the code, hidden, so the
+// previous header chrome can be restored by flipping this flag back to true.
+const SHOW_LEGACY_COMMS_ICONS = false;
+
 const ALL_PAGE_NAMES = ALL_NAV_ITEMS.map(i => i.page); // includes FutOperLeads
 const ADMIN_ROLES = ['super_admin', 'platform_ops', 'admin', 'support_agent', 'marketing_ops', 'data_analyst'];
 
@@ -197,8 +202,8 @@ export default function Layout({ children, currentPageName }) {
         {/* Top bar with notifications */}
         <div className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-200 px-4 h-12 flex items-center justify-end gap-3">
           <CanonicalCommsHeader user={user} />
-          <MessagesDropdown />
-          <NotificationsDropdown />
+          {SHOW_LEGACY_COMMS_ICONS && <MessagesDropdown />}
+          {SHOW_LEGACY_COMMS_ICONS && <NotificationsDropdown />}
         </div>
 
         {/* Profile incomplete banner — non-consumer users only */}
