@@ -885,6 +885,7 @@ export default function Home() {
               <h3 className="text-3xl font-serif font-bold text-slate-900 text-center">
                 🗺️ Sales Near {zipCode ? zipCode : 'You'}
               </h3>
+              {(localFeatured.length > 0 || regularSales.length > 0) && (
               <button
                 onClick={() => setShowDealers(v => !v)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
@@ -896,6 +897,7 @@ export default function Home() {
                 <span className={`w-2 h-2 rounded-full ${showDealers ? 'bg-purple-500' : 'bg-slate-400'}`}></span>
                 {showDealers ? 'Dealers: ON' : 'Dealers: OFF'}
               </button>
+              )}
             </div>
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
               <MapContainer
@@ -959,8 +961,12 @@ export default function Home() {
         </section>
       )}
 
-      {/* My Activity — shortcuts for signed-in shoppers, a sign-in prompt for guests */}
-      <MyActivityCards isAuthenticated={isAuthenticated} />
+      {/* My Activity — shortcuts for signed-in shoppers, a sign-in prompt for guests.
+          Shown right under the pin map; when there are no sales nearby the empty-state
+          map further down takes its place, so the cards follow that one instead. */}
+      {(localFeatured.length > 0 || regularSales.length > 0) && (
+        <MyActivityCards isAuthenticated={isAuthenticated} />
+      )}
 
       {/* Quick Stats */}
       <section className="py-16 px-4 bg-white hidden">
@@ -1246,13 +1252,16 @@ export default function Home() {
           </div>
 
           {regularSales.length === 0 ? (
-            <EmptySalesMap
-              userLocation={userLocation}
-              searchRadius={searchRadius}
-              communityEvents={communityEvents}
-              dealerProfiles={dealerProfiles}
-              onTryLocation={handleUseMyLocation}
-            />
+            <>
+              <EmptySalesMap
+                userLocation={userLocation}
+                searchRadius={searchRadius}
+                communityEvents={communityEvents}
+                dealerProfiles={dealerProfiles}
+                onTryLocation={handleUseMyLocation}
+              />
+              {localFeatured.length === 0 && <MyActivityCards isAuthenticated={isAuthenticated} />}
+            </>
           ) : (
             <div className={`grid ${getSaleGridCols(regularSales.length)} gap-4 sm:gap-6 lg:gap-8`}>
               {regularSales.map(sale => (
