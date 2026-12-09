@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
-  UserCircle, Target, Heart, Building2, Star, ChevronRight, Lock,
+  UserCircle, Target, Heart, Building2, Star, ChevronRight,
   BellRing, Gift, Sparkles,
 } from 'lucide-react';
 
@@ -105,11 +105,7 @@ export default function MyActivityCards({ isAuthenticated = false }) {
                   <span className="text-sm font-semibold text-slate-900 leading-tight group-hover:text-cyan-700">
                     {card.label}
                   </span>
-                  {isAuthenticated ? (
-                    <ChevronRight className="w-4 h-4 flex-shrink-0 text-slate-400 group-hover:text-cyan-700" />
-                  ) : (
-                    <Lock className="w-3.5 h-3.5 flex-shrink-0 text-slate-400" />
-                  )}
+                  <ChevronRight className="w-4 h-4 flex-shrink-0 text-slate-400 group-hover:text-cyan-700" />
                 </span>
               </>
             );
