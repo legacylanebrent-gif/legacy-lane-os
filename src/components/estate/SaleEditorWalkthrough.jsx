@@ -34,7 +34,7 @@ export default function SaleEditorWalkthrough({ open, step, onNext, onPrev, onEx
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-            className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md"
+            className="fixed bottom-4 left-4 right-4 z-[60] mx-auto max-w-md"
           >
             <div className="relative rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 overflow-hidden">
               <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-orange-600 to-orange-500 px-4 py-2.5">
