@@ -959,8 +959,8 @@ export default function Home() {
         </section>
       )}
 
-      {/* My Activity — shortcuts to the signed-in shopper's own sections */}
-      {isAuthenticated && <MyActivityCards />}
+      {/* My Activity — shortcuts for signed-in shoppers, a sign-in prompt for guests */}
+      <MyActivityCards isAuthenticated={isAuthenticated} />
 
       {/* Quick Stats */}
       <section className="py-16 px-4 bg-white hidden">
