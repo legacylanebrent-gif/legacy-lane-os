@@ -1,0 +1,135 @@
+{
+  "name": "LaunchPlan",
+  "type": "object",
+  "description": "One AI-built launch plan for an estate sale operator. The operator picks a 30, 45 or 90 day runway; the plan is written as ordered stages with day ranges, a focus, practical tasks and a win for each stage, so the app can always show what matters on the operator's current day number. This is a coaching roadmap, not a compliance record and not a second operating system: every task points back at the real EstateSalen tools, and nothing here grants, waives or certifies anything. Rebuilding the plan creates a new record so the earlier roadmap is preserved as history.",
+  "properties": {
+    "operator_id": {
+      "type": "string",
+      "description": "Operator who owns this plan (access anchor)."
+    },
+    "company_id": {
+      "type": "string",
+      "description": "Company the plan was built for, when one exists."
+    },
+    "plan_days": {
+      "type": "integer",
+      "default": 90,
+      "description": "Runway the operator chose: 30, 45 or 90 days."
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Day 1 of this plan. Kept when the plan is rebuilt for a different runway so the operator's day number keeps counting."
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "headline": {
+      "type": "string",
+      "description": "Short encouraging headline for the plan."
+    },
+    "encouragement": {
+      "type": "string",
+      "description": "One sentence that meets the operator where they are today."
+    },
+    "stages": {
+      "type": "array",
+      "default": [],
+      "description": "Ordered stages covering day 1 to plan_days with no gaps.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Short stage name."
+          },
+          "day_start": {
+            "type": "integer"
+          },
+          "day_end": {
+            "type": "integer"
+          },
+          "focus": {
+            "type": "string",
+            "description": "What this stage is about, in one sentence."
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Practical things the operator can do during this stage."
+          },
+          "win": {
+            "type": "string",
+            "description": "What the operator will have at the end of the stage."
+          }
+        }
+      }
+    },
+    "day_at_generation": {
+      "type": "integer",
+      "description": "The operator's day number when this plan was built."
+    },
+    "phase_at_generation": {
+      "type": "string",
+      "description": "Launch phase the operator was in when the plan was built."
+    }
+  },
+  "required": [
+    "operator_id",
+    "plan_days"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

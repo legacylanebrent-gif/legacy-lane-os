@@ -9,12 +9,13 @@ import { ShieldAlert, ShieldCheck, AlertTriangle, Clock } from 'lucide-react';
 // judged by the system — only on-file facts plus PROFESSIONAL REVIEW language.
 
 const TIER_META = {
-  CRITICAL: { icon: ShieldAlert, cls: 'text-red-600', chip: 'bg-red-100 text-red-700 border-red-300', label: 'LAUNCH CRITICAL' },
-  ATTENTION: { icon: AlertTriangle, cls: 'text-amber-600', chip: 'bg-amber-100 text-amber-700 border-amber-300', label: 'NEEDS ATTENTION' },
-  OPTIONAL: { icon: Clock, cls: 'text-slate-400', chip: 'bg-slate-100 text-slate-500 border-slate-300', label: 'IMPROVE LATER' },
+  CRITICAL: { icon: ShieldAlert, cls: 'text-cyan-700', chip: 'bg-cyan-100 text-cyan-800 border-cyan-300', label: 'FOUNDATION STEPS' },
+  ATTENTION: { icon: AlertTriangle, cls: 'text-amber-600', chip: 'bg-amber-100 text-amber-700 border-amber-300', label: 'WORTH A MINUTE' },
+  OPTIONAL: { icon: Clock, cls: 'text-slate-400', chip: 'bg-slate-100 text-slate-500 border-slate-300', label: 'WHEN YOU HAVE TIME' },
 };
 
 const STATUS_TONES = {
+  blue: 'bg-cyan-100 text-cyan-800 border-cyan-300',
   red: 'bg-red-100 text-red-700 border-red-300',
   amber: 'bg-amber-100 text-amber-700 border-amber-300',
   green: 'bg-green-100 text-green-700 border-green-300',
@@ -25,7 +26,7 @@ export default function ReadinessCard({ items, status }) {
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-slate-800">Launch Readiness Status</p>
+        <p className="text-sm font-semibold text-slate-800">Where you stand</p>
         <Badge className={STATUS_TONES[status.tone]}>{status.status}</Badge>
       </div>
       <p className="text-[11px] text-slate-600 border-l-2 border-slate-200 pl-2">{status.why}</p>

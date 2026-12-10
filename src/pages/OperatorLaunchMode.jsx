@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Rocket, Loader2, AlertTriangle } from 'lucide-react';
+import { Rocket, Loader2, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   LAUNCH_PHASES, PHASE_LABELS, buildReadinessItems, readinessStatus,
@@ -16,21 +16,40 @@ import ImprovementCard from '@/components/launchmode/ImprovementCard';
 import Day90ReviewCard from '@/components/launchmode/Day90ReviewCard';
 import QuarterTwoCard from '@/components/launchmode/QuarterTwoCard';
 import GraduationCard from '@/components/launchmode/GraduationCard';
+import LaunchPlanCard from '@/components/launchmode/LaunchPlanCard';
 
-// Chapter 27 P1 — OPERATOR 90-DAY LAUNCH MODE.
+// Chapter 27 P1 — OPERATOR LAUNCH MODE.
 // An ORCHESTRATION LAYER over the certified EstateSalen operating system —
-// never a second system. It answers WHAT MATTERS NOW / WHAT COMES NEXT /
-// WHAT IS BLOCKING ME / WHAT CAN WAIT by DERIVING milestones from canonical
-// records; only non-derivable state (launch start, Day 1 baseline,
-// acknowledgments, Day 90 review, Quarter Two plan, graduation) is stored on
-// Company.launch_mode. No numeric launch score exists anywhere.
+// never a second system. It answers WHAT TO DO THIS WEEK / WHAT COMES NEXT /
+// WHAT CAN WAIT by DERIVING milestones from canonical records; only
+// non-derivable state (launch start, Day 1 baseline, acknowledgments, review,
+// Quarter Two plan, graduation) is stored on Company.launch_mode. No numeric
+// launch score exists anywhere.
+// The AI roadmap (30 / 45 / 90 days) lives in its own LaunchPlan record so the
+// operator can rebuild it without touching launch history.
 
 const pageOf = (p) => p?.items || p || [];
+
+const HERO_BADGE = {
+  blue: 'bg-cyan-300 text-cyan-950',
+  amber: 'bg-amber-200 text-amber-900',
+  green: 'bg-green-300 text-green-900',
+  red: 'bg-red-200 text-red-900',
+};
+
+const RUNWAYS = [
+  { days: 30, label: '30 days', hint: 'Fast start' },
+  { days: 45, label: '45 days', hint: 'Steady pace' },
+  { days: 90, label: '90 days', hint: 'Full runway' },
+];
 
 export default function OperatorLaunchMode() {
   const [me, setMe] = useState(null);
   const [company, setCompany] = useState(null);
   const [data, setData] = useState({});
+  const [plan, setPlan] = useState(null);
+  const [planChoice, setPlanChoice] = useState(90);
+  const [planLoading, setPlanLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [gateNote, setGateNote] = useState('');
@@ -48,7 +67,7 @@ export default function OperatorLaunchMode() {
         || companies.find(c => (c.member_user_ids || []).includes(user.id))
         || null;
       setCompany(mine);
-      const [services, documents, compliance, equipment, sales, deals, labor, issues] = await Promise.all([
+      const [services, documents, compliance, equipment, sales, deals, labor, issues, plans] = await Promise.all([
         base44.entities.OperatorService.filter({ operator_id: user.id }, { limit: 100 }).catch(() => []),
         base44.entities.BusinessDocument.filter({ operator_id: user.id }, { limit: 100 }).catch(() => []),
         base44.entities.ComplianceQuestion.filter({ operator_id: user.id }, { limit: 100 }).catch(() => []),
@@ -57,12 +76,16 @@ export default function OperatorLaunchMode() {
         base44.entities.SaleConversionPipeline.filter({ operator_id: user.id }, { limit: 100 }).catch(() => []),
         base44.entities.LaborEntry.filter({ operator_id: user.id }, { limit: 500 }).catch(() => []),
         base44.entities.SaleIssue.filter({ operator_id: user.id, source_label: 'Process observation', status: { $in: ['OPEN', 'WAITING'] } }, { limit: 50 }).catch(() => []),
+        base44.entities.LaunchPlan.filter({ operator_id: user.id }, { sort: '-created_date', limit: 5 }).catch(() => []),
       ]);
       setData({
         services: pageOf(services), documents: pageOf(documents), compliance: pageOf(compliance),
         equipment: pageOf(equipment), sales: pageOf(sales), deals: pageOf(deals),
         labor: pageOf(labor), issues: pageOf(issues),
       });
+      const latestPlan = pageOf(plans)[0] || null;
+      setPlan(latestPlan);
+      if (latestPlan?.plan_days) setPlanChoice(latestPlan.plan_days);
     } catch (e) {
       setError('Could not load Launch Mode. Please refresh.');
     }
@@ -72,6 +95,8 @@ export default function OperatorLaunchMode() {
   useEffect(() => { load(); }, [load]);
 
   const launch = company?.launch_mode || null;
+  const launchDay = launch?.started_at ? (daysSince(launch.started_at) || 0) + 1 : 1;
+  const planDay = plan?.start_date ? Math.max(1, (daysSince(plan.start_date) || 0) + 1) : launchDay;
 
   const saveLaunch = async (patch) => {
     setSaving(true);
@@ -102,10 +127,13 @@ export default function OperatorLaunchMode() {
       };
       await base44.entities.Company.update(co.id, { launch_mode: next });
       setCompany(c => ({ ...c, launch_mode: next }));
+      return co;
     } catch (e) {
       setError('Could not start Launch Mode. Please try again.');
+      return null;
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const saveBaseline = async ({ baseline: assumptions, amendReason }) => {
@@ -161,7 +189,7 @@ export default function OperatorLaunchMode() {
   const graduate = async () => {
     await saveLaunch({
       mode: 'GRADUATED', graduated_at: new Date().toISOString(), graduated_by: me.id, graduated_by_name: me.full_name,
-      graduation_note: 'Graduated from 90-Day Launch Mode to the normal EstateSalen operating system.',
+      graduation_note: 'Graduated from Launch Mode to the normal EstateSalen operating system.',
     });
   };
 
@@ -228,9 +256,53 @@ export default function OperatorLaunchMode() {
   const showFit = launch && ['CONSULTATIONS', 'FIRST_SALE_SELECTION'].includes(phaseInfo.phase) && launchDeals.length > 0;
   const showProject = launch && ['FIRST_PROJECT', 'CLOSEOUT', 'LEARNING', 'QUARTER_TWO', 'READY_TO_GRADUATE', 'GRADUATED'].includes(phaseInfo.phase);
   const showReviewTools = launch && ['LEARNING', 'QUARTER_TWO', 'READY_TO_GRADUATE', 'GRADUATED'].includes(phaseInfo.phase);
-  const criticalsOpen = items.filter(i => i.tier === 'CRITICAL' && !i.complete);
+  const openSteps = items.filter(i => i.tier === 'CRITICAL' && !i.complete);
   const lastAck = launch?.criticals_acknowledged?.[launch.criticals_acknowledged.length - 1];
   const phaseLabel = PHASE_LABELS[phaseInfo.phase] || LAUNCH_PHASES[phaseIdx]?.label || phaseInfo.phase;
+  const heroPct = plan?.plan_days ? Math.min(100, Math.round((Math.min(plan.plan_days, planDay) / plan.plan_days) * 100)) : 0;
+
+  // Build (or rebuild) the AI roadmap. The plan's start date is preserved so the
+  // operator's day number keeps counting when they change the runway.
+  const generatePlan = async (days, companyId) => {
+    if (!me || planLoading) return;
+    setPlanLoading(true); setError('');
+    try {
+      const res = await base44.functions.invoke('launchPlanAi', {
+        plan_days: days,
+        day: Math.min(days, planDay),
+        phase: phaseLabel,
+        open_steps: items.filter(i => i.tier !== 'OPTIONAL' && !i.complete).map(i => i.label),
+        services: (data.services || []).filter(s => s.enabled !== false).map(s => s.display_name || s.service_type).slice(0, 6),
+        conversations: launchDeals.length,
+        projects: launchSales.length,
+        company_name: company?.display_name || company?.legal_name || me.company_name || '',
+      });
+      const built = res.data?.plan;
+      if (!built) throw new Error('No plan returned');
+      const saved = await base44.entities.LaunchPlan.create({
+        operator_id: me.id,
+        company_id: companyId || company?.id,
+        plan_days: built.plan_days || days,
+        start_date: plan?.start_date || launch?.started_at || new Date().toISOString(),
+        generated_at: new Date().toISOString(),
+        headline: built.headline,
+        encouragement: built.encouragement,
+        stages: built.stages,
+        day_at_generation: planDay,
+        phase_at_generation: phaseLabel,
+      });
+      setPlan(saved);
+      setPlanChoice(saved.plan_days || days);
+    } catch (e) {
+      setError('Could not build your plan right now. Please try again.');
+    }
+    setPlanLoading(false);
+  };
+
+  const handleStart = async () => {
+    const co = await startLaunch();
+    if (co) await generatePlan(planChoice, co.id);
+  };
 
   if (loading) {
     return <div className="p-6 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-cyan-600" /></div>;
@@ -239,18 +311,27 @@ export default function OperatorLaunchMode() {
   return (
     <div className="p-3 sm:p-6 max-w-4xl mx-auto space-y-4">
       <div className="bg-gradient-to-r from-cyan-700 to-cyan-900 rounded-xl p-4 sm:p-5 text-white space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-cyan-200 flex items-center gap-1.5"><Rocket className="w-3 h-3" /> Operator 90-Day Launch Mode</p>
+            <p className="text-[10px] uppercase tracking-widest text-cyan-200 flex items-center gap-1.5">
+              <Rocket className="w-3 h-3" /> Launch Mode{plan ? ` · ${plan.plan_days}-day plan` : ''}
+            </p>
             <h1 className="text-xl sm:text-2xl font-serif font-bold">{phaseLabel}</h1>
           </div>
           {launch?.mode && (
             <div className="flex flex-col items-start sm:items-end gap-1">
-              <Badge className={status.tone === 'red' ? 'bg-red-100 text-red-700' : status.tone === 'amber' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-700'}>{status.status}</Badge>
-              <p className="text-[10px] text-cyan-200">Day {daysSince(launch.started_at) ?? 0}{launch.mode === 'GRADUATED' ? ' · GRADUATED' : ''}</p>
+              <Badge className={HERO_BADGE[status.tone] || HERO_BADGE.blue}>{status.status}</Badge>
+              <p className="text-[10px] text-cyan-200">
+                Day {plan?.plan_days ? Math.min(plan.plan_days, planDay) : launchDay}{plan?.plan_days ? ` of ${plan.plan_days}` : ''}{launch.mode === 'GRADUATED' ? ' · GRADUATED' : ''}
+              </p>
             </div>
           )}
         </div>
+        {launch?.mode && plan?.plan_days && (
+          <div className="h-1.5 rounded-full bg-cyan-950/40 overflow-hidden">
+            <div className="h-full bg-cyan-300 rounded-full" style={{ width: `${heroPct}%` }} />
+          </div>
+        )}
         {launch?.mode && <p className="text-xs text-cyan-100">{phaseInfo.why}</p>}
       </div>
 
@@ -260,31 +341,54 @@ export default function OperatorLaunchMode() {
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
           <p className="text-sm font-semibold text-slate-800">You do not need the finished version of the company before you begin.</p>
           <p className="text-xs text-slate-600">
-            Launch Mode sequences the EstateSalen operating system for your first 90 days: foundation → market entry →
-            consultations → first-sale selection → first project → closeout → learning → Quarter Two. It shows what matters
-            NOW, what can wait, and what is actually blocking you — using the real systems, not a startup wizard.
+            Pick how long you want your first runway to be. We build an AI plan around it: what to do this week, what comes
+            next, and what you will have at the end — sequencing the real EstateSalen tools from foundation and first
+            conversations through your first project, wrap-up and review.
           </p>
-          <p className="text-[11px] text-slate-500">Responsibly ready ≠ perfect. Not perfect ≠ not ready. Not responsibly ready ≠ ready enough.</p>
-          <Button onClick={startLaunch} disabled={saving} className="gap-1.5">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}Start Launch Mode</Button>
+          <div className="grid grid-cols-3 gap-1.5">
+            {RUNWAYS.map(r => {
+              const active = planChoice === r.days;
+              return (
+                <button
+                  key={r.days}
+                  type="button"
+                  onClick={() => setPlanChoice(r.days)}
+                  className={`rounded-lg border px-2 py-2 text-center transition-colors ${active ? 'border-cyan-500 bg-cyan-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-cyan-300'}`}
+                >
+                  <span className="block text-xs font-semibold">{r.label}</span>
+                  <span className={`block text-[10px] ${active ? 'text-cyan-100' : 'text-slate-400'}`}>{r.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-slate-500">You can change the runway later — your day number keeps counting.</p>
+          <Button onClick={handleStart} disabled={saving || planLoading} className="gap-1.5">
+            {saving || planLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
+            Start my {planChoice}-day launch
+          </Button>
         </div>
       ) : (
         <>
-          {/* WHAT MATTERS NOW */}
+          <LaunchPlanCard plan={plan} day={planDay} generating={planLoading} onGenerate={generatePlan} />
+
+          {/* YOUR NEXT WIN */}
           <div className="bg-white border-2 border-cyan-200 rounded-xl p-4">
-            <p className="text-[10px] uppercase tracking-widest text-cyan-600 font-semibold">What matters now</p>
-            {criticalsOpen.length ? (
-              <p className="text-sm text-slate-800 mt-1">{criticalsOpen[0].label} — then keep moving. {status.why}</p>
+            <p className="text-[10px] uppercase tracking-widest text-cyan-600 font-semibold">Your next win</p>
+            {openSteps.length ? (
+              <p className="text-sm text-slate-800 mt-1">
+                {openSteps[0].label} — that is the one to tick off next. Everything else can wait.
+              </p>
             ) : launchDeals.length === 0 ? (
               <p className="text-sm text-slate-800 mt-1">
-                Foundation is addressed — stop setting up and go talk to sellers. Your next milestone is the FIRST CONSULTATION.
+                Foundation is handled. Your next milestone is a real conversation with a seller — that is where the business starts.
               </p>
             ) : phaseInfo.phase === 'FIRST_PROJECT' ? (
-              <p className="text-sm text-slate-800 mt-1">Run your first project on the full system — the roadmap below is your position. Don't abandon the system when it gets busy.</p>
+              <p className="text-sm text-slate-800 mt-1">Run your first project on the full system — the roadmap below is your position. Keep the system on when it gets busy.</p>
             ) : (
               <p className="text-sm text-slate-800 mt-1">{phaseInfo.why}</p>
             )}
             <div className="flex flex-wrap gap-2 mt-2">
-              {launchDeals.length === 0 && !criticalsOpen.length && (
+              {launchDeals.length === 0 && !openSteps.length && (
                 <>
                   <Link to="/ProfessionalNetwork" className="text-[11px] font-semibold text-cyan-700 bg-cyan-50 border border-cyan-100 rounded-lg px-2.5 py-1.5">Build referral relationships →</Link>
                   <Link to="/SaleConversionPipeline" className="text-[11px] font-semibold text-cyan-700 bg-cyan-50 border border-cyan-100 rounded-lg px-2.5 py-1.5">Capture your first opportunity →</Link>
@@ -293,23 +397,26 @@ export default function OperatorLaunchMode() {
             </div>
           </div>
 
-          {/* LAUNCH GATE — acknowledge, never a fake legal block */}
-          {criticalsOpen.length > 0 && launch.mode === 'ACTIVE' && (
-            <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 space-y-2">
-              <p className="text-xs font-semibold text-amber-900 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> Launch Gate — {criticalsOpen.length} unresolved launch-critical item(s)</p>
-              <ul className="space-y-0.5">{criticalsOpen.map(i => <li key={i.id} className="text-[11px] text-amber-800">• {i.label}</li>)}</ul>
-              <p className="text-[10px] text-amber-700">
-                Existing operational, security, payment and authority protections elsewhere in EstateSalen still apply and are untouched.
-                Acknowledging records that YOU chose to proceed knowing what is unresolved — it never makes you ready and never declares compliance.
+          {/* STILL OPEN — a note, never a wall */}
+          {openSteps.length > 0 && launch.mode === 'ACTIVE' && (
+            <div className="bg-cyan-50/60 border border-cyan-200 rounded-xl p-4 space-y-2">
+              <p className="text-xs font-semibold text-cyan-900 flex items-center gap-1.5">
+                <ArrowRight className="w-4 h-4" /> {openSteps.length} step{openSteps.length === 1 ? '' : 's'} still open — normal on day {launchDay}
+              </p>
+              <ul className="space-y-0.5">{openSteps.map(i => <li key={i.id} className="text-[11px] text-cyan-900">• {i.label}</li>)}</ul>
+              <p className="text-[10px] text-cyan-800">
+                Nothing here stops you from talking to sellers today. The operational, security, payment and authority
+                protections elsewhere in EstateSalen still apply — adding a note records where you chose to start, it never
+                declares anything complete or compliant.
               </p>
               {lastAck && (
-                <p className="text-[10px] text-amber-600">
-                  Last acknowledged {new Date(lastAck.at).toLocaleDateString()}: {lastAck.unresolved.join('; ')}{lastAck.note ? ` — "${lastAck.note}"` : ''}
+                <p className="text-[10px] text-cyan-700">
+                  Last noted {new Date(lastAck.at).toLocaleDateString()}: {lastAck.unresolved.join('; ')}{lastAck.note ? ` — "${lastAck.note}"` : ''}
                 </p>
               )}
               <div className="flex flex-col sm:flex-row gap-1.5">
-                <input className="flex-1 text-xs border rounded-lg p-1.5 bg-white" value={gateNote} onChange={(e) => setGateNote(e.target.value)} placeholder="Why are you proceeding? (recorded)" />
-                <Button size="sm" variant="outline" className="text-xs" disabled={saving} onClick={acknowledgeCriticals}>Acknowledge & proceed</Button>
+                <input className="flex-1 text-xs border rounded-lg p-1.5 bg-white" value={gateNote} onChange={(e) => setGateNote(e.target.value)} placeholder="Anything you want to remember about starting now (optional)" />
+                <Button size="sm" variant="outline" className="text-xs" disabled={saving} onClick={acknowledgeCriticals}>Note it & keep going</Button>
               </div>
             </div>
           )}
@@ -348,7 +455,7 @@ export default function OperatorLaunchMode() {
               {LAUNCH_PHASES.map((p, i) => (
                 <li key={p.key} className={`flex items-center gap-2 text-[11px] ${i < phaseIdx ? 'text-green-700' : i === phaseIdx ? 'text-cyan-800 font-semibold' : 'text-slate-400'}`}>
                   <span className={`w-4 h-4 rounded-full border flex items-center justify-center text-[8px] ${i < phaseIdx ? 'bg-green-100 border-green-300' : i === phaseIdx ? 'bg-cyan-100 border-cyan-400' : 'border-slate-300'}`}>{i < phaseIdx ? '✓' : i + 1}</span>
-                  {p.label}{i === phaseIdx && <Badge className="bg-cyan-100 text-cyan-700 border border-cyan-200 text-[9px]">CURRENT</Badge>}
+                  {p.label}{i === phaseIdx && <Badge className="bg-cyan-100 text-cyan-700 border border-cyan-200 text-[9px]">YOU ARE HERE</Badge>}
                 </li>
               ))}
             </ol>

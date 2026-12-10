@@ -1,16 +1,17 @@
-// Chapter 27 P1 — OPERATOR 90-DAY LAUNCH MODE model.
+// Chapter 27 P1 — OPERATOR LAUNCH MODE model.
 // ORCHESTRATION LAYER ONLY: deterministic derivation over canonical records.
 // This module never mutates data and never duplicates canonical truth —
 // milestones are DERIVED (first consultation, first activated project, first
 // completed project, post-sale review) and only non-derivable state is stored
 // on Company.launch_mode.
-// NAMING: this is the OPERATOR launch mode — deliberately distinct from the
-// admin app-quality LaunchReadinessScore / LaunchCommandCenter, the LLBB pilot
-// LaunchWizard, and marketing "launch" pages. No numeric launch score exists.
+// TONE: the operator is building something. Nothing here calls them blocked.
+// An open step is the next thing that makes selling easier, never a reason they
+// cannot start today. Truthfulness is unchanged — the words are just on the
+// operator's side.
 
 export const LAUNCH_PHASES = [
-  { key: 'FOUNDATION', label: 'Foundation', guidance: 'Company identity, services, agreement readiness, Day 1 baseline.' },
-  { key: 'MARKET_ENTRY', label: 'Market Entry', guidance: 'Referral relationships and visibility. Get to your first consultation.' },
+  { key: 'FOUNDATION', label: 'Foundation', guidance: 'Company identity, services, agreement ready, Day 1 baseline.' },
+  { key: 'MARKET_ENTRY', label: 'Market Entry', guidance: 'Referral relationships and visibility. Your first seller conversation.' },
   { key: 'CONSULTATIONS', label: 'Consultations', guidance: 'Capture, qualify and consult on real opportunities.' },
   { key: 'FIRST_SALE_SELECTION', label: 'First-Sale Selection', guidance: 'First-Sale Fit Review, then accept, decline or refer. You decide.' },
   { key: 'FIRST_PROJECT', label: 'First Project', guidance: 'Run the first project on the full operating system.' },
@@ -34,10 +35,10 @@ export function parseNum(v) {
 }
 
 // ── READINESS ───────────────────────────────────────────────────────────────
-// Truthful CRITICAL / NEEDS ATTENTION / IMPROVE LATER semantics. Legal, tax,
-// insurance and employment items are NEVER classified by AI judgment — they are
+// Three honest tiers, worded for momentum: FOUNDATION STEPS (do these first),
+// WORTH A MINUTE (nice to have, never a gate), WHEN YOU HAVE TIME. Legal, tax,
+// insurance and employment items are never classified by AI judgment — they are
 // "on file / not on file" facts plus PROFESSIONAL REVIEW RECOMMENDED language.
-// EstateSalen is not the legal/compliance authority for anything here.
 
 export function buildReadinessItems({ user, company, services, documents, complianceQuestions, equipment, launch }) {
   const items = [];
@@ -54,19 +55,19 @@ export function buildReadinessItems({ user, company, services, documents, compli
   items.push({
     id: 'service_defined', tier: 'CRITICAL', label: 'At least one service defined',
     complete: enabledServices.length > 0,
-    why: 'Your service catalog feeds sale scopes, agreements and your public presence.',
+    why: 'Your services feed sale scopes, agreements and your public presence — describe one and you can start selling it.',
     action: { label: 'Define your services', to: '/OperatorServices' },
   });
   items.push({
     id: 'agreement_readiness', tier: 'CRITICAL', label: 'Client agreement ready',
     complete: docs.some(d => d.category === 'AGREEMENT' && d.status !== 'ARCHIVED'),
-    why: 'You need an operator-approved agreement template before your first engagement.',
+    why: 'Have your agreement template ready so a yes at the consultation becomes a booked project.',
     action: { label: 'Set up your agreement template', to: '/BusinessDocuments' },
   });
   items.push({
     id: 'day1_baseline', tier: 'CRITICAL', label: 'Day 1 baseline recorded',
     complete: !!(launch && launch.baseline && launch.baseline.recorded_at),
-    why: 'Day 1 runs on assumptions; Day 90 runs on evidence. Without a baseline, the Day 90 comparison is just storytelling.',
+    why: 'Record what you expect today so the end-of-runway review compares real evidence instead of memory.',
     action: { label: 'Record your Day 1 baseline', to: '/OperatorLaunchMode' },
   });
 
@@ -75,8 +76,8 @@ export function buildReadinessItems({ user, company, services, documents, compli
     id: 'insurance_on_file', tier: 'ATTENTION', label: 'Insurance document on file',
     complete: insuranceOnFile, professionalReview: true,
     why: insuranceOnFile
-      ? 'On file. On file \u2260 adequate \u2014 professional guidance may be appropriate to confirm your coverage fits your work.'
-      : 'NOT YET CONFIRMED. A document on file only records that you stored one \u2014 professional guidance may be appropriate to confirm coverage fits your work.',
+      ? 'On file. Professional guidance can confirm your coverage fits the work you take on.'
+      : 'Worth saving to your vault when you can — professional guidance can confirm coverage fits your work.',
     action: { label: 'Business document vault', to: '/BusinessDocuments' },
   });
   const openQuestions = (complianceQuestions || []).filter(
@@ -86,19 +87,19 @@ export function buildReadinessItems({ user, company, services, documents, compli
     id: 'foundation_questions', tier: 'ATTENTION', label: 'Foundation requirement questions',
     complete: openQuestions.length === 0, professionalReview: true,
     why: openQuestions.length
-      ? `${openQuestions.length} foundation question(s) still need research \u2014 REVIEW NEEDED; professional guidance may be appropriate. EstateSalen never declares these resolved for you.`
+      ? `${openQuestions.length} question(s) still open — professional guidance may be appropriate. EstateSalen never answers these for you.`
       : 'Your recorded foundation questions have answers with provenance (who/what verified them).',
     action: { label: 'Requirement questions', to: '/ComplianceQuestions' },
   });
   items.push({
     id: 'equipment_minimum', tier: 'ATTENTION', label: 'Basic equipment inventoried',
     complete: (equipment || []).length > 0,
-    why: 'Tables, pricing tools and dollies get a first sale running \u2014 you do not need the fifth-sale business before the first sale.',
+    why: 'Tables, pricing tools and dollies get a first sale running — you do not need the fifth-sale business before the first sale.',
     action: { label: 'Equipment manager', to: '/EquipmentManager' },
   });
 
-  // IMPROVE LATER — guidance, no pass/fail judgment (honest: not tracked here).
-  items.push({ id: 'payment_approach', tier: 'OPTIONAL', label: 'Confirm your sale-day payment approach', action: { label: 'Checkout station', to: '/CheckoutStation' }, why: 'Decide how you will take money before sale day. Merchant account setup happens in the payments dashboard \u2014 outside EstateSalen.' });
+  // WHEN YOU HAVE TIME — guidance, no pass/fail judgment (honest: not tracked here).
+  items.push({ id: 'payment_approach', tier: 'OPTIONAL', label: 'Confirm your sale-day payment approach', action: { label: 'Checkout station', to: '/CheckoutStation' }, why: 'Decide how you will take money before sale day. Merchant account setup happens in the payments dashboard — outside EstateSalen.' });
   items.push({ id: 'bookkeeping_approach', tier: 'OPTIONAL', label: 'Bookkeeping approach', action: { label: 'How you will keep books', to: '/BusinessDocuments' }, why: 'EstateSalen captures project money truthfully; setting up your accounting system remains your responsibility with a qualified professional.' });
   items.push({ id: 'professional_advisers', tier: 'OPTIONAL', label: 'Professional advisers identified', action: { label: 'Professional network', to: '/ProfessionalNetwork' }, why: 'Attorneys, accountants and insurance professionals you can call.' });
   items.push({ id: 'web_presence', tier: 'OPTIONAL', label: 'Public presence reviewed', action: { label: 'Your public profile', to: '/MyProfile' }, why: 'Your public operator profile exists automatically; review it when you can.' });
@@ -112,19 +113,19 @@ export function readinessStatus(items) {
   const openAttention = attention.filter(i => !i.complete);
   if (openCriticals.length) {
     return {
-      status: 'BLOCKED', tone: 'red',
-      why: `Launch-critical items unresolved: ${openCriticals.map(i => i.label).join('; ')}. Responsibly ready \u2260 perfect, but NOT RESPONSIBLY READY \u2260 READY ENOUGH.`,
+      status: 'BUILDING FOUNDATION', tone: 'blue',
+      why: `${openCriticals.length} foundation step${openCriticals.length === 1 ? '' : 's'} to go: ${openCriticals.map(i => i.label).join('; ')}. Pick the next one — none of them stop you from talking to a seller today.`,
     };
   }
   if (openAttention.length) {
     return {
-      status: 'NEEDS ATTENTION', tone: 'amber',
-      why: `All critical items are addressed. ${openAttention.length} item(s) need attention but do not block market activity: ${openAttention.map(i => i.label).join('; ')}.`,
+      status: 'IN MOTION', tone: 'amber',
+      why: `Foundation steps are done. ${openAttention.length} thing(s) worth a minute when you get one: ${openAttention.map(i => i.label).join('; ')}. Nothing here slows a consultation down.`,
     };
   }
   return {
-    status: 'RESPONSIBLY READY', tone: 'green',
-    why: 'All critical and attention items addressed. Remaining items are genuinely optional \u2014 do not keep doing setup instead of talking to sellers.',
+    status: 'READY TO LAUNCH', tone: 'green',
+    why: 'Everything essential is in place. Spend your time with sellers and buyers now — what is left is polish.',
   };
 }
 
@@ -134,9 +135,11 @@ export function readinessStatus(items) {
 
 export function deriveLaunchPhase({ launch, readinessItems, deals, sales, firstReviewDone }) {
   if (!launch || !launch.mode) return { phase: 'NOT_STARTED', why: 'Launch Mode not started.' };
-  if (launch.mode === 'GRADUATED') return { phase: 'GRADUATED', why: 'Graduated \u2014 running the normal operating system.' };
+  if (launch.mode === 'GRADUATED') return { phase: 'GRADUATED', why: 'Graduated — running the normal operating system.' };
   const openCriticals = (readinessItems || []).filter(i => i.tier === 'CRITICAL' && !i.complete);
-  if (openCriticals.length) return { phase: 'FOUNDATION', why: `${openCriticals.length} launch-critical item(s) still incomplete.` };
+  if (openCriticals.length) {
+    return { phase: 'FOUNDATION', why: `${openCriticals.length} foundation step${openCriticals.length === 1 ? '' : 's'} left — each one makes your first sale smoother.` };
+  }
 
   // LAUNCH WINDOW: only opportunities and projects created AFTER the operator
   // started Launch Mode count as launch milestones. History before launch
@@ -146,30 +149,30 @@ export function deriveLaunchPhase({ launch, readinessItems, deals, sales, firstR
   deals = (deals || []).filter(inWindow);
   sales = (sales || []).filter(inWindow);
   const pipeline = deals.filter(d => !['lost', 'referred'].includes(d.stage));
-  if (!pipeline.length) return { phase: 'MARKET_ENTRY', why: 'No seller opportunities yet \u2014 outreach and visibility come first.' };
+  if (!pipeline.length) return { phase: 'MARKET_ENTRY', why: 'Foundation is in place. Your next milestone is a real conversation with a seller.' };
   const consulted = pipeline.some(d => d.consultation?.started_at || ['consultation_scheduled', 'contract_signed', 'setup_in_progress', 'sale_live', 'completed'].includes(d.stage));
-  if (!consulted) return { phase: 'CONSULTATIONS', why: 'Work your first real consultation.' };
+  if (!consulted) return { phase: 'CONSULTATIONS', why: 'You have real opportunities in the pipeline — book and run the first consultation.' };
 
   const activated = (sales || []).filter(s => s.activation?.activated_at || ['upcoming', 'active', 'completed'].includes(s.status));
-  if (!activated.length) return { phase: 'FIRST_SALE_SELECTION', why: 'Evaluate your first project \u2014 First-Sale Fit Review, then YOU accept, decline or refer.' };
+  if (!activated.length) return { phase: 'FIRST_SALE_SELECTION', why: 'Time to choose your first project — accepting, declining or referring are all good outcomes.' };
 
   const completed = activated.filter(s => s.status === 'completed' || s.transition?.transition_completed_at);
   if (!completed.length) {
     const live = activated.find(s => s.status !== 'completed') || activated[0];
-    return { phase: 'FIRST_PROJECT', why: `Run \u201c${live.title}\u201d on the full operating system.`, saleId: live.id };
+    return { phase: 'FIRST_PROJECT', why: `Run “${live.title}” on the full operating system. The roadmap below is your position.`, saleId: live.id };
   }
   const first = completed[0];
-  if (!first.transition?.transition_completed_at) return { phase: 'CLOSEOUT', why: `Finish closeout on \u201c${first.title}\u201d (pickup, disposition, reconciliation, settlement, completion).`, saleId: first.id };
-  if (!firstReviewDone) return { phase: 'LEARNING', why: 'Complete the first-sale review \u2014 the first sale should make the second sale better.', saleId: first.id };
+  if (!first.transition?.transition_completed_at) return { phase: 'CLOSEOUT', why: `Finish the wrap-up on “${first.title}” (pickup, disposition, reconciliation, settlement, completion).`, saleId: first.id };
+  if (!firstReviewDone) return { phase: 'LEARNING', why: 'Capture what the first sale taught you — it is what makes the second sale easier.', saleId: first.id };
   const lm = launch;
   if (!lm.day90_review?.completed_at || !lm.quarter_two?.created_at) {
-    return { phase: 'QUARTER_TWO', why: 'Complete the Day 90 review and build your Quarter Two plan.', saleId: first.id };
+    return { phase: 'QUARTER_TWO', why: 'Complete the end-of-runway review and choose your next-quarter priorities.', saleId: first.id };
   }
-  return { phase: 'READY_TO_GRADUATE', why: 'All launch milestones complete \u2014 review the graduation checklist.', saleId: first.id };
+  return { phase: 'READY_TO_GRADUATE', why: 'Every launch milestone is complete — review the graduation checklist.', saleId: first.id };
 }
 
 // ── GRADUATION ──────────────────────────────────────────────────────────────
-// Evidence-based, human-confirmed. Never granted because 90 days passed.
+// Evidence-based, human-confirmed. Never granted because the runway ended.
 
 export function graduationEligibility({ readinessItems, launch, sales, firstReviewDone }) {
   const started = launch?.started_at ? new Date(launch.started_at).getTime() : 0;
@@ -177,15 +180,15 @@ export function graduationEligibility({ readinessItems, launch, sales, firstRevi
   const firstProjectDone = (sales || []).filter(inWindow).some(s => s.transition?.transition_completed_at);
   const nA = !!launch?.first_project_not_applicable;
   return [
-    { key: 'foundation', label: 'Foundation critically addressed (no unresolved launch-critical items)', done: !(readinessItems || []).some(i => i.tier === 'CRITICAL' && !i.complete) },
+    { key: 'foundation', label: 'Foundation steps complete', done: !(readinessItems || []).some(i => i.tier === 'CRITICAL' && !i.complete) },
     { key: 'first_cycle', label: 'One complete project cycle (transition completion recorded)', done: firstProjectDone || nA, waived: nA && !firstProjectDone },
     { key: 'first_review', label: 'First-sale review completed', done: firstReviewDone || nA, waived: nA && !firstReviewDone },
-    { key: 'day90', label: 'Day 90 review completed', done: !!launch?.day90_review?.completed_at },
+    { key: 'day90', label: 'End-of-runway review completed', done: !!launch?.day90_review?.completed_at },
     { key: 'quarter_two', label: 'Quarter Two plan created', done: !!launch?.quarter_two?.created_at },
   ];
 }
 
-// ── DAY 90 COMPARISONS ──────────────────────────────────────────────────────
+// ── END-OF-RUNWAY COMPARISONS ───────────────────────────────────────────────
 // Baseline (assumptions) vs ACTUAL canonical evidence. Never fabricate actuals:
 // missing evidence is INSUFFICIENT EVIDENCE, never $0 or "no activity".
 
