@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Rocket, Loader2, ArrowRight } from 'lucide-react';
+import { Rocket, Loader2, ChevronDown, ChevronUp, Check, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   LAUNCH_PHASES, PHASE_LABELS, buildReadinessItems, readinessStatus,
@@ -19,14 +19,9 @@ import GraduationCard from '@/components/launchmode/GraduationCard';
 import LaunchPlanCard from '@/components/launchmode/LaunchPlanCard';
 
 // Chapter 27 P1 — OPERATOR LAUNCH MODE.
-// An ORCHESTRATION LAYER over the certified EstateSalen operating system —
-// never a second system. It answers WHAT TO DO THIS WEEK / WHAT COMES NEXT /
-// WHAT CAN WAIT by DERIVING milestones from canonical records; only
-// non-derivable state (launch start, Day 1 baseline, acknowledgments, review,
-// Quarter Two plan, graduation) is stored on Company.launch_mode. No numeric
-// launch score exists anywhere.
-// The AI roadmap (30 / 45 / 90 days) lives in its own LaunchPlan record so the
-// operator can rebuild it without touching launch history.
+// Deliberately SMALL: one next step, what is already done, and the AI roadmap.
+// Everything else (full checklist, baseline, milestones) sits behind one toggle
+// so the page grows only as the operator works through it.
 
 const pageOf = (p) => p?.items || p || [];
 
@@ -53,6 +48,7 @@ export default function OperatorLaunchMode() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [gateNote, setGateNote] = useState('');
+  const [showDetails, setShowDetails] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -257,6 +253,12 @@ export default function OperatorLaunchMode() {
   const showProject = launch && ['FIRST_PROJECT', 'CLOSEOUT', 'LEARNING', 'QUARTER_TWO', 'READY_TO_GRADUATE', 'GRADUATED'].includes(phaseInfo.phase);
   const showReviewTools = launch && ['LEARNING', 'QUARTER_TWO', 'READY_TO_GRADUATE', 'GRADUATED'].includes(phaseInfo.phase);
   const openSteps = items.filter(i => i.tier === 'CRITICAL' && !i.complete);
+  const doneSteps = items.filter(i => i.complete && i.tier !== 'OPTIONAL');
+  const nextStep = openSteps[0] || null;
+  const nextAction = nextStep?.action
+    || (launchDeals.length === 0
+      ? { label: 'Find your first seller conversation', to: '/ProfessionalNetwork' }
+      : { label: 'Open your pipeline', to: '/SaleConversionPipeline' });
   const lastAck = launch?.criticals_acknowledged?.[launch.criticals_acknowledged.length - 1];
   const phaseLabel = PHASE_LABELS[phaseInfo.phase] || LAUNCH_PHASES[phaseIdx]?.label || phaseInfo.phase;
   const heroPct = plan?.plan_days ? Math.min(100, Math.round((Math.min(plan.plan_days, planDay) / plan.plan_days) * 100)) : 0;
@@ -309,20 +311,20 @@ export default function OperatorLaunchMode() {
   }
 
   return (
-    <div className="p-3 sm:p-6 max-w-4xl mx-auto space-y-4">
-      <div className="bg-gradient-to-r from-cyan-700 to-cyan-900 rounded-xl p-4 sm:p-5 text-white space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-          <div>
+    <div className="p-3 sm:p-6 max-w-3xl mx-auto space-y-3">
+      <div className="bg-gradient-to-r from-cyan-700 to-cyan-900 rounded-xl p-4 text-white space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-widest text-cyan-200 flex items-center gap-1.5">
-              <Rocket className="w-3 h-3" /> Launch Mode{plan ? ` · ${plan.plan_days}-day plan` : ''}
+              <Rocket className="w-3 h-3" /> Launch Mode{plan?.plan_days ? ` · ${plan.plan_days}-day plan` : ''}
             </p>
-            <h1 className="text-xl sm:text-2xl font-serif font-bold">{phaseLabel}</h1>
+            <h1 className="text-lg sm:text-2xl font-serif font-bold truncate">{phaseLabel}</h1>
           </div>
           {launch?.mode && (
-            <div className="flex flex-col items-start sm:items-end gap-1">
+            <div className="flex flex-col items-end gap-1 shrink-0">
               <Badge className={HERO_BADGE[status.tone] || HERO_BADGE.blue}>{status.status}</Badge>
               <p className="text-[10px] text-cyan-200">
-                Day {plan?.plan_days ? Math.min(plan.plan_days, planDay) : launchDay}{plan?.plan_days ? ` of ${plan.plan_days}` : ''}{launch.mode === 'GRADUATED' ? ' · GRADUATED' : ''}
+                Day {plan?.plan_days ? Math.min(plan.plan_days, planDay) : launchDay}{plan?.plan_days ? ` of ${plan.plan_days}` : ''}
               </p>
             </div>
           )}
@@ -338,13 +340,9 @@ export default function OperatorLaunchMode() {
       {error && <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-700">{error}</div>}
 
       {!launch?.mode ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <p className="text-sm font-semibold text-slate-800">You do not need the finished version of the company before you begin.</p>
-          <p className="text-xs text-slate-600">
-            Pick how long you want your first runway to be. We build an AI plan around it: what to do this week, what comes
-            next, and what you will have at the end — sequencing the real EstateSalen tools from foundation and first
-            conversations through your first project, wrap-up and review.
-          </p>
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+          <p className="text-sm font-semibold text-slate-800">You do not need the finished company to begin.</p>
+          <p className="text-xs text-slate-600">Pick a runway and we build the plan around it.</p>
           <div className="grid grid-cols-3 gap-1.5">
             {RUNWAYS.map(r => {
               const active = planChoice === r.days;
@@ -361,8 +359,7 @@ export default function OperatorLaunchMode() {
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-500">You can change the runway later — your day number keeps counting.</p>
-          <Button onClick={handleStart} disabled={saving || planLoading} className="gap-1.5">
+          <Button onClick={handleStart} disabled={saving || planLoading} className="w-full gap-1.5">
             {saving || planLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
             Start my {planChoice}-day launch
           </Button>
@@ -371,58 +368,85 @@ export default function OperatorLaunchMode() {
         <>
           <LaunchPlanCard plan={plan} day={planDay} generating={planLoading} onGenerate={generatePlan} />
 
-          {/* YOUR NEXT WIN */}
-          <div className="bg-white border-2 border-cyan-200 rounded-xl p-4">
-            <p className="text-[10px] uppercase tracking-widest text-cyan-600 font-semibold">Your next win</p>
-            {openSteps.length ? (
-              <p className="text-sm text-slate-800 mt-1">
-                {openSteps[0].label} — that is the one to tick off next. Everything else can wait.
-              </p>
-            ) : launchDeals.length === 0 ? (
-              <p className="text-sm text-slate-800 mt-1">
-                Foundation is handled. Your next milestone is a real conversation with a seller — that is where the business starts.
-              </p>
-            ) : phaseInfo.phase === 'FIRST_PROJECT' ? (
-              <p className="text-sm text-slate-800 mt-1">Run your first project on the full system — the roadmap below is your position. Keep the system on when it gets busy.</p>
-            ) : (
-              <p className="text-sm text-slate-800 mt-1">{phaseInfo.why}</p>
+          {/* NEXT — one thing only */}
+          <div className="bg-white border-2 border-cyan-200 rounded-xl p-4 space-y-2">
+            <p className="text-[10px] uppercase tracking-widest text-cyan-600 font-semibold">
+              {nextStep ? 'Next step' : 'Next milestone'}
+            </p>
+            <p className="text-sm font-semibold text-slate-900">
+              {nextStep ? nextStep.label : launchDeals.length === 0 ? 'A real conversation with a seller' : phaseInfo.why}
+            </p>
+            {nextStep?.why && <p className="text-[11px] text-slate-600">{nextStep.why}</p>}
+            {openSteps.length > 1 && (
+              <p className="text-[10px] text-slate-400">{openSteps.length - 1} more step{openSteps.length - 1 === 1 ? '' : 's'} after this one — no rush.</p>
             )}
-            <div className="flex flex-wrap gap-2 mt-2">
-              {launchDeals.length === 0 && !openSteps.length && (
-                <>
-                  <Link to="/ProfessionalNetwork" className="text-[11px] font-semibold text-cyan-700 bg-cyan-50 border border-cyan-100 rounded-lg px-2.5 py-1.5">Build referral relationships →</Link>
-                  <Link to="/SaleConversionPipeline" className="text-[11px] font-semibold text-cyan-700 bg-cyan-50 border border-cyan-100 rounded-lg px-2.5 py-1.5">Capture your first opportunity →</Link>
-                </>
-              )}
-            </div>
+            <Link to={nextAction.to} className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-cyan-700 hover:bg-cyan-800 rounded-lg px-3 py-2">
+              {nextAction.label} <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
-          {/* STILL OPEN — a note, never a wall */}
-          {openSteps.length > 0 && launch.mode === 'ACTIVE' && (
-            <div className="bg-cyan-50/60 border border-cyan-200 rounded-xl p-4 space-y-2">
-              <p className="text-xs font-semibold text-cyan-900 flex items-center gap-1.5">
-                <ArrowRight className="w-4 h-4" /> {openSteps.length} step{openSteps.length === 1 ? '' : 's'} still open — normal on day {launchDay}
-              </p>
-              <ul className="space-y-0.5">{openSteps.map(i => <li key={i.id} className="text-[11px] text-cyan-900">• {i.label}</li>)}</ul>
-              <p className="text-[10px] text-cyan-800">
-                Nothing here stops you from talking to sellers today. The operational, security, payment and authority
-                protections elsewhere in EstateSalen still apply — adding a note records where you chose to start, it never
-                declares anything complete or compliant.
-              </p>
-              {lastAck && (
-                <p className="text-[10px] text-cyan-700">
-                  Last noted {new Date(lastAck.at).toLocaleDateString()}: {lastAck.unresolved.join('; ')}{lastAck.note ? ` — "${lastAck.note}"` : ''}
-                </p>
+          {/* DONE — what they already have */}
+          {doneSteps.length > 0 && (
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <p className="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Completed · {doneSteps.length}</p>
+              <ul className="mt-1.5 space-y-1">
+                {doneSteps.map(i => (
+                  <li key={i.id} className="flex items-start gap-1.5 text-[11px] text-slate-600">
+                    <Check className="w-3.5 h-3.5 text-green-600 shrink-0 mt-0.5" /> {i.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Everything else on demand */}
+          <button
+            type="button"
+            onClick={() => setShowDetails(v => !v)}
+            className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-600"
+          >
+            {showDetails ? 'Hide setup details' : 'Setup details, checklist & milestones'}
+            {showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
+
+          {showDetails && (
+            <div className="space-y-3">
+              {openSteps.length > 0 && launch.mode === 'ACTIVE' && (
+                <div className="bg-cyan-50/60 border border-cyan-200 rounded-xl p-3 space-y-2">
+                  <p className="text-[11px] text-cyan-900">
+                    {openSteps.length} step{openSteps.length === 1 ? '' : 's'} still open — normal on day {launchDay}. Nothing here stops you
+                    from talking to sellers today; the operational, security, payment and authority protections elsewhere still apply.
+                  </p>
+                  {lastAck && (
+                    <p className="text-[10px] text-cyan-700">
+                      Last noted {new Date(lastAck.at).toLocaleDateString()}: {lastAck.unresolved.join('; ')}{lastAck.note ? ` — "${lastAck.note}"` : ''}
+                    </p>
+                  )}
+                  <div className="flex flex-col sm:flex-row gap-1.5">
+                    <input className="flex-1 text-xs border rounded-lg p-1.5 bg-white" value={gateNote} onChange={(e) => setGateNote(e.target.value)} placeholder="Note (optional)" />
+                    <Button size="sm" variant="outline" className="text-xs" disabled={saving} onClick={acknowledgeCriticals}>Note it</Button>
+                  </div>
+                </div>
               )}
-              <div className="flex flex-col sm:flex-row gap-1.5">
-                <input className="flex-1 text-xs border rounded-lg p-1.5 bg-white" value={gateNote} onChange={(e) => setGateNote(e.target.value)} placeholder="Anything you want to remember about starting now (optional)" />
-                <Button size="sm" variant="outline" className="text-xs" disabled={saving} onClick={acknowledgeCriticals}>Note it & keep going</Button>
+
+              <ReadinessCard items={items} status={status} />
+              <BaselineCard launch={launch} saving={saving} onSave={saveBaseline} />
+
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <p className="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Milestones</p>
+                <ol className="mt-2 space-y-1">
+                  {LAUNCH_PHASES.map((p, i) => (
+                    <li key={p.key} className={`flex items-center gap-2 text-[11px] ${i < phaseIdx ? 'text-green-700' : i === phaseIdx ? 'text-cyan-800 font-semibold' : 'text-slate-400'}`}>
+                      <span className={`w-4 h-4 rounded-full border flex items-center justify-center text-[8px] ${i < phaseIdx ? 'bg-green-100 border-green-300' : i === phaseIdx ? 'bg-cyan-100 border-cyan-400' : 'border-slate-300'}`}>{i < phaseIdx ? '✓' : i + 1}</span>
+                      {p.label}{i === phaseIdx && <Badge className="bg-cyan-100 text-cyan-700 border border-cyan-200 text-[9px]">YOU ARE HERE</Badge>}
+                    </li>
+                  ))}
+                </ol>
+                <p className="text-[10px] text-slate-400 mt-2">Progress is evidence — calendar time alone never advances you.</p>
               </div>
             </div>
           )}
 
-          <ReadinessCard items={items} status={status} />
-          <BaselineCard launch={launch} saving={saving} onSave={saveBaseline} />
           {showFit && <FirstSaleFitCard deals={launchDeals} />}
           {showProject && <FirstProjectCard firstSale={firstSale} phase={phaseInfo.phase} deals={launchDeals} />}
           {launchSales.length > 0 && (
@@ -447,20 +471,6 @@ export default function OperatorLaunchMode() {
               </div>
             </div>
           )}
-
-          {/* PROGRESS — milestones derived from canonical records */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Progress — milestones (derived from your real records)</p>
-            <ol className="mt-2 space-y-1">
-              {LAUNCH_PHASES.map((p, i) => (
-                <li key={p.key} className={`flex items-center gap-2 text-[11px] ${i < phaseIdx ? 'text-green-700' : i === phaseIdx ? 'text-cyan-800 font-semibold' : 'text-slate-400'}`}>
-                  <span className={`w-4 h-4 rounded-full border flex items-center justify-center text-[8px] ${i < phaseIdx ? 'bg-green-100 border-green-300' : i === phaseIdx ? 'bg-cyan-100 border-cyan-400' : 'border-slate-300'}`}>{i < phaseIdx ? '✓' : i + 1}</span>
-                  {p.label}{i === phaseIdx && <Badge className="bg-cyan-100 text-cyan-700 border border-cyan-200 text-[9px]">YOU ARE HERE</Badge>}
-                </li>
-              ))}
-            </ol>
-            <p className="text-[10px] text-slate-400 mt-2">Weeks are guidance. Progress is evidence — calendar time alone never advances you.</p>
-          </div>
         </>
       )}
     </div>

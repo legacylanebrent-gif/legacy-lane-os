@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Loader2, CheckCircle2, ArrowRight, RefreshCw } from 'lucide-react';
+import { Sparkles, Loader2, CheckCircle2, ArrowRight, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 
 // The AI-built launch roadmap. The operator chooses a 30, 45 or 90 day runway;
 // the plan is written as stages with day ranges, so the card can always answer
@@ -17,8 +17,8 @@ export default function LaunchPlanCard({ plan, day, generating, onGenerate }) {
   const stages = plan?.stages || [];
   const clampedDay = planDays ? Math.min(planDays, Math.max(1, day || 1)) : Math.max(1, day || 1);
   const current = stages.find(s => clampedDay >= s.day_start && clampedDay <= s.day_end) || stages[0] || null;
-  const pct = planDays ? Math.min(100, Math.round((clampedDay / planDays) * 100)) : 0;
   const finished = !!planDays && clampedDay >= planDays;
+  const [showAll, setShowAll] = useState(false);
 
   return (
     <div className="bg-white border border-cyan-200 rounded-xl overflow-hidden">
@@ -56,9 +56,6 @@ export default function LaunchPlanCard({ plan, day, generating, onGenerate }) {
             );
           })}
         </div>
-        <p className="text-[10px] text-slate-500">
-          The plan is written for the day you are on, and you can change the runway any time — your day number keeps counting.
-        </p>
       </div>
 
       <div className="p-4 pt-0 space-y-3">
@@ -75,16 +72,6 @@ export default function LaunchPlanCard({ plan, day, generating, onGenerate }) {
         {plan && (
           <>
             {plan.encouragement && <p className="text-xs text-slate-700 italic">{plan.encouragement}</p>}
-
-            <div>
-              <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1">
-                <span className="font-semibold text-cyan-700">Day {clampedDay} of {planDays}</span>
-                <span>{pct}% of the way through</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-cyan-400 to-cyan-600 rounded-full" style={{ width: `${pct}%` }} />
-              </div>
-            </div>
 
             {current && (
               <div className="rounded-xl border-2 border-cyan-200 bg-cyan-50/60 p-3 space-y-1.5">
@@ -103,21 +90,32 @@ export default function LaunchPlanCard({ plan, day, generating, onGenerate }) {
               </div>
             )}
 
-            <div className="space-y-1">
-              {stages.map((s) => {
-                const done = clampedDay > s.day_end;
-                const isNow = clampedDay >= s.day_start && clampedDay <= s.day_end;
-                return (
-                  <div key={`${s.name}-${s.day_start}`} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${isNow ? 'bg-cyan-50 border border-cyan-200' : ''}`}>
-                    {done
-                      ? <CheckCircle2 className="w-3.5 h-3.5 text-green-600 shrink-0" />
-                      : <span className={`w-3.5 h-3.5 rounded-full border shrink-0 ${isNow ? 'border-cyan-500 bg-cyan-500' : 'border-slate-300'}`} />}
-                    <span className={`text-[11px] flex-1 ${isNow ? 'font-semibold text-cyan-900' : done ? 'text-slate-500' : 'text-slate-600'}`}>{s.name}</span>
-                    <span className="text-[10px] text-slate-400">Day {s.day_start}–{s.day_end}</span>
-                  </div>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowAll(v => !v)}
+              className="w-full flex items-center justify-between text-[11px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-2.5 py-1.5"
+            >
+              Full {planDays}-day roadmap
+              {showAll ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+
+            {showAll && (
+              <div className="space-y-1">
+                {stages.map((s) => {
+                  const done = clampedDay > s.day_end;
+                  const isNow = clampedDay >= s.day_start && clampedDay <= s.day_end;
+                  return (
+                    <div key={`${s.name}-${s.day_start}`} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${isNow ? 'bg-cyan-50 border border-cyan-200' : ''}`}>
+                      {done
+                        ? <CheckCircle2 className="w-3.5 h-3.5 text-green-600 shrink-0" />
+                        : <span className={`w-3.5 h-3.5 rounded-full border shrink-0 ${isNow ? 'border-cyan-500 bg-cyan-500' : 'border-slate-300'}`} />}
+                      <span className={`text-[11px] flex-1 ${isNow ? 'font-semibold text-cyan-900' : done ? 'text-slate-500' : 'text-slate-600'}`}>{s.name}</span>
+                      <span className="text-[10px] text-slate-400">Day {s.day_start}–{s.day_end}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {finished && (
               <p className="text-[11px] text-slate-600">
