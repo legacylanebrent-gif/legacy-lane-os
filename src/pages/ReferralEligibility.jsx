@@ -251,7 +251,7 @@ export default function ReferralEligibility() {
         </CardHeader>
         <CardContent>
           <p className="mb-2 text-xs text-slate-500">
-            Each client you've submitted, what the agents did with them, and the referral income that
+            Each seller you've submitted, what the agents did with them, and the referral income that
             referral illustrates.
           </p>
           <MySubmittedReferrals userId={userId} />

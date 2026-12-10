@@ -37,7 +37,7 @@ export const ALL_NAV_ITEMS = [
   // ── CRM & LEADS (operator core) ─────────────────────────────────────────────
   { page: 'CRM',                    label: 'CRM Contacts',           icon: Users,           group: 'CRM & Leads' },
   { page: 'Leads',                  label: 'Lead Center',            icon: Award,           group: 'CRM & Leads' },
-  { page: 'SubmitClientReferral',    label: 'Submit Client Referral', icon: UserPlus,        group: 'CRM & Leads' },
+  { page: 'SubmitClientReferral',    label: 'Submit Seller Referral', icon: UserPlus,        group: 'CRM & Leads' },
 
   // ── MARKETING (operator core) ───────────────────────────────────────────────
   { page: 'OperatorMarketingHub',   label: 'Marketing Hub',          icon: Lightbulb,       group: 'Marketing' },

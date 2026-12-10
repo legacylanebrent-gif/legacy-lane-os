@@ -67,7 +67,7 @@ export default function MySubmittedReferrals({ userId, refreshKey }) {
   }, [userId, refreshKey, tick]);
 
   if (loading) return <p className="text-sm text-slate-500">Loading your referrals…</p>;
-  if (leads.length === 0) return <p className="text-sm text-slate-500">You haven't submitted any client referrals yet.</p>;
+  if (leads.length === 0) return <p className="text-sm text-slate-500">You haven't submitted any seller referrals yet.</p>;
 
   return (
     <div className="divide-y divide-slate-100">
