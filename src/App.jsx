@@ -191,6 +191,7 @@ import ThankYou from './pages/ThankYou';
 import TerritoryMigrationAudit from './pages/TerritoryMigrationAudit';
 import AdminIdentityMonitor from './pages/AdminIdentityMonitor';
 import AdminLinks from './pages/AdminLinks';
+import AdminApiKeys from './pages/AdminApiKeys';
 import PunchList from './pages/PunchList';
 import AllExpenses from './pages/AllExpenses';
 import CoachingGlossary from './pages/CoachingGlossary';
@@ -399,6 +400,7 @@ const AuthenticatedApp = () => {
       <Route path="/AutonomousRunsDashboard" element={<LayoutWrapper currentPageName="AutonomousRunsDashboard"><AutonomousRunsDashboard /></LayoutWrapper>} />
       <Route path="/AdminDashboard" element={<LayoutWrapper currentPageName="AdminDashboard"><AdminDashboard /></LayoutWrapper>} />
       <Route path="/AdminLinks" element={<LayoutWrapper currentPageName="AdminLinks"><AdminLinks /></LayoutWrapper>} />
+      <Route path="/AdminApiKeys" element={<LayoutWrapper currentPageName="AdminApiKeys"><AdminApiKeys /></LayoutWrapper>} />
       <Route path="/PunchList" element={<LayoutWrapper currentPageName="PunchList"><PunchList /></LayoutWrapper>} />
       <Route path="/AllExpenses" element={<LayoutWrapper currentPageName="AllExpenses"><AllExpenses /></LayoutWrapper>} />
       <Route path="/CoachingGlossary" element={<LayoutWrapper currentPageName="CoachingGlossary"><CoachingGlossary /></LayoutWrapper>} />

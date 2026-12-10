@@ -4,7 +4,7 @@ import {
   Merge, Database, Award, Shield, Briefcase, Search, Upload, Mail,
   MapPin, Network, TrendingUp, Scale, Film, Bot, Zap, Brain, BarChart3,
   DollarSign, Banknote, Megaphone, Package, Share2, Gift, GraduationCap,
-  MessageSquare, ShoppingBag, BadgeCheck
+  MessageSquare, ShoppingBag, BadgeCheck, KeyRound
 } from 'lucide-react';
 
 // Single source of truth for every admin page link, organized by section.
@@ -21,6 +21,7 @@ export const ADMIN_LINK_SECTIONS = [
       { page: 'AdminBuildReport', label: 'Build Report', icon: FileText },
       { page: 'Settings', label: 'Settings', icon: Settings },
       { page: 'ApiKeyManager', label: 'Website API Keys', icon: Globe },
+      { page: 'AdminApiKeys', label: 'API Keys (Shared)', icon: KeyRound },
       { page: 'AdminBusinessBuilder', label: 'Legacy Lane Business Builder', icon: Rocket },
     ],
   },

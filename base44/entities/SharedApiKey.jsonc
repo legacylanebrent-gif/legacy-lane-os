@@ -1,0 +1,95 @@
+{
+  "name": "SharedApiKey",
+  "type": "object",
+  "description": "One shared key that authenticates an outside system calling this app's inbound endpoints. Keys are additive: adding a new key never replaces or invalidates an existing one, and the environment secret the endpoint already uses keeps working, so a live integration is never cut off mid-flow. A key can be revoked at any time without deleting its history. The value is only readable by platform admins and is never sent to a browser other than the admin page that issues it.",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "What this key is for, in the operator's own words (for example 'Houszu lead intake \u2014 Dec 2026')."
+    },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "houszu_lead_intake"
+      ],
+      "default": "houszu_lead_intake",
+      "enumColors": [
+        "blue"
+      ],
+      "description": "Which inbound endpoint accepts this key. Only endpoints wired to the shared key check honour it."
+    },
+    "key_value": {
+      "type": "string",
+      "description": "The full key an outside system presents. Readable by admins only.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "key_prefix": {
+      "type": "string",
+      "description": "Leading characters of the key, safe to show in a list so a key can be recognised without revealing it."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "revoked"
+      ],
+      "default": "active",
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "description": "active = accepted by the endpoint; revoked = refused immediately, record kept for history."
+    },
+    "notes": {
+      "type": "string"
+    },
+    "last_used_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time this key successfully authenticated a request."
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "revoked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revoked_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "purpose",
+    "key_value"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

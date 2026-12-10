@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { translateHouszuLead, HOUSZU_LEAD_CONTRACT_VERSION } from '../../shared/houszuLeadIntake.ts';
+import { authenticateSharedKey, markSharedKeyUsed, hasAnySharedKey } from '../../shared/sharedApiKeyAuth.ts';
 
 // Canonical inbound lead intake from Houszu.
 //
@@ -31,23 +32,31 @@ export default async function (req) {
       return Response.json({ error: 'POST only' }, { status: 405 });
     }
 
-    const expectedKey = Deno.env.get('HOUSZU_SHARED_API_KEY') || '';
-    if (!expectedKey) {
-      return Response.json({ error: 'Lead intake is not configured.' }, { status: 500 });
-    }
-
     const body = await req.json().catch(() => ({}));
     const providedKey = req.headers.get('x-api-key') || req.headers.get('x-houszu-shared-key') || '';
-    let authorized = safeEqual(providedKey, expectedKey);
+
+    const base44 = createClientFromRequest(req);
+    const service = base44.asServiceRole;
+
+    // A key is accepted when it matches the environment secret this endpoint has
+    // always used OR any active key added in the admin. Both stay valid at the
+    // same time, so adding a key never cuts off the running integration.
+    const auth = await authenticateSharedKey(service, providedKey, 'houszu_lead_intake');
+    let authorized = auth.ok;
 
     // A platform admin signed in to this app may also post a lead by hand.
     if (!authorized) {
-      const user = await createClientFromRequest(req).auth.me().catch(() => null);
+      const user = await base44.auth.me().catch(() => null);
       authorized = !!user && user.role === 'admin';
     }
     if (!authorized) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      const configured = await hasAnySharedKey(service, 'houszu_lead_intake');
+      return Response.json(
+        { error: configured ? 'Unauthorized' : 'Lead intake is not configured.' },
+        { status: configured ? 401 : 500 }
+      );
     }
+    await markSharedKeyUsed(service, auth.recordId);
 
     const incoming = Array.isArray(body) ? body : Array.isArray(body.leads) ? body.leads : [body];
     if (incoming.length === 0 || (incoming.length === 1 && !incoming[0])) {
@@ -56,9 +65,6 @@ export default async function (req) {
     if (incoming.length > MAX_LEADS_PER_REQUEST) {
       return Response.json({ error: `Send at most ${MAX_LEADS_PER_REQUEST} leads per request.` }, { status: 400 });
     }
-
-    const base44 = createClientFromRequest(req);
-    const service = base44.asServiceRole;
 
     const skipped = [];
     const translated = [];
