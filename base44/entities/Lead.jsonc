@@ -5,6 +5,26 @@
     "contact_id": {
       "type": "string"
     },
+    "external_lead_id": {
+      "type": "string",
+      "description": "The lead's id in the system that captured it (for example a Houszu lead id). Used so repeated deliveries of the same lead update it instead of creating a duplicate."
+    },
+    "source_system": {
+      "type": "string",
+      "description": "Which system captured this lead: estatesalen, houszu or propstream."
+    },
+    "intake_received_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the originating system captured the lead, not when EstateSalen stored it."
+    },
+    "referring_agent_name": {
+      "type": "string",
+      "description": "Agent who referred this seller, when the lead arrived from an agent (for example through Houszu)."
+    },
+    "referring_agent_email": {
+      "type": "string"
+    },
     "source": {
       "type": "string",
       "enum": [
