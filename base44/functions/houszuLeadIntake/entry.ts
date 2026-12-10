@@ -38,7 +38,14 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     const providedKey = req.headers.get('x-api-key') || req.headers.get('x-houszu-shared-key') || '';
-    if (!safeEqual(providedKey, expectedKey)) {
+    let authorized = safeEqual(providedKey, expectedKey);
+
+    // A platform admin signed in to this app may also post a lead by hand.
+    if (!authorized) {
+      const user = await createClientFromRequest(req).auth.me().catch(() => null);
+      authorized = !!user && user.role === 'admin';
+    }
+    if (!authorized) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -92,7 +99,7 @@ export default async function (req) {
         }
         // Refresh only the fields Houszu owns; routing, conversion, score and
         // notes belong to EstateSalen and are left exactly as they are.
-        const { external_lead_id, source, source_system, notes, lead_status, ...refresh } = item.lead;
+        const { external_lead_id, source, source_system, notes, lead_status, intake_received_at, ...refresh } = item.lead;
         toUpdate.push({ id: match.id, ...refresh });
       }
 

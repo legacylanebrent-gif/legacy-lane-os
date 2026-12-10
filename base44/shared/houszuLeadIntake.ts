@@ -86,7 +86,7 @@ export function translateHouszuLead(raw) {
     return { ok: false, reason: 'contact.email or contact.phone is required' };
   }
 
-  const origin = clean(payload.origin).toLowerCase() || 'houszu';
+  const origin = clean(payload.origin).toLowerCase();
   const isAgentLead = AGENT_ORIGINS.includes(origin);
   const agentName = clean(agent.name);
   const brokerage = clean(agent.brokerage);
@@ -128,9 +128,12 @@ export function translateHouszuLead(raw) {
   const lead = {
     external_lead_id: externalLeadId,
     source_system: 'houszu',
-    source: isAgentLead ? 'referral' : 'website',
+    // Agent-referred sellers are referrals; anything Houszu captured on its own
+    // side is not an EstateSalen website lead, so it is marked organic. The real
+    // discriminator is source_system = 'houszu'.
+    source: isAgentLead ? 'referral' : 'organic',
     source_details: [
-      `Houszu ${origin}`,
+      origin ? `Houszu ${origin}` : 'Houszu',
       agentName ? `agent ${agentName}` : '',
       campaign ? `campaign ${campaign}` : '',
       `lead ${externalLeadId}`,
