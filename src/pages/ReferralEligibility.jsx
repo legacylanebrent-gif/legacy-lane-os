@@ -8,11 +8,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert } from "@/components/ui/alert";
 import { Link } from "react-router-dom";
-import { Loader2, ShieldCheck, UploadCloud, Info, AlertTriangle, CheckCircle2, Clock, ArrowRight } from "lucide-react";
+import { Loader2, ShieldCheck, UploadCloud, Info, AlertTriangle, CheckCircle2, Clock, ArrowRight, ChevronDown } from "lucide-react";
 import { validateEligibilityResponse } from "@/lib/eligibilityResponse";
 import MySubmittedReferrals from "@/components/referrals/MySubmittedReferrals";
+import NotAnAgentCard from "@/components/referrals/eligibility/NotAnAgentCard";
 import ReferralIncomePitch from "@/components/referrals/eligibility/ReferralIncomePitch";
 import ReferralFindOutHow from "@/components/referrals/eligibility/ReferralFindOutHow";
 
@@ -53,6 +53,7 @@ export default function ReferralEligibility() {
   const [error, setError] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
   const [userId, setUserId] = useState(null);
+  const [showHistory, setShowHistory] = useState(false);
 
   const [form, setForm] = useState({
     legal_name: "", license_number: "", license_state: "", license_type: "",
@@ -164,21 +165,7 @@ export default function ReferralEligibility() {
         </p>
       </div>
 
-      <ReferralIncomePitch />
-
-      <ReferralFindOutHow />
-
-      <Alert className="border-amber-200 bg-amber-50">
-        <Info className="w-4 h-4 text-amber-600" />
-        <div className="text-sm text-amber-900">
-          <p><strong>Submitting is not approval.</strong> An administrator verifies applications; you'll see the outcome here.</p>
-          {!compensationEnabled && (
-            <p className="mt-1">
-              <strong>Compensation is unavailable during this build.</strong> The referral compensation program remains disabled platform-wide while eligibility systems come online. Nothing on this page pays or promises anything.
-            </p>
-          )}
-        </div>
-      </Alert>
+      <NotAnAgentCard />
 
       {/* Status + verification outcome */}
       <Card>
@@ -191,6 +178,15 @@ export default function ReferralEligibility() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
+          <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-amber-600" />
+            <span>
+              <strong>Submitting is not approval</strong> — an administrator verifies applications.
+              {!compensationEnabled && (
+                <> Compensation is unavailable during this build, so nothing here pays or promises anything.</>
+              )}
+            </span>
+          </div>
           {profile?.status_reason && (
             <div className="flex items-start gap-2 text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -257,6 +253,15 @@ export default function ReferralEligibility() {
           <MySubmittedReferrals userId={userId} />
         </CardContent>
       </Card>
+
+      {/* Program details — secondary reading, kept below the live status */}
+      <div className="space-y-3">
+        <p className="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+          Referral income &amp; how to qualify
+        </p>
+        <ReferralIncomePitch />
+        <ReferralFindOutHow />
+      </div>
 
       {/* Application form (applicant-settable fields only) */}
       <Card id="eligibility-form">
@@ -352,36 +357,52 @@ export default function ReferralEligibility() {
         </CardContent>
       </Card>
 
-      {/* Immutable history */}
+      {/* Immutable history — collapsed until the operator asks for it */}
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">History</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {(profile?.eligibility_history || []).length === 0 ? (
-            <p className="text-sm text-slate-500">No activity yet.</p>
-          ) : (
-            <ol className="space-y-3">
-              {[...(profile.eligibility_history || [])].reverse().map((h, i) => (
-                <li key={i} className="border-l-2 border-cyan-200 pl-3 text-sm">
-                  <p className="font-medium text-slate-800">
-                    {(h.action || "").replace(/_/g, " ")}
-                    {h.from_status !== h.to_status && (
-                      <span className="text-slate-400 font-normal"> · {STATUS_LABELS[h.from_status] || h.from_status} → {STATUS_LABELS[h.to_status] || h.to_status}</span>
-                    )}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {new Date(h.at).toLocaleString()} · by {h.by_name || "server"}
-                  </p>
-                  {h.reason && <p className="text-xs text-slate-600 mt-0.5">{h.reason}</p>}
-                </li>
-              ))}
-            </ol>
-          )}
-          <p className="text-xs text-slate-400 mt-3">
-            History is recorded by the system when actions happen — it cannot be edited from this page.
-          </p>
-        </CardContent>
+        <button
+          type="button"
+          onClick={() => setShowHistory((v) => !v)}
+          aria-expanded={showHistory}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        >
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-slate-900">History</span>
+            <span className="mt-0.5 block text-xs text-slate-500">
+              {(profile?.eligibility_history || []).length} recorded action(s)
+            </span>
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 flex-shrink-0 text-slate-400 transition-transform ${showHistory ? 'rotate-180' : ''}`}
+          />
+        </button>
+
+        {showHistory && (
+          <CardContent className="border-t border-slate-100 pt-3">
+            {(profile?.eligibility_history || []).length === 0 ? (
+              <p className="text-sm text-slate-500">No activity yet.</p>
+            ) : (
+              <ol className="space-y-3">
+                {[...(profile.eligibility_history || [])].reverse().map((h, i) => (
+                  <li key={i} className="border-l-2 border-cyan-200 pl-3 text-sm">
+                    <p className="font-medium text-slate-800">
+                      {(h.action || "").replace(/_/g, " ")}
+                      {h.from_status !== h.to_status && (
+                        <span className="text-slate-400 font-normal"> · {STATUS_LABELS[h.from_status] || h.from_status} → {STATUS_LABELS[h.to_status] || h.to_status}</span>
+                      )}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {new Date(h.at).toLocaleString()} · by {h.by_name || "server"}
+                    </p>
+                    {h.reason && <p className="text-xs text-slate-600 mt-0.5">{h.reason}</p>}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="text-xs text-slate-400 mt-3">
+              History is recorded by the system when actions happen — it cannot be edited from this page.
+            </p>
+          </CardContent>
+        )}
       </Card>
     </div>
   );
