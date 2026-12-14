@@ -192,16 +192,6 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
             Analysis is running on another photo right now, so these buttons stay locked until it finishes.
           </span>
         )}
-        {canOperate && lensUrl && (
-          <a
-            href={lensUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-cyan-600 bg-cyan-50 text-[11px] font-semibold text-cyan-800 hover:bg-cyan-100"
-          >
-            <ExternalLink className="w-3 h-3" /> Google Lens
-          </a>
-        )}
         {canOperate && (
           <button
             type="button"
@@ -257,6 +247,19 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
             className="inline-flex items-center gap-1 px-2 py-1 rounded border border-red-300 bg-white text-[11px] font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
             <Trash2 className="w-3 h-3" /> Delete
           </button>
+        )}
+        {canOperate && lensUrl && (
+          <span className="inline-flex items-center gap-1">
+            <a
+              href={lensUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-cyan-600 bg-cyan-50 text-[11px] font-semibold text-cyan-800 hover:bg-cyan-100"
+            >
+              <ExternalLink className="w-3 h-3" /> Google Lens
+            </a>
+            <span className="text-[10px] text-slate-500">(Chrome browser only)</span>
+          </span>
         )}
       </div>
 
