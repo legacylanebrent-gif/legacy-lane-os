@@ -428,7 +428,7 @@ export default function OperatorPackages() {
         )}
 
         {/* Packages Grid */}
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="grid md:grid-cols-3 gap-12 md:gap-8">
           {packages.map(pkg => {
             const pkgData = pkg.data || pkg;
             const price = isAnnual && pkgData.annual_price 
@@ -479,7 +479,7 @@ export default function OperatorPackages() {
             return (
               <Card 
                 key={pkg.id} 
-                className={`relative ${pkgData.featured ? 'border-2 border-orange-500 shadow-xl scale-105' : 'border border-slate-200'}`}
+                className={`relative ${pkgData.featured ? 'border-2 border-orange-500 shadow-xl' : 'border border-slate-200'}`}
               >
                 {pkgData.featured && (
                   <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
