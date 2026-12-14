@@ -50,26 +50,15 @@ const formatTime12h = (time) => {
   return `${hour}:${String(m).padStart(2, '0')} ${ampm}`;
 };
 import { useSEO } from '@/hooks/useSEO';
-import { MapContainer, TileLayer, Marker, Popup, useMap, AttributionControl } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, AttributionControl } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 import { communityEventIcon, storeIcon as dealerIcon } from '@/components/maps/mapPins';
 import SaleMapPin from '@/components/maps/SaleMapPin';
 import MapPinLegend from '@/components/maps/MapPinLegend';
 import EmptySalesMap from '@/components/home/EmptySalesMap';
-import { zoomForRadius, minZoomForRadius } from '@/utils/mapRadiusZoom';
-
-// Component to update map view when the location or the chosen search radius changes
-function ChangeMapView({ center, zoom, minZoom }) {
-  const map = useMap();
-  React.useEffect(() => {
-    if (minZoom) map.setMinZoom(minZoom);
-    if (center) {
-      map.setView(center, zoom, { animate: true });
-    }
-  }, [center, zoom, minZoom, map]);
-  return null;
-}
+import SearchRadiusOverlay from '@/components/maps/SearchRadiusOverlay';
+import { zoomForRadius } from '@/utils/mapRadiusZoom';
 
   const getSaleGridCols = (count) => {
     if (count > 20) return 'grid-cols-3 md:grid-cols-3 lg:grid-cols-3';
@@ -110,9 +99,9 @@ export default function Home() {
   const [searchRadius, setSearchRadius] = useState(() => {
     return parseInt(localStorage.getItem('searchRadius') || '25');
   });
-  // Map zoom and zoom-out limit follow the radius the user chose, not a fixed level.
+  // Opening zoom for the map; the search-territory circle then fits the map to the
+  // exact radius the visitor picked.
   const mapZoom = zoomForRadius(searchRadius);
-  const mapMinZoom = minZoomForRadius(searchRadius);
   const [showDealers, setShowDealers] = useState(true);
   const [dealerProfiles, setDealerProfiles] = useState([]);
   const [communityEvents, setCommunityEvents] = useState([]);
@@ -893,21 +882,24 @@ export default function Home() {
               <MapContainer
                 center={userLocation ? [userLocation.lat, userLocation.lng] : [39.8283, -98.5795]}
                 zoom={userLocation ? mapZoom : 4}
-                minZoom={userLocation ? mapMinZoom : undefined}
                 style={{ height: '500px', width: '100%' }}
                 className="z-0 home-sales-map"
                 attributionControl={false}
               >
                 {/* Tile credit stays (basemap licence) but without Leaflet's own branding. */}
                 <AttributionControl prefix={false} position="bottomright" />
-                <ChangeMapView 
-                  center={userLocation ? [userLocation.lat, userLocation.lng] : null} 
-                  zoom={mapZoom} 
-                  minZoom={userLocation ? mapMinZoom : null}
+                <SearchRadiusOverlay
+                  center={userLocation ? [userLocation.lat, userLocation.lng] : null}
+                  radiusMiles={searchRadius}
                 />
                 <TileLayer
                   attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
                   url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                />
+                {/* City and road names on top of the imagery, so the area has context. */}
+                <TileLayer
+                  attribution='Labels &copy; Esri'
+                  url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
                 />
                 {localFeatured.map(sale => (
                   <SaleMapPin key={`local-${sale.id}`} sale={sale} isGuest={guestSaleIds.has(sale.id)} />

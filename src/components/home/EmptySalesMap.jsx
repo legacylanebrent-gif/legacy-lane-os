@@ -1,19 +1,12 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { Button } from '@/components/ui/button';
 import { MapPin } from 'lucide-react';
 import { communityEventIcon, storeIcon } from '@/components/maps/mapPins';
 import MapPinLegend from '@/components/maps/MapPinLegend';
+import SearchRadiusOverlay from '@/components/maps/SearchRadiusOverlay';
 import { zoomForRadius } from '@/utils/mapRadiusZoom';
-
-function ChangeMapView({ center, zoom }) {
-  const map = useMap();
-  useEffect(() => {
-    if (center) map.setView(center, zoom, { animate: true });
-  }, [center, zoom, map]);
-  return null;
-}
 
 export default function EmptySalesMap({ userLocation, searchRadius, communityEvents, dealerProfiles, onTryLocation }) {
   const center = userLocation ? [userLocation.lat, userLocation.lng] : [39.8283, -98.5795];
@@ -27,10 +20,15 @@ export default function EmptySalesMap({ userLocation, searchRadius, communityEve
         style={{ height: '420px', width: '100%' }}
         className="z-0"
       >
-        <ChangeMapView center={userLocation ? center : null} zoom={zoom} />
+        <SearchRadiusOverlay center={userLocation ? center : null} radiusMiles={searchRadius} />
         <TileLayer
           attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
           url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        />
+        {/* City and road names on top of the imagery, so the area has context. */}
+        <TileLayer
+          attribution='Labels &copy; Esri'
+          url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
         />
         {communityEvents.map(evt =>
           evt.location?.lat && evt.location?.lng && (
