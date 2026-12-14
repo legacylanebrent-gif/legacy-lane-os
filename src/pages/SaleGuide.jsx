@@ -9,6 +9,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { labelForMethod } from '@/lib/salePaymentMethods';
 import { ArrowLeft, Printer, Info, MapPin, CreditCard, Tag, PackageOpen, Ban, ShoppingBag, Clock } from 'lucide-react';
 import { createPageUrl } from '@/utils';
 import { useNavigate } from 'react-router-dom';
@@ -136,7 +137,7 @@ export default function SaleGuide() {
       <Section icon={CreditCard} title="Checking out">
         {flow.checkout_location ? <p className="text-slate-700 text-sm">Check out at <strong>{flow.checkout_location}</strong>.</p> : <Honest>Ask any staff member where to check out.</Honest>}
         {(sale.payment_methods || []).length > 0 ? (
-          <p className="text-slate-700 text-sm mt-1">We accept: <strong>{sale.payment_methods.map(m => m.replace(/_/g, ' ')).join(', ')}</strong>.</p>
+          <p className="text-slate-700 text-sm mt-1">We accept: <strong>{sale.payment_methods.map(labelForMethod).join(', ')}</strong>.</p>
         ) : <Honest>Accepted payment methods — ask at checkout.</Honest>}
       </Section>
 

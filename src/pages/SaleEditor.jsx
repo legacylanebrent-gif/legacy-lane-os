@@ -19,7 +19,7 @@ import ReferralSourceCard from '@/components/saleops/ReferralSourceCard';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import GuestPaymentSettingsCard from '@/components/estate/GuestPaymentSettingsCard';
-import { isGuestSeller, guestPaymentMethods } from '@/lib/salePaymentMethods';
+import { isGuestSeller, guestPaymentMethods, labelForMethod } from '@/lib/salePaymentMethods';
 
 import { ArrowLeft, Plus, X, Camera, Sparkles, Brain, Wand2, FileDown, Printer, ChevronsDownUp, ChevronsUpDown, Rocket, RotateCw, RotateCcw } from 'lucide-react';
 import jsPDF from 'jspdf';
@@ -1718,7 +1718,7 @@ Return ONLY the description text, no extra commentary.`
                       <div className="flex flex-wrap gap-2">
                         {formData.payment_methods.map((method, index) => (
                           <Badge key={index} variant="outline" className="px-3 py-1">
-                            {method}
+                            {labelForMethod(method)}
                             <button onClick={() => setFormData({ ...formData, payment_methods: formData.payment_methods.filter((_, i) => i !== index) })} className="ml-2 text-slate-500 hover:text-slate-700">×</button>
                           </Badge>
                         ))}

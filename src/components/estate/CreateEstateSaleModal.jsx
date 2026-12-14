@@ -22,7 +22,7 @@ import { format } from 'date-fns';
 import { Calendar as CalendarIcon, Upload, X, MapPin, DollarSign, Image as ImageIcon, Plus, RotateCw, Edit2, Sparkles, GripVertical, Trash2, Camera } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { STATE_REGIONS } from '@/components/data/StateRegions';
-import { isGuestSeller, guestPaymentMethods } from '@/lib/salePaymentMethods';
+import { isGuestSeller, guestPaymentMethods, labelForMethod } from '@/lib/salePaymentMethods';
 
 const CATEGORIES = [
   'Furniture', 'Art & Collectibles', 'Jewelry', 'Antiques', 
@@ -1578,7 +1578,7 @@ export default function CreateEstateSaleModal({ open, onClose, onSuccess, sale }
                       }`}
                       onClick={() => togglePaymentMethod(method)}
                     >
-                      {method.replace('_', ' ')}
+                      {labelForMethod(method)}
                     </Badge>
                   ))}
                 </div>

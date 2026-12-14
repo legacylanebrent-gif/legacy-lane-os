@@ -16,6 +16,30 @@ export const isGuestSeller = (user) => user?.primary_account_type === 'diy_selle
 export const guestPaymentMethods = (list = []) =>
   (list || []).filter((m) => GUEST_PAYMENT_VALUES.includes(m));
 
-export const labelForMethod = (value) =>
-  GUEST_PAYMENT_METHODS.find((m) => m.value === value)?.label ||
-  String(value || '').replace(/_/g, ' ');
+// Friendly names for the stored payment method values, so a sale never shows
+// "credit_card" to an operator or a shopper.
+export const PAYMENT_METHOD_LABELS = {
+  cash: 'Cash',
+  check: 'Check',
+  cashier_check: 'Cashier Check',
+  credit_card: 'Credit Card',
+  debit_card: 'Debit Card',
+  card: 'Card',
+  venmo: 'Venmo',
+  zelle: 'Zelle',
+  paypal: 'PayPal',
+  apple_pay: 'Apple Pay',
+  google_pay: 'Google Pay',
+  wire: 'Wire Transfer',
+};
+
+export const labelForMethod = (value) => {
+  const key = String(value || '').trim().toLowerCase();
+  if (!key) return '';
+  if (PAYMENT_METHOD_LABELS[key]) return PAYMENT_METHOD_LABELS[key];
+  const guest = GUEST_PAYMENT_METHODS.find((m) => m.value === key);
+  if (guest) return guest.label;
+  return key
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+};
