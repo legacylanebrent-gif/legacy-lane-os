@@ -797,6 +797,10 @@ Be practical and realistic for an estate sale context.`,
       // array from browser state is what used to put older titles back.
       const photo = formData.images[index];
       if (photo?.url) {
+        // The AI suggestion is the listing price unless the operator typed their own.
+        const aiPrice = photo.ai_first_search_price || serpResults[photo.url]?.price_range?.avg || null;
+        const typedPrice = photo.price === '' || photo.price === undefined || photo.price === null ? null : Number(photo.price);
+        const listingPrice = typedPrice > 0 ? typedPrice : (aiPrice ? Number(aiPrice) : null);
         const saved = await base44.functions.invoke('updateSaleImage', {
           sale_id: currentSaleId,
           photo_id: photo.pipeline?.id,
@@ -808,11 +812,11 @@ Be practical and realistic for an estate sale context.`,
             name: photo.name || '',
             description: photo.description || '',
             synopsis: photo.synopsis || '',
-            price: photo.price === '' || photo.price === undefined ? null : photo.price,
+            price: listingPrice,
             categories: photo.categories || [],
           },
         });
-        setFormData(prev => ({ ...prev, images: prev.images.map(p => p.pipeline?.id === saved.data.photo.pipeline.id ? saved.data.photo : p) }));
+        setFormData(prev => ({ ...prev, images: prev.images.map(p => p.pipeline?.id === saved.data.photo.pipeline.id ? { ...saved.data.photo, price: listingPrice } : p) }));
       }
     } catch (e) {
       console.error('Failed to save image data:', e.message);
@@ -2026,7 +2030,9 @@ Return ONLY the description text, no extra commentary.`
                                 <Label htmlFor={`listing-price-${index}`} className="text-xs font-semibold text-slate-800">Listing Price</Label>
                                 <div className="flex gap-2 items-start">
                                   <Input
-                                    id={`listing-price-${index}`} type="number" placeholder="$0"
+                                    id={`listing-price-${index}`} type="number"
+                                    placeholder={(image.ai_first_search_price || serpResults[image.url]?.price_range?.avg)
+                                      ? `$${image.ai_first_search_price || serpResults[image.url]?.price_range?.avg}` : '$0'}
                                     value={image.price || ''}
                                     onChange={(e) => {
                                       const updated = [...formData.images];
