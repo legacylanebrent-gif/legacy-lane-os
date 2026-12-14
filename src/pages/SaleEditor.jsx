@@ -123,6 +123,9 @@ export default function SaleEditor() {
   const pointerIdRef = useRef(null);
   const pdfCancelRef = useRef(false);
   const autoSaveTimer = useRef(null);
+  // Auto-save may create the first record, so it needs a synchronous guard:
+  // a slow create must never be started twice and leave duplicate drafts.
+  const creatingRef = useRef(false);
   // P0 security — original sale team at load; used to detect team changes and
   // keep sale_team_ids projections on sale child records in sync.
   const originalTeamRef = useRef([]);
@@ -288,13 +291,26 @@ export default function SaleEditor() {
         if (currentSaleId) {
           await base44.entities.EstateSale.update(currentSaleId, saveData);
         } else {
-          const newSale = await base44.entities.EstateSale.create({
-            ...saveData,
-            operator_id: user.id,
-            operator_name: user.full_name,
-            images: latest.images.map(img => ({ ...img })),
-          });
-          setSaleId(newSale.id);
+          // This is the only place a brand-new sale gets created automatically, so it
+          // must be strictly once: the guard stops a slow create being started twice,
+          // and the id is recorded in the ref and the address bar immediately so a
+          // reload (or the next auto-save) continues THIS sale instead of creating
+          // another empty draft.
+          if (creatingRef.current) return;
+          creatingRef.current = true;
+          try {
+            const newSale = await base44.entities.EstateSale.create({
+              ...saveData,
+              operator_id: user.id,
+              operator_name: user.full_name,
+              images: latest.images.map(img => ({ ...img })),
+            });
+            saleIdRef.current = newSale.id;
+            setSaleId(newSale.id);
+            window.history.replaceState(null, '', `?saleId=${newSale.id}`);
+          } finally {
+            creatingRef.current = false;
+          }
         }
       } catch (e) {
         console.error('Auto-save failed:', e);
@@ -528,7 +544,9 @@ export default function SaleEditor() {
           images: formData.images.map(img => ({ ...img })),
         });
         targetSaleId = newSale.id;
+        saleIdRef.current = newSale.id;
         setSaleId(newSale.id);
+        window.history.replaceState(null, '', `?saleId=${newSale.id}`);
       }
 
       // 2) Ask the server gate to publish. It verifies the company subscription or a
@@ -633,6 +651,7 @@ export default function SaleEditor() {
         }
       } else {
         const newSale = await base44.entities.EstateSale.create(saveData);
+        saleIdRef.current = newSale.id;
         setSaleId(newSale.id);
         // Keep the address bar on the saved sale so a refresh never loses it.
         window.history.replaceState(null, '', `?saleId=${newSale.id}`);
