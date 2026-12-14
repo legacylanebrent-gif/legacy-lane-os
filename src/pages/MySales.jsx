@@ -862,6 +862,9 @@ export default function MySales() {
                                 </Button>
                               </div>
                               <div className="flex flex-wrap gap-1.5 mt-2">
+                                {/* The sale's original consumer page, read-only: details and photos stay
+                                    viewable long after the sale closed, with no way to change them. */}
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-slate-800 bg-slate-800 text-white hover:bg-slate-900 hover:text-white px-2 font-semibold"><Link to={createPageUrl('EstateSaleDetail') + '?id=' + sale.id}><Eye className="w-3 h-3 mr-1" />View Sale Info &amp; Photos</Link></Button>
                                 <Button variant="outline" size="sm" asChild className="h-7 text-xs border-purple-400 text-black hover:bg-purple-50 px-2"><Link to={createPageUrl('SaleInventory') + '?id=' + sale.id}><Package className="w-3 h-3 mr-1" />Inventory</Link></Button>
                                 <Button variant="outline" size="sm" asChild className="h-7 text-xs border-amber-500 text-black hover:bg-amber-50 px-2"><Link to={createPageUrl('SaleTasks') + '?saleId=' + sale.id}><FileText className="w-3 h-3 mr-1" />Tasks</Link></Button>
                                 <Button variant="outline" size="sm" asChild className="h-7 text-xs border-indigo-400 text-black hover:bg-indigo-50 px-2"><Link to={createPageUrl('SaleStatistics') + '?saleId=' + sale.id}><BarChart3 className="w-3 h-3 mr-1" />Statistics</Link></Button>
