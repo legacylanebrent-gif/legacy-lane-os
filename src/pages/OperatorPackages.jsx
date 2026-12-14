@@ -19,6 +19,7 @@ export default function OperatorPackages() {
   const [isAnnual, setIsAnnual] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [trialUsed, setTrialUsed] = useState(false);
   const [activeTab, setActiveTab] = useState('estate_sale_operator');
   const [showDonationDocModal, setShowDonationDocModal] = useState(false);
   const [pendingDonationPkg, setPendingDonationPkg] = useState(null);
@@ -38,7 +39,19 @@ export default function OperatorPackages() {
     processPostSignup();
     base44.auth.isAuthenticated().then(authed => {
       setIsAuthenticated(authed);
-      if (authed) base44.auth.me().then(setCurrentUser).catch(() => {});
+      if (authed) base44.auth.me().then(u => {
+        setCurrentUser(u);
+        if (!u?.id) return;
+        // A free trial can only be used once: any existing subscription record (trial,
+        // paid, cancelled or expired) or a set tier means the trial is already behind them.
+        base44.entities.Subscription.filter({ user_id: u.id })
+          .then(subs => setTrialUsed(
+            subs.length > 0 ||
+            !!u.subscription_tier ||
+            ['trial', 'active'].includes(u.subscription_status)
+          ))
+          .catch(() => {});
+      }).catch(() => {});
     });
   }, []);
 
@@ -442,11 +455,14 @@ export default function OperatorPackages() {
               : 0;
 
             // Detect if Google Lens API is included in this package
-            const hasGoogleLensApi = 
-              (pkgData.allowed_features || []).includes('serpapi') ||
-              (pkgData.features || []).some(f => 
-                typeof f === 'string' && (f.toLowerCase().includes('serp') || f.toLowerCase().includes('google lens'))
-              );
+            // The package's own feature line carries its Google Lens allowance
+            // (e.g. "Google Lens AI search — 200 images per sale"), so the notice below
+            // repeats what this package actually includes instead of one fixed number.
+            const googleLensFeature = (pkgData.features || []).find(f =>
+              typeof f === 'string' && (f.toLowerCase().includes('serp') || f.toLowerCase().includes('google lens'))
+            );
+            const hasGoogleLensApi =
+              (pkgData.allowed_features || []).includes('serpapi') || !!googleLensFeature;
             const isFreeTier = (pkgData.tier_level === 'basic' || pkgData.tier_level === 'starter') && 
               (pkgData.monthly_price === 0 || pkgData.monthly_price == null);
 
@@ -508,7 +524,7 @@ export default function OperatorPackages() {
                 <CardContent>
                   {/* Pricing */}
                   <div className="text-center mb-6 pb-6 border-b">
-                    {pkgData.account_type === 'estate_sale_operator' && pkgData.monthly_price !== 0 && pkgData.monthly_price != null && (
+                    {!trialUsed && pkgData.account_type === 'estate_sale_operator' && pkgData.monthly_price !== 0 && pkgData.monthly_price != null && (
                       <div className="mb-2">
                         <Badge className="bg-green-600 text-white text-sm px-3 py-1">
                           14-Day Free Trial Available
@@ -549,7 +565,7 @@ export default function OperatorPackages() {
                           <span className="text-5xl font-bold text-slate-900">${price}</span>
                           <span className="text-slate-600">/mo</span>
                         </div>
-                        {pkgData.account_type === 'estate_sale_operator' && (
+                        {!trialUsed && pkgData.account_type === 'estate_sale_operator' && (
                           <p className="text-sm text-slate-500 mt-1">after 14-day trial</p>
                         )}
                         {pkgData.per_item_price != null && (
@@ -616,7 +632,7 @@ export default function OperatorPackages() {
                     }`}>
                       <p className="font-semibold flex items-center gap-1.5">
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                        Google Lens API Searches: Limited to 50 per month
+                        {googleLensFeature || 'Google Lens AI search included'}
                       </p>
                       {isFreeTier && (
                         <p className="mt-1 text-amber-700">
@@ -640,7 +656,7 @@ export default function OperatorPackages() {
                   )}
 
                   {/* Start Free Trial Button — Operators only, not for existing business users upgrading */}
-                  {pkgData.account_type === 'estate_sale_operator' && !isExistingBusinessUser && (
+                  {pkgData.account_type === 'estate_sale_operator' && !isExistingBusinessUser && !trialUsed && (
                     <Button
                       className="w-full bg-green-600 hover:bg-green-700 text-white"
                       size="lg"
