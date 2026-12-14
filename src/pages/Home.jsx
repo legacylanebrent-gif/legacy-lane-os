@@ -50,7 +50,7 @@ const formatTime12h = (time) => {
   return `${hour}:${String(m).padStart(2, '0')} ${ampm}`;
 };
 import { useSEO } from '@/hooks/useSEO';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMap, AttributionControl } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 import { communityEventIcon, storeIcon as dealerIcon } from '@/components/maps/mapPins';
@@ -905,8 +905,11 @@ export default function Home() {
                 zoom={userLocation ? mapZoom : 4}
                 minZoom={userLocation ? mapMinZoom : undefined}
                 style={{ height: '500px', width: '100%' }}
-                className="z-0"
+                className="z-0 home-sales-map"
+                attributionControl={false}
               >
+                {/* Tile credit stays (basemap licence) but without Leaflet's own branding. */}
+                <AttributionControl prefix={false} position="bottomright" />
                 <ChangeMapView 
                   center={userLocation ? [userLocation.lat, userLocation.lng] : null} 
                   zoom={mapZoom} 

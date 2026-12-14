@@ -89,6 +89,23 @@
   }
 }
 
+/* Basemap tile credit: required by the imagery licence, so it stays on the map —
+   just small, quiet and on one tight line instead of two lines of bold text. */
+.home-sales-map .leaflet-control-attribution {
+  font-size: 10px;
+  line-height: 1.25;
+  padding: 1px 6px;
+  max-width: 76%;
+  color: #64748b;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 3px 0 0 0;
+}
+
+.home-sales-map .leaflet-control-attribution a {
+  color: #64748b;
+  text-decoration: none;
+}
+
 /* Floating helpers (AI Coach, voice) step aside while a guided tour is on screen. */
 body.tour-active [data-floating-control] {
   display: none;
