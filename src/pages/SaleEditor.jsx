@@ -39,6 +39,7 @@ import BuyoutEventSection from '@/components/estate/BuyoutEventSection';
 import ImageImportModal from '@/components/estate/ImageImportModal';
 import DeepSearchProgressModal from '@/components/estate/DeepSearchProgressModal';
 import SaleTeamSection from '@/components/estate/SaleTeamSection';
+import FeaturedPlacementsCard from '@/components/estate/FeaturedPlacementsCard';
 import SiteAssessmentSection from '@/components/saleops/SiteAssessmentSection';
 import AccessPlanSection from '@/components/saleops/AccessPlanSection';
 import PostSaleActionsCard from '@/components/estate/PostSaleActionsCard';
@@ -1730,21 +1731,16 @@ Return ONLY the description text, no extra commentary.`
                   <h3 className="font-medium text-slate-900 mb-2">Special Instructions</h3>
                   <Textarea placeholder="Parking info, entry requirements, etc..." value={formData.special_notes} onChange={(e) => setFormData({ ...formData, special_notes: e.target.value })} rows={4} />
                 </div>
-                <div className="space-y-3 pt-4 border-t border-slate-200">
-                  <div>
-                    <h3 className="font-medium text-slate-900">Featured placements</h3>
-                    <p className="text-sm text-slate-600">
-                      National and local featured placement are separate paid products and are not included with a
-                      sale listing. They can only be added after a purchase is confirmed, so there are no switches here.
-                    </p>
-                  </div>
-                  {(featuredNationally || featuredLocally) && (
-                    <div className="flex flex-wrap gap-2">
-                      {featuredNationally && <Badge className="bg-purple-100 text-purple-700">National featured</Badge>}
-                      {featuredLocally && <Badge className="bg-emerald-100 text-emerald-700">Local featured</Badge>}
-                    </div>
-                  )}
-                </div>
+                <FeaturedPlacementsCard
+                  saleId={saleId}
+                  saleStatus={formData.status}
+                  nationalFeatured={featuredNationally}
+                  localFeatured={featuredLocally}
+                  onFeaturedChange={({ national_featured, local_featured }) => {
+                    setFeaturedNationally(national_featured);
+                    setFeaturedLocally(local_featured);
+                  }}
+                />
               </div>
             </div>
           </CardContent>
