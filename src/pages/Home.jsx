@@ -50,7 +50,7 @@ const formatTime12h = (time) => {
   return `${hour}:${String(m).padStart(2, '0')} ${ampm}`;
 };
 import { useSEO } from '@/hooks/useSEO';
-import { MapContainer, TileLayer, Marker, Popup, AttributionControl } from 'react-leaflet';
+import { MapContainer, Marker, Popup, AttributionControl } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 import { communityEventIcon, storeIcon as dealerIcon } from '@/components/maps/mapPins';
@@ -58,6 +58,7 @@ import SaleMapPin from '@/components/maps/SaleMapPin';
 import MapPinLegend from '@/components/maps/MapPinLegend';
 import EmptySalesMap from '@/components/home/EmptySalesMap';
 import SearchRadiusOverlay from '@/components/maps/SearchRadiusOverlay';
+import StreetTiles from '@/components/maps/StreetTiles';
 import { zoomForRadius } from '@/utils/mapRadiusZoom';
 
   const getSaleGridCols = (count) => {
@@ -892,15 +893,7 @@ export default function Home() {
                   center={userLocation ? [userLocation.lat, userLocation.lng] : null}
                   radiusMiles={searchRadius}
                 />
-                <TileLayer
-                  attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
-                  url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-                />
-                {/* City and road names on top of the imagery, so the area has context. */}
-                <TileLayer
-                  attribution='Labels &copy; Esri'
-                  url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
-                />
+                <StreetTiles />
                 {localFeatured.map(sale => (
                   <SaleMapPin key={`local-${sale.id}`} sale={sale} isGuest={guestSaleIds.has(sale.id)} />
                 ))}

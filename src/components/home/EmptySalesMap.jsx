@@ -1,11 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, Marker, Popup } from 'react-leaflet';
 import { Button } from '@/components/ui/button';
 import { MapPin } from 'lucide-react';
 import { communityEventIcon, storeIcon } from '@/components/maps/mapPins';
 import MapPinLegend from '@/components/maps/MapPinLegend';
 import SearchRadiusOverlay from '@/components/maps/SearchRadiusOverlay';
+import StreetTiles from '@/components/maps/StreetTiles';
 import { zoomForRadius } from '@/utils/mapRadiusZoom';
 
 export default function EmptySalesMap({ userLocation, searchRadius, communityEvents, dealerProfiles, onTryLocation }) {
@@ -37,15 +38,7 @@ export default function EmptySalesMap({ userLocation, searchRadius, communityEve
           className="z-0"
         >
           <SearchRadiusOverlay center={userLocation ? center : null} radiusMiles={searchRadius} />
-          <TileLayer
-            attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
-            url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-          />
-          {/* City and road names on top of the imagery, so the area has context. */}
-          <TileLayer
-            attribution='Labels &copy; Esri'
-            url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
-          />
+          <StreetTiles />
           {communityEvents.map(evt =>
             evt.location?.lat && evt.location?.lng && (
               <Marker key={`evt-${evt.id}`} position={[evt.location.lat, evt.location.lng]} icon={communityEventIcon}>
