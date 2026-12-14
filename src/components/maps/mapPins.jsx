@@ -33,7 +33,7 @@ export const storeIcon = new L.Icon({
 });
 
 export const PIN_LEGEND = [
-  { img: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-gold.png', label: 'Estate Sales' },
-  { img: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-violet.png', label: 'Flea Markets & Antique Shows' },
+  { img: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-gold.png', label: 'Sales' },
+  { img: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-violet.png', label: 'Flea Markets & Shows' },
   { img: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png', label: 'Stores & Dealers' },
 ];
