@@ -886,6 +886,7 @@ export default function Home() {
                 style={{ height: '500px', width: '100%' }}
                 className="z-0 home-sales-map"
                 attributionControl={false}
+                zoomSnap={0.25}
               >
                 {/* Tile credit stays (basemap licence) but without Leaflet's own branding. */}
                 <AttributionControl prefix={false} position="bottomright" />
