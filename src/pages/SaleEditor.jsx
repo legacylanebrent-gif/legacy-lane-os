@@ -259,7 +259,6 @@ export default function SaleEditor() {
           title: latest.title,
           description: latest.description,
           sale_type: latest.sale_type,
-          status: originalStatus || 'draft',
           property_address: {
             ...latest.property_address,
             formatted_address: `${latest.property_address.street}, ${latest.property_address.city}, ${latest.property_address.state} ${latest.property_address.zip}`
@@ -464,6 +463,7 @@ export default function SaleEditor() {
   };
 
   const handlePublish = async () => {
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     // Determine proper status from sale dates
     let newStatus = 'upcoming';
     if (formData.sale_dates && formData.sale_dates.length > 0) {
@@ -485,12 +485,12 @@ export default function SaleEditor() {
       const user = await base44.auth.me();
 
       // 1) Save the sale CONTENT only. Status is never written here — going live is a
-      // server-verified transition, so this page cannot publish on its own.
+      // server-verified transition, so this page cannot publish on its own, and a content
+      // save must never push a published sale back to draft.
       const saveData = {
         title: formData.title,
         description: formData.description,
         sale_type: formData.sale_type,
-        status: originalStatus || 'draft',
         property_address: {
           ...formData.property_address,
           formatted_address: `${formData.property_address.street}, ${formData.property_address.city}, ${formData.property_address.state} ${formData.property_address.zip}`
@@ -566,6 +566,8 @@ export default function SaleEditor() {
   };
 
   const handleSave = async (publish = false, skipFeeCheck = false) => {
+    // A queued auto-save must never land after this explicit save.
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     if (!canCreateSale(user)) { alert(`Please complete your profile before saving a sale. Still missing: ${getSaleCreationMissing(user).join(', ')}. You can add these in My Profile.`); navigate(createPageUrl('MyProfile')); return; }
     if (!formData.title.trim()) { alert('Please enter a sale title'); return; }
     if (!formData.property_address.city.trim()) { alert('Please enter a city'); return; }
@@ -581,7 +583,6 @@ export default function SaleEditor() {
         title: formData.title,
         description: formData.description,
         sale_type: formData.sale_type,
-        status: originalStatus || 'draft',
         property_address: {
           ...formData.property_address,
           formatted_address: `${formData.property_address.street}, ${formData.property_address.city}, ${formData.property_address.state} ${formData.property_address.zip}`
