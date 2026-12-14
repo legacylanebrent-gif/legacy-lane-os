@@ -52,12 +52,14 @@ export default function ProposalBuilder({ sale, deal, scope, nextVersion, onDone
   const range = snapshot.estimated_range || {};
 
   return (
-    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-      <DialogHeader>
+    // Mobile: the dialog is a flex column with its own scroll area and a footer that
+    // stays in view, sized in dvh so the phone's browser toolbar can never clip it.
+    <DialogContent className="max-w-2xl max-h-[90dvh] flex flex-col gap-0 p-0">
+      <DialogHeader className="flex-shrink-0 px-4 pt-4 pb-2 pr-10">
         <DialogTitle>Build Proposal — version {nextVersion}</DialogTitle>
         <p className="text-xs text-slate-500">Populated from your records (client, property, scope, dates, terms). Add the narrative; unknowns stay visible. THE PROPOSAL EXPLAINS WHAT YOU RECOMMEND.</p>
       </DialogHeader>
-      <div className="space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4 px-4 pb-4">
         <div className="grid sm:grid-cols-2 gap-3">
           <div><Label className="text-xs">Client name</Label><Input value={snapshot.client?.name || ''} onChange={e => set('client.name', e.target.value)} /></div>
           <div><Label className="text-xs">Client phone</Label><Input value={snapshot.client?.phone || ''} onChange={e => set('client.phone', e.target.value)} /></div>
@@ -124,7 +126,7 @@ export default function ProposalBuilder({ sale, deal, scope, nextVersion, onDone
         )}
       </div>
 
-      <div className="flex flex-wrap justify-end gap-2 pt-2">
+      <div className="flex-shrink-0 flex flex-wrap justify-end gap-2 border-t bg-background px-4 py-3">
         <Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button variant="outline" disabled={!!saving} onClick={() => save(false)}>
           {saving === 'draft' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Draft
