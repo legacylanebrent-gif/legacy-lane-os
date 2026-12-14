@@ -28,6 +28,24 @@ export default function GoogleLensCreditDisplay({ operatorId, compact = false, r
   const [error, setError] = useState(null);
 
   const loadAccount = useCallback(async () => {
+    // Ask the server for the balance first: it reconciles the allowance with the
+    // plan the person is on, so an edited plan shows its real monthly number.
+    try {
+      const res = await base44.functions.invoke('checkGoogleLensCredits', { check_only: true });
+      const d = res.data;
+      if (d && !d.error && d.base_limit != null) {
+        setAccount({
+          google_lens_searches_limit: d.base_limit,
+          google_lens_searches_used: d.base_used || 0,
+          google_lens_purchased_searches: d.purchased || 0,
+          google_lens_purchased_used: d.purchased_used || 0,
+        });
+        setLoading(false);
+        return;
+      }
+    } catch (e) {
+      // fall back to the stored record below
+    }
     try {
       const accounts = await base44.entities.OperatorAICreditAccount.filter({
         operator_id: operatorId

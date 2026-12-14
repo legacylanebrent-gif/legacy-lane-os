@@ -42,33 +42,9 @@ Deno.serve(async (req) => {
       // First time — create account and auto-determine limit from subscription
       const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
 
-      // Check subscription package for Google Lens limit
-      let baseLimit = 0;
-      const selectedPkgId = user.selected_package;
-      if (selectedPkgId) {
-        try {
-          const pkgData = await base44.asServiceRole.entities.SubscriptionPackage.get(selectedPkgId);
-          const hasSerpapi = (pkgData.allowed_features || []).includes('serpapi');
-          if (hasSerpapi) {
-            // Paid tiers with serpapi get a default limit — exact limit from package limits if set
-            const pkgLimit = pkgData.limits?.google_lens_searches || pkgData.limits?.serp_searches;
-            if (pkgLimit) {
-              const parsed = parseInt(pkgLimit, 10);
-              baseLimit = isNaN(parsed) ? -1 : parsed;
-            } else {
-              // Default for paid users: unlimited (or a high number for tracking purposes)
-              baseLimit = 10000;
-            }
-          } else {
-            // Free tier
-            baseLimit = FREE_TIER_LIMIT;
-          }
-        } catch (e) {
-          baseLimit = FREE_TIER_LIMIT;
-        }
-      } else {
-        baseLimit = FREE_TIER_LIMIT;
-      }
+      // The plan decides the allowance: a package that declares a monthly Lens limit
+      // wins even when it does not carry the serpapi feature key.
+      const baseLimit = await resolvePlanLimit(base44, user);
 
       account = await base44.asServiceRole.entities.OperatorAICreditAccount.create({
         operator_id: user.id,
@@ -98,6 +74,17 @@ Deno.serve(async (req) => {
         account = await base44.asServiceRole.entities.OperatorAICreditAccount.filter({ operator_id: user.id });
         account = account[0];
       }
+    }
+
+    // Keep the stored allowance in step with the plan, so an allowance edited on the
+    // package reaches accounts created under the older numbers. A manual -1
+    // (unlimited) grant is left untouched.
+    const planLimit = await resolvePlanLimit(base44, user);
+    if (planLimit > 0 && account.google_lens_searches_limit !== -1 && account.google_lens_searches_limit !== planLimit) {
+      await base44.asServiceRole.entities.OperatorAICreditAccount.update(account.id, {
+        google_lens_searches_limit: planLimit,
+      });
+      account.google_lens_searches_limit = planLimit;
     }
 
     const baseLimit = account.google_lens_searches_limit || 0;
