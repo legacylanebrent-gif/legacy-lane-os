@@ -1235,6 +1235,10 @@ Be practical and realistic for an estate sale context.`,
   }
 
   const profileOk = canCreateSale(user);
+  // A sale that is already live keeps the same action — it just republishes the
+  // changes — so the button says so instead of implying a first publish.
+  const saleIsPublished = ['upcoming', 'active', 'completed'].includes(originalStatus);
+  const publishLabel = saleIsPublished ? 'Update Published' : 'Publish';
 
   return (
     <div className="min-h-screen bg-slate-50 overflow-x-hidden w-full max-w-full">
@@ -1259,7 +1263,7 @@ Be practical and realistic for an estate sale context.`,
             </Button>
             <Button onClick={handlePublish} disabled={saving} size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs">
               <Rocket className="w-3 h-3 mr-1" />
-              {saving ? '...' : 'Publish'}
+              {saving ? '...' : publishLabel}
             </Button>
             <Button variant="outline" onClick={() => handleSave(false)} disabled={saving} size="sm" className="text-xs">
               {saving ? 'Saving...' : 'Save'}
@@ -1755,7 +1759,7 @@ Return ONLY the description text, no extra commentary.`
         <SaleNotesPanel saleId={saleId} />
 
         {/* Footer */}
-        <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} />
+        <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} published={saleIsPublished} />
           </TabsContent>
 
           <TabsContent value="images" className="space-y-6 mt-0">
@@ -2208,7 +2212,7 @@ Return ONLY the description text, no extra commentary.`
               value={formData.site_assessment}
               onChange={(v) => setFormData(p => ({ ...p, site_assessment: v }))}
             />
-            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} />
+            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} published={saleIsPublished} />
           </TabsContent>
 
           {/* Chapter 9 P1 — private property access plan (operator-only) */}
@@ -2217,7 +2221,7 @@ Return ONLY the description text, no extra commentary.`
               value={formData.site_assessment?.access_details || {}}
               onChange={(v) => setFormData(p => ({ ...p, site_assessment: { ...(p.site_assessment || {}), access_details: v } }))}
             />
-            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} />
+            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} published={saleIsPublished} />
           </TabsContent>
 
           {/* Post-Sale */}

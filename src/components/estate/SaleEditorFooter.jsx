@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Rocket } from 'lucide-react';
 
 // Extracted from SaleEditor's info tab — the save/publish footer buttons.
-export default function SaleEditorFooter({ saving, onHandleSave, onPublish }) {
+export default function SaleEditorFooter({ saving, onHandleSave, onPublish, published = false }) {
   const navigate = useNavigate();
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:justify-end pb-8">
@@ -14,7 +14,7 @@ export default function SaleEditorFooter({ saving, onHandleSave, onPublish }) {
       </Button>
       <Button onClick={onPublish} disabled={saving} className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white order-2">
         <Rocket className="w-4 h-4 mr-2" />
-        {saving ? 'Publishing...' : 'Publish Sale'}
+        {saving ? (published ? 'Updating...' : 'Publishing...') : (published ? 'Update Published' : 'Publish Sale')}
       </Button>
       <Button onClick={() => onHandleSave(false)} disabled={saving} className="w-full sm:w-auto order-3 bg-orange-100 hover:bg-orange-200 text-orange-900 border border-orange-300">
         {saving ? 'Saving...' : 'Save'}
