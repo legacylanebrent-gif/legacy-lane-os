@@ -46,7 +46,7 @@ export default function EmptySalesMap({ userLocation, searchRadius, communityEve
           center={center}
           zoom={zoom}
           style={{ height: '420px', width: '100%' }}
-          className="z-0"
+          className="z-0 home-sales-map"
           zoomSnap={0.25}
         >
           <SearchRadiusOverlay center={userLocation ? center : null} radiusMiles={searchRadius} />
