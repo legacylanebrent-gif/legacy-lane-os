@@ -88,3 +88,53 @@ export function activeAreaFilterCount(filters = DEFAULT_AREA_FILTERS) {
   const direction = filters?.direction && filters.direction !== 'any' ? 1 : 0;
   return direction + (filters?.excludedStates?.length || 0) + (filters?.excludedCities?.length || 0);
 }
+
+// ── Travel area saved on the visitor's profile ──────────────────────────────
+// Sources write "Freehold Borough" where a sale says "Freehold", so both sides
+// are compared on the plain place name with the municipal suffix removed.
+const CITY_SUFFIXES = ['charter township', 'township', 'borough', 'village', 'municipality', 'plantation', 'city', 'town', 'cdp'];
+
+export function normalizeCity(name = '') {
+  let value = String(name).toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+  let trimmed = true;
+  while (trimmed) {
+    trimmed = false;
+    for (const suffix of CITY_SUFFIXES) {
+      if (value.endsWith(` ${suffix}`)) {
+        value = value.slice(0, -(suffix.length + 1)).trim();
+        trimmed = true;
+      }
+    }
+  }
+  return value;
+}
+
+// The key a sale is matched against the profile's travel-area allow list.
+export function saleAreaKey(address = {}) {
+  const city = normalizeCity(address.city);
+  if (!city) return '';
+  return `${city}|${String(address.state || '').toUpperCase()}`;
+}
+
+export function applyTravelAreas(sales, travelAreas) {
+  const allowedStates = new Set((travelAreas?.allowed_states || []).map((s) => String(s).toUpperCase()));
+  const allowedCities = new Set(travelAreas?.allowed_city_keys || []);
+  if (allowedStates.size === 0 && allowedCities.size === 0) return sales;
+
+  return sales.filter((sale) => {
+    const address = sale.property_address || {};
+    const state = String(address.state || '').toUpperCase();
+    if (state && allowedStates.has(state)) return true;
+    const key = saleAreaKey(address);
+    // A sale with no city recorded is kept rather than hidden on a guess.
+    if (!key) return true;
+    return allowedCities.has(key);
+  });
+}
+
+export function travelAreaSummary(travelAreas) {
+  return {
+    states: (travelAreas?.allowed_states || []).length,
+    cities: (travelAreas?.allowed_city_keys || []).length,
+  };
+}

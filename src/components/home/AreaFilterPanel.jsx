@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ChevronDown, SlidersHorizontal, RotateCcw } from 'lucide-react';
-import { DIRECTIONS, activeAreaFilterCount } from '@/utils/areaFilter';
+import { Link } from 'react-router-dom';
+import { ChevronDown, SlidersHorizontal, RotateCcw, ArrowRight } from 'lucide-react';
+import { DIRECTIONS, activeAreaFilterCount, travelAreaSummary } from '@/utils/areaFilter';
 
 function Chip({ label, count, off, onClick }) {
   return (
@@ -21,11 +22,13 @@ function Chip({ label, count, off, onClick }) {
 
 // Collapsible area controls for the home search: which direction the visitor will
 // travel, and which states / cities they want left out of the map and results.
-export default function AreaFilterPanel({ filters, onChange, options, hasLocation }) {
+export default function AreaFilterPanel({ filters, onChange, options, hasLocation, travelAreas }) {
   const [open, setOpen] = useState(false);
   const count = activeAreaFilterCount(filters);
   const states = options?.states || [];
   const cities = options?.cities || [];
+  const travel = travelAreaSummary(travelAreas);
+  const travelCount = travel.cities + travel.states;
 
   const toggleState = (value) => {
     const current = filters.excludedStates || [];
@@ -135,6 +138,26 @@ export default function AreaFilterPanel({ filters, onChange, options, hasLocatio
               <RotateCcw className="w-3 h-3" /> Clear area filters
             </button>
           )}
+
+          <div className="border-t border-white/15 pt-2.5 space-y-1">
+            {travelCount > 0 && (
+              <p className="text-[11px] text-cyan-200">
+                Your profile travel area is applied — {travel.cities} cit
+                {travel.cities === 1 ? 'y' : 'ies'}
+                {travel.states > 0
+                  ? ` plus ${travel.states} whole state${travel.states === 1 ? '' : 's'}`
+                  : ''}
+                .
+              </p>
+            )}
+            <Link
+              to="/MyProfile?tab=travel_area"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 underline"
+            >
+              Set every city &amp; county you'll travel to in your profile
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
         </div>
       )}
     </div>

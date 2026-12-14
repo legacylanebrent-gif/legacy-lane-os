@@ -37,6 +37,7 @@ import MarketplaceCredentialsTab from '@/components/profile/MarketplaceCredentia
 import InteractiveTerritorySelector from '@/components/profile/InteractiveTerritorySelector';
 import LocationRequiredCard from '@/components/profile/LocationRequiredCard';
 import BuyerPrefsTab from '@/components/profile/BuyerPrefsTab';
+import TravelAreaTab from '@/components/profile/TravelAreaTab';
 import HouszuSynergyDialog from '@/components/profile/HouszuSynergyDialog';
 import EmailPreferencesTab from '@/components/profile/EmailPreferencesTab.jsx';
 import PaymentSettingsTab from '@/components/profile/PaymentSettingsTab.jsx';
@@ -110,7 +111,7 @@ export default function MyProfile() {
   // switches tabs — even when the person is already on this page.
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const activeTab = tabParam && ['account','buyer_prefs','estate_sales','business','territory','sales','payments','marketplace','integrations','agent_tools','vendor_services','vendor_leads','reseller_prefs','reseller_leads','dealer_profile','subscription','email_preferences'].includes(tabParam) ? tabParam : 'account';
+  const activeTab = tabParam && ['account','travel_area','buyer_prefs','estate_sales','business','territory','sales','payments','marketplace','integrations','agent_tools','vendor_services','vendor_leads','reseller_prefs','reseller_leads','dealer_profile','subscription','email_preferences'].includes(tabParam) ? tabParam : 'account';
   const setActiveTab = (value) => {
     const next = new URLSearchParams(searchParams);
     next.set('tab', value);
@@ -428,6 +429,7 @@ export default function MyProfile() {
         <TabsList className="flex flex-wrap gap-1 h-auto w-full mb-6 justify-start bg-transparent p-0">
           {/* ── Account first, then the paid-level basics ── */}
           <TabsTrigger value="account" className="rounded-md border border-input bg-muted px-3 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary">Account</TabsTrigger>
+          <TabsTrigger value="travel_area" className="rounded-md border border-input bg-muted px-3 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary">Travel Area</TabsTrigger>
           {!isConsumer && <TabsTrigger value="business" className="rounded-md border border-input bg-muted px-3 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary">
             {isAgentOperator ? 'Business Profile' : isAgent ? 'Agent Profile' : isReseller ? 'Business' : isVendor ? 'Vendor Profile' : 'Business'}
           </TabsTrigger>}
@@ -806,6 +808,11 @@ export default function MyProfile() {
           ) : null}
 
           <SaveBtn label="Save Account" />
+        </TabsContent>
+
+        {/* ─────────────── TRAVEL AREA TAB ─────────────── */}
+        <TabsContent value="travel_area" className="space-y-6">
+          <TravelAreaTab />
         </TabsContent>
 
         {/* ─────────────── BUSINESS TAB ─────────────── */}

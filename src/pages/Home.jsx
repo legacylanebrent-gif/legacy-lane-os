@@ -64,6 +64,7 @@ import AreaFilterPanel from '@/components/home/AreaFilterPanel';
 import {
   DEFAULT_AREA_FILTERS,
   applyAreaFilters,
+  applyTravelAreas,
   areaOptionsFrom,
   activeAreaFilterCount,
 } from '@/utils/areaFilter';
@@ -182,7 +183,7 @@ export default function Home() {
 
   useEffect(() => {
     organizeSales();
-  }, [searchQuery, sales, userLocation, searchRadius, areaFilters]);
+  }, [searchQuery, sales, userLocation, searchRadius, areaFilters, currentUser]);
 
   // Restore a location the visitor already gave us. We deliberately do NOT ask
   // the browser for its location on page load: mobile browsers suppress that
@@ -608,6 +609,10 @@ export default function Home() {
       );
     }
 
+    // The travel area saved on the visitor's profile (Profile → Travel Area) is
+    // applied first, so sales outside it never reach the map or the results.
+    allSales = applyTravelAreas(allSales, currentUser?.travel_areas);
+
     // Area filters: direction from home plus states/cities the visitor skips.
     // The chip lists come from the sales in range, so hiding a place never
     // removes it from the list the visitor uses to turn it back on.
@@ -889,6 +894,7 @@ export default function Home() {
               onChange={updateAreaFilters}
               options={areaOptions}
               hasLocation={!!userLocation}
+              travelAreas={currentUser?.travel_areas}
             />
           </div>
         </div>
