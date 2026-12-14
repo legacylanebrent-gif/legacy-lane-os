@@ -286,6 +286,50 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
       </div>
 
+      <div className="grid grid-cols-2 gap-2">
+        {filters.map(({ key, label }) => {
+          const count = key === 'all' ? total : (counts?.[key] || 0);
+          const active = filter === key;
+          return (
+            <button key={key} type="button" onClick={() => setFilter(key)}
+              className={`rounded-lg border px-2 py-2 text-left transition-colors ${active ? 'border-cyan-600 bg-cyan-50' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+              <span className="block text-[11px] font-medium text-slate-500">{label}</span>
+              <span className={`block text-lg font-bold ${key === 'needs_review' && count ? 'text-amber-600' : 'text-slate-800'}`}>{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="text-sm text-slate-500 text-center py-6">
+          {photos.length === 0 ? 'Add photos to this sale first.' : 'No photos in this filter.'}
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {visible.map(photo => (
+            <PhotoAnalysisCard
+              key={photo.pipeline?.id || photo.url}
+              photo={photo}
+              index={photos.indexOf(photo)}
+              state={stateOf(photo)}
+              busy={running}
+              selected={selected.has(keyOf(photo))}
+              canSelect={!promoted[keyOf(photo)] && !photo.excluded_from_public}
+              inventoryItem={promoted[keyOf(photo)] || null}
+              brand={brandByPhoto[keyOf(photo)] || null}
+              onSelect={on => toggleSelect(photo, on)}
+              onRetry={analysis.retry}
+              onReanalyze={analysis.reanalyze}
+              onResearch={analysis.research}
+              onClassify={analysis.classify}
+              onRelease={analysis.releaseHold}
+              onSaveFields={saveFieldsAndBrands}
+              onDelete={removePhoto}
+            />
+          ))}
+        </div>
+      )}
+
       <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
         <label className="flex items-center gap-2 text-[12px] font-semibold text-slate-700">
           <input
@@ -332,50 +376,6 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           </div>
         )}
       </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        {filters.map(({ key, label }) => {
-          const count = key === 'all' ? total : (counts?.[key] || 0);
-          const active = filter === key;
-          return (
-            <button key={key} type="button" onClick={() => setFilter(key)}
-              className={`rounded-lg border px-2 py-2 text-left transition-colors ${active ? 'border-cyan-600 bg-cyan-50' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
-              <span className="block text-[11px] font-medium text-slate-500">{label}</span>
-              <span className={`block text-lg font-bold ${key === 'needs_review' && count ? 'text-amber-600' : 'text-slate-800'}`}>{count}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {visible.length === 0 ? (
-        <p className="text-sm text-slate-500 text-center py-6">
-          {photos.length === 0 ? 'Add photos to this sale first.' : 'No photos in this filter.'}
-        </p>
-      ) : (
-        <div className="space-y-2">
-          {visible.map(photo => (
-            <PhotoAnalysisCard
-              key={photo.pipeline?.id || photo.url}
-              photo={photo}
-              index={photos.indexOf(photo)}
-              state={stateOf(photo)}
-              busy={running}
-              selected={selected.has(keyOf(photo))}
-              canSelect={!promoted[keyOf(photo)] && !photo.excluded_from_public}
-              inventoryItem={promoted[keyOf(photo)] || null}
-              brand={brandByPhoto[keyOf(photo)] || null}
-              onSelect={on => toggleSelect(photo, on)}
-              onRetry={analysis.retry}
-              onReanalyze={analysis.reanalyze}
-              onResearch={analysis.research}
-              onClassify={analysis.classify}
-              onRelease={analysis.releaseHold}
-              onSaveFields={saveFieldsAndBrands}
-              onDelete={removePhoto}
-            />
-          ))}
-        </div>
-      )}
     </div>
   );
 }
