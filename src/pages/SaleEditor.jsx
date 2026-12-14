@@ -47,8 +47,17 @@ import SaleEditorTabs, { SALE_EDITOR_TABS } from '@/components/estate/SaleEditor
 import SaleEditorWalkthrough from '@/components/estate/SaleEditorWalkthrough';
 import { applyDistanceSnapshot } from '@/components/saleops/distanceSnapshot';
 
-import { SALE_STATUSES } from '@/components/estate/saleEditorShared';
 import SaleDatesCard from '@/components/estate/SaleDatesCard';
+
+// The sale's stage is set only by the server-verified publish flow, so the editor
+// displays it read-only rather than offering a status the page cannot save.
+const STATUS_LABELS = {
+  draft: 'Draft (not published)',
+  upcoming: 'Published — upcoming',
+  active: 'Published — happening now',
+  completed: 'Completed',
+  archived: 'Archived',
+};
 
 export default function SaleEditor() {
   const navigate = useNavigate();
@@ -1474,16 +1483,12 @@ Be practical and realistic for an estate sale context.`,
                 </div>
                 <div>
                   <Label>Status</Label>
-                  <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {SALE_STATUSES.map(status => (
-                        <SelectItem key={status} value={status} className="capitalize">
-                          {status.charAt(0).toUpperCase() + status.slice(1)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="mt-1 h-10 px-3 flex items-center rounded-md border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700">
+                    {STATUS_LABELS[formData.status] || formData.status}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    This is the sale's current stage. Going live, ending or archiving a sale happens through the Publish button.
+                  </p>
                 </div>
               </div>
               <div>
