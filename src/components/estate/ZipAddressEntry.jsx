@@ -28,17 +28,30 @@ async function lookupZip(zip) {
   }
 }
 
-async function geocodeFull(street, city, state, zip) {
+// The municipality the property actually sits in, taken from Google's own
+// address components: the locality (city / township / borough) first, then the
+// postal town, then the county subdivision. A ZIP's postal city is not always
+// the city the property is in — 08831 is Jamesburg's ZIP, but Skylark Drive is
+// in Monroe Township.
+function cityFromComponents(components = []) {
+  const find = (type) => components.find((c) => c.types?.includes(type))?.long_name || '';
+  return find('locality') || find('postal_town') || find('administrative_area_level_3') || find('sublocality') || '';
+}
+
+async function geocodeFull(street, state, zip) {
   try {
     const res = await base44.functions.invoke('getConfig', {});
     const key = res.data?.GOOGLE_MAPS_API_KEY;
     if (!key) return null;
-    const fullAddress = `${street}, ${city}, ${state} ${zip}`;
+    // Deliberately geocode without the ZIP's postal city so the lookup is not
+    // biased toward it — the street plus ZIP resolves to the real location.
+    const fullAddress = `${street}, ${state} ${zip}`;
     const r = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(fullAddress)}&key=${key}`);
     const data = await r.json();
     if (data.results?.[0]) {
       const loc = data.results[0].geometry.location;
-      return { lat: loc.lat, lng: loc.lng, key };
+      const city = cityFromComponents(data.results[0].address_components);
+      return { lat: loc.lat, lng: loc.lng, key, city };
     }
     return null;
   } catch {
@@ -89,13 +102,19 @@ export default function ZipAddressEntry({ address, location, onChange, onLocatio
     if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
     geocodeTimer.current = setTimeout(async () => {
       setGeocoding(true);
-      const result = await geocodeFull(street, city, zipState, zip);
+      const result = await geocodeFull(street, zipState, zip);
       setGeocoding(false);
       if (result) {
-        const { key, ...loc } = result;
+        const { key, city: resolvedCity, ...loc } = result;
         setMapKey(key);
         setMapLocation(loc);
         onLocationChange(loc);
+        // Show the city the street address is actually in, not the ZIP's postal city.
+        if (resolvedCity && resolvedCity !== city) {
+          setCity(resolvedCity);
+          setCityOptions(prev => (prev.includes(resolvedCity) ? prev : [...prev, resolvedCity]));
+          notifyChange({ zip, city: resolvedCity, state: zipState, street });
+        }
       }
     }, 800);
     return () => clearTimeout(geocodeTimer.current);
@@ -140,7 +159,7 @@ export default function ZipAddressEntry({ address, location, onChange, onLocatio
           <Label>City *</Label>
           {cityOptions.length > 0 ? (
             <>
-              {cityOptions.length > 1 && (
+              {cityOptions.length > 1 && !city && (
                 <p className="text-xs text-amber-600 mt-1 mb-2">
                   Multiple cities share ZIP {zip} — please select the correct one:
                 </p>
