@@ -130,6 +130,10 @@
         "territories": {
           "type": "string",
           "description": "County territories the agent can own (e.g. '1' or 'Unlimited')"
+        },
+        "google_lens_searches": {
+          "type": "string",
+          "description": "Google Lens AI searches included per MONTH on this plan (e.g. '3000'). The Lens credit check reads this as the plan's monthly allowance, so it is a monthly pool and not a per-sale count."
         }
       }
     },

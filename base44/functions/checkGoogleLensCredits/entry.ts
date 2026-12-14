@@ -3,6 +3,25 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 // Free tier default limit
 const FREE_TIER_LIMIT = 50;
 
+// The monthly Google Lens allowance belongs to the plan the person is on: the package's
+// own monthly limit when it declares one, a high ceiling for tiers that include SERP,
+// otherwise the free allowance.
+async function resolvePlanLimit(base44, user) {
+  if (!user?.selected_package) return FREE_TIER_LIMIT;
+  try {
+    const pkg = await base44.asServiceRole.entities.SubscriptionPackage.get(user.selected_package);
+    const declared = pkg?.limits?.google_lens_searches ?? pkg?.limits?.serp_searches;
+    if (declared != null && declared !== '') {
+      const parsed = parseInt(declared, 10);
+      return isNaN(parsed) ? 10000 : parsed;
+    }
+    if ((pkg?.allowed_features || []).includes('serpapi')) return 10000;
+    return FREE_TIER_LIMIT;
+  } catch {
+    return FREE_TIER_LIMIT;
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
