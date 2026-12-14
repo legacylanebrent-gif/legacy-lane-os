@@ -162,7 +162,7 @@ export default function AssignClientDialog({ open, onOpenChange, sale, deal, aut
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" checked={verified} onChange={e => setVerified(e.target.checked)} />
-              Mark authority verified (I have established they can instruct this sale)
+              Mark authority verified
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" checked={toCrm} onChange={e => setToCrm(e.target.checked)} disabled={!form.email.trim()} />
