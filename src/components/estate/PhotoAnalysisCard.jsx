@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, RotateCcw, Search, RefreshCw, Check, AlertTriangle, ImageOff, ExternalLink, Pencil, Trash2, Tag, Crop } from 'lucide-react';
+import { Loader2, RotateCcw, Search, RefreshCw, Check, AlertTriangle, ImageOff, ExternalLink, Pencil, Trash2, Tag, Crop, Target } from 'lucide-react';
 import PhotoOperatorEditor from '@/components/estate/PhotoOperatorEditor';
 import PhotoSerpMatches from '@/components/estate/PhotoSerpMatches';
 import PhotoFocusCropDialog from '@/components/estate/PhotoFocusCropDialog';
@@ -25,6 +25,20 @@ const LABEL = {
 };
 
 const reasonList = job => (job?.review_flags || []).filter(Boolean);
+
+// How well the paid search results actually matched the item, in the operator's
+// words. Green means the price rests on real comparables; red means it does not.
+const MATCH_TONE = {
+  strong: 'bg-green-50 border-green-200 text-green-700',
+  medium: 'bg-amber-50 border-amber-200 text-amber-800',
+  weak: 'bg-red-50 border-red-200 text-red-700',
+};
+
+const MATCH_LABEL = {
+  strong: 'Strong match',
+  medium: 'Medium match',
+  weak: 'Weak match',
+};
 
 export default function PhotoAnalysisCard({ photo, index, state, busy, selected, canSelect = true, inventoryItem, brand, onSelect, onRetry, onReanalyze, onResearch, onClassify, onRelease, onSaveFields, onDelete }) {
   const [editing, setEditing] = useState(false);
@@ -101,6 +115,17 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
           )}
 
           {photo?.description && <p className="text-[11px] text-slate-600 line-clamp-2">{photo.description}</p>}
+
+          {research?.match_strength && (
+            <div className="flex flex-wrap items-center gap-1">
+              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold border rounded-full px-1.5 py-0.5 ${MATCH_TONE[research.match_strength] || MATCH_TONE.medium}`}>
+                <Target className="w-2.5 h-2.5" /> {MATCH_LABEL[research.match_strength] || 'Match rating'}
+              </span>
+              {research.match_strength_reason && (
+                <span className="text-[10px] text-slate-500">{research.match_strength_reason}</span>
+              )}
+            </div>
+          )}
 
           {photo?.price > 0 ? (
             <p className="text-[11px] text-slate-700">

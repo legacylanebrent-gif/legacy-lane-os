@@ -141,9 +141,11 @@ export const RESEARCH_SCHEMA = {
     price_high: { type: 'number' },
     price_basis: { type: 'string' },
     confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+    match_strength: { type: 'string', enum: ['strong', 'medium', 'weak'] },
+    match_strength_reason: { type: 'string' },
     review_reasons: { type: 'array', items: { type: 'string' } },
   },
-  required: ['identified', 'title', 'description', 'confidence'],
+  required: ['identified', 'title', 'description', 'confidence', 'match_strength'],
 };
 
 export function researchPrompt(basic, matches) {
@@ -171,6 +173,8 @@ export function researchPrompt(basic, matches) {
     '- suggested_price: the price you would put on this item at a 2-3 day LOCAL estate sale, in US dollars. Not retail, not an internet asking price, not an auction result. Work from the comparable asking prices above, brought down for local pickup and the short selling window. Use null only when there is no usable evidence at all.',
     '- price_low / price_high: the reasonable local range, or null.',
     '- price_basis: one sentence the operator can read explaining how you reached the price (for example "Comparable brass candlesticks ask $18-45 online; local sale pricing well below that at $12-18.").',
+    '- match_strength: how well the search RESULTS actually match the pictured item. "strong" — several results are clearly the same kind of item (same form, material, maker or model), so the price rests on real comparables. "medium" — the results are the right category but differ in maker, size, style or condition, so the price is an educated estimate. "weak" — the results are only loosely related, contradict each other, or you had to price from the draft title with little or no supporting result. Judge the results, not your own confidence in naming the object.',
+    '- match_strength_reason: one short sentence the operator can read saying why (for example "Six brass candlesticks of the same form asking $18-45." or "Only generic candle holders came back, none the same shape.").',
     '',
     'HARD RULES',
     '- Never claim an artist, maker, signature, edition, authenticity, material, dimension, age or condition unless the photograph or a clearly matching result supports it. Absent evidence, say nothing about it.',
@@ -179,7 +183,7 @@ export function researchPrompt(basic, matches) {
     '- Only results that clearly match the pictured item may inform the title or the price. Leave a mismatched result out of the reasoning entirely.',
     '- Use review_reasons only for facts the operator should confirm by hand (a possible maker, signature, era or material). A review reason never replaces the price.',
     '',
-    'Return JSON: identified, title, description, brand (the maker, or "" when none is established), suggested_price, price_low, price_high, price_basis, confidence ("high", "medium" or "low"), review_reasons (array of short strings, empty when nothing is uncertain).',
+    'Return JSON: identified, title, description, brand (the maker, or "" when none is established), suggested_price, price_low, price_high, price_basis, confidence ("high", "medium" or "low"), match_strength ("strong", "medium" or "weak"), match_strength_reason, review_reasons (array of short strings, empty when nothing is uncertain).',
   ].join('\n');
 }
 
@@ -232,6 +236,11 @@ export async function researchWithProviders(service, photo, basic, lens) {
   // signature, era) by hand in the final review step, so an unknown brand never
   // discards the research or the price the search produced.
   const identified = !!title;
+  // The rating describes the EVIDENCE, not the model's confidence: an unnamed item
+  // or an empty result set can never be a strong match, whatever the model answered.
+  const strength = !identified || matches.length === 0
+    ? 'weak'
+    : pick(raw.match_strength, ['strong', 'medium', 'weak'], 'medium');
   const prices = matches.map(m => m.price).filter(p => typeof p === 'number' && p > 0);
   return {
     identified,
@@ -243,6 +252,8 @@ export async function researchWithProviders(service, photo, basic, lens) {
     price_high: clampPrice(raw.price_high),
     price_basis: String(raw.price_basis || '').trim(),
     confidence: pick(raw.confidence, ['high', 'medium', 'low'], 'low'),
+    match_strength: strength,
+    match_strength_reason: String(raw.match_strength_reason || '').trim(),
     review_reasons: (raw.review_reasons || []).filter(Boolean).slice(0, 5),
     evidence: {
       source: lens?.source || 'serpapi_google_lens',
@@ -303,6 +314,7 @@ function reviewFlags(basic, research) {
   if (research && research.identified === false) flags.push('Item could not be identified from the photo and search results');
   if (research && research.identified !== false && research.suggested_price == null) flags.push('Price needs review — no supported price');
   if (research && !research.evidence?.match_count) flags.push('No usable search matches — price needs review');
+  if (research && research.match_strength === 'weak' && research.evidence?.match_count) flags.push('Search results are a weak match — confirm the name and price');
   for (const reason of research?.review_reasons || []) flags.push(reason);
   return [...new Set(flags)].slice(0, 5);
 }
@@ -798,7 +810,7 @@ export async function runPhotoAnalysis(ctx) {
       ])];
       const job = photo.pipeline.jobs?.[JOB_KEY];
       if (job && job.state === 'needs_review') {
-        job.review_flags = (job.review_flags || []).filter(f => !/Low confidence|could not be identified|Price needs review|No usable search/i.test(f));
+        job.review_flags = (job.review_flags || []).filter(f => !/Low confidence|could not be identified|Price needs review|No usable search|weak match/i.test(f));
         if (!job.review_flags.length) job.state = 'ready';
       }
       photo.pipeline.review_required = (photo.pipeline.jobs?.[JOB_KEY]?.review_flags || []).length > 0;
