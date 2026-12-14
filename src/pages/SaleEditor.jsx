@@ -1475,7 +1475,7 @@ Be practical and realistic for an estate sale context.`,
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>Sale Type</Label>
                   <Select value={formData.sale_type} onValueChange={(value) => setFormData({ ...formData, sale_type: value })}>
