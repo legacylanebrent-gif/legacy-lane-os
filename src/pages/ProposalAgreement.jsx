@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog } from '@/components/ui/dialog';
-import { Plus, ArrowLeft, Loader2, RefreshCw, ShieldAlert, FileText, FileSignature, Info } from 'lucide-react';
+import { Plus, ArrowLeft, Loader2, RefreshCw, ShieldAlert, FileText, FileSignature } from 'lucide-react';
 import { asArray } from '@/components/saleops/saleDecisionModel';
 import { analyzeAgreementReadiness } from '@/components/agreements/agreementModel';
 import { nextProposalVersion } from '@/components/agreements/proposalModel';
@@ -117,15 +117,10 @@ export default function ProposalAgreement() {
   const activeAuth = authorities.filter(a => a.is_active);
   const primaryAuth = activeAuth.find(a => a.is_primary) || activeAuth[0];
   const authorityHold = !activeAuth.length
-    ? 'No authorized decision-maker is recorded for this sale — AUTHORITY NEEDS REVIEW. Unknown authority is not authority.'
+    ? 'No authorized decision-maker is recorded for this sale — AUTHORITY NEEDS REVIEW.'
     : primaryAuth?.verification_status !== 'VERIFIED'
       ? `AUTHORITY NEEDS REVIEW — ${primaryAuth?.full_name || 'the recorded decision-maker'} is classified ${primaryAuth?.verification_status || 'UNRESOLVED'} by the operator.`
       : null;
-
-  const executedExists = agreements.some(a => a.status === 'EXECUTED');
-  const activationNotice = ['upcoming', 'active'].includes(sale.status) && !executedExists
-    ? `This sale is ${sale.status.toUpperCase()} with no executed agreement on file. This is a truthful observation, not a block.`
-    : null;
 
   const notify = (msg) => { setNotice(msg); load(); };
 
@@ -147,13 +142,7 @@ export default function ProposalAgreement() {
       {authorityHold && (
         <div className="flex items-start gap-2 bg-amber-50 border border-amber-300 rounded-md p-3">
           <ShieldAlert className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
-          <p className="text-sm text-amber-800">{authorityHold} Assign the client above — one step records them as the decision-maker. Client Decisions is only needed for co-decision-makers, scopes or evidence.</p>
-        </div>
-      )}
-      {activationNotice && (
-        <div className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded-md p-3">
-          <Info className="w-4 h-4 text-sky-600 mt-0.5 flex-shrink-0" />
-          <p className="text-sm text-sky-800">{activationNotice}</p>
+          <p className="text-sm text-amber-800">{authorityHold}</p>
         </div>
       )}
 
