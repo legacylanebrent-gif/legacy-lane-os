@@ -1523,9 +1523,21 @@ Requirements:
 - Write as flowing prose — do NOT use bullet points
 - This description will be prominently indexed by search engines, so make every keyword count
 
+LOCATION PRIVACY — STRICT:
+- The sale address is released only 24 hours before the sale begins. This description is published weeks earlier, so it must NEVER reveal the address.
+- Never write a street number, street name, house or unit number, ZIP/postal code, neighborhood, subdivision, community, cross street, landmark, or any driving directions.
+- Name only the city and state given above. If you are unsure whether a detail could help someone find the property, leave it out.
+
 Return ONLY the description text, no extra commentary.`
                             });
-                            setFormData(prev => ({ ...prev, description: response.trim() }));
+                            // Safety net: strip the street address if the model still produced it.
+                            const street = (formData.property_address?.street || '').trim();
+                            let text = (response || '').trim();
+                            if (street) {
+                              const escaped = street.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                              text = text.replace(new RegExp(`\\s*(,)?\\s*${escaped}\\s*(,)?`, 'gi'), (m, a, b) => (a && b ? ', ' : '')).trim();
+                            }
+                            setFormData(prev => ({ ...prev, description: text }));
                           } catch (e) {
                             alert('Failed to generate description: ' + e.message);
                           }
