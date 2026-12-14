@@ -60,6 +60,13 @@ import EmptySalesMap from '@/components/home/EmptySalesMap';
 import SearchRadiusOverlay from '@/components/maps/SearchRadiusOverlay';
 import StreetTiles from '@/components/maps/StreetTiles';
 import { zoomForRadius } from '@/utils/mapRadiusZoom';
+import AreaFilterPanel from '@/components/home/AreaFilterPanel';
+import {
+  DEFAULT_AREA_FILTERS,
+  applyAreaFilters,
+  areaOptionsFrom,
+  activeAreaFilterCount,
+} from '@/utils/areaFilter';
 
   const getSaleGridCols = (count) => {
     if (count > 20) return 'grid-cols-3 md:grid-cols-3 lg:grid-cols-3';
@@ -103,6 +110,19 @@ export default function Home() {
   // Opening zoom for the map; the search-territory circle then fits the map to the
   // exact radius the visitor picked.
   const mapZoom = zoomForRadius(searchRadius);
+  // Areas the visitor is willing to travel to (direction + states/cities to skip).
+  const [areaFilters, setAreaFilters] = useState(() => {
+    try {
+      return { ...DEFAULT_AREA_FILTERS, ...JSON.parse(localStorage.getItem('areaFilters') || '{}') };
+    } catch {
+      return DEFAULT_AREA_FILTERS;
+    }
+  });
+  const [areaOptions, setAreaOptions] = useState({ states: [], cities: [] });
+  const updateAreaFilters = (next) => {
+    setAreaFilters(next);
+    localStorage.setItem('areaFilters', JSON.stringify(next));
+  };
   const [showDealers, setShowDealers] = useState(true);
   const [dealerProfiles, setDealerProfiles] = useState([]);
   const [communityEvents, setCommunityEvents] = useState([]);
@@ -162,7 +182,7 @@ export default function Home() {
 
   useEffect(() => {
     organizeSales();
-  }, [searchQuery, sales, userLocation, searchRadius]);
+  }, [searchQuery, sales, userLocation, searchRadius, areaFilters]);
 
   // Restore a location the visitor already gave us. We deliberately do NOT ask
   // the browser for its location on page load: mobile browsers suppress that
@@ -588,6 +608,16 @@ export default function Home() {
       );
     }
 
+    // Area filters: direction from home plus states/cities the visitor skips.
+    // The chip lists come from the sales in range, so hiding a place never
+    // removes it from the list the visitor uses to turn it back on.
+    setAreaOptions(
+      areaOptionsFrom(
+        userLocation ? allSales.filter(s => s.distance === null || s.distance < searchRadius) : allSales
+      )
+    );
+    allSales = applyAreaFilters(allSales, areaFilters, userLocation);
+
     // Filter by distance if location available
     const filterByDistance = (salesList) => {
       if (userLocation) {
@@ -853,6 +883,13 @@ export default function Home() {
                 {' '}of your location
               </div>
             )}
+
+            <AreaFilterPanel
+              filters={areaFilters}
+              onChange={updateAreaFilters}
+              options={areaOptions}
+              hasLocation={!!userLocation}
+            />
           </div>
         </div>
       </section>
@@ -1239,6 +1276,8 @@ export default function Home() {
                 communityEvents={communityEvents}
                 dealerProfiles={dealerProfiles}
                 onTryLocation={handleUseMyLocation}
+                filtersActive={activeAreaFilterCount(areaFilters) > 0}
+                onClearFilters={() => updateAreaFilters(DEFAULT_AREA_FILTERS)}
               />
               {localFeatured.length === 0 && <MyActivityCards isAuthenticated={isAuthenticated} />}
             </>

@@ -9,7 +9,7 @@ import SearchRadiusOverlay from '@/components/maps/SearchRadiusOverlay';
 import StreetTiles from '@/components/maps/StreetTiles';
 import { zoomForRadius } from '@/utils/mapRadiusZoom';
 
-export default function EmptySalesMap({ userLocation, searchRadius, communityEvents, dealerProfiles, onTryLocation }) {
+export default function EmptySalesMap({ userLocation, searchRadius, communityEvents, dealerProfiles, onTryLocation, filtersActive = false, onClearFilters }) {
   const center = userLocation ? [userLocation.lat, userLocation.lng] : [39.8283, -98.5795];
   const zoom = userLocation ? zoomForRadius(searchRadius) : 4;
 
@@ -20,11 +20,22 @@ export default function EmptySalesMap({ userLocation, searchRadius, communityEve
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200 px-6 py-5 text-center">
         <MapPin className="w-10 h-10 text-slate-300 mx-auto mb-2" />
         <p className="text-slate-600 text-lg mb-3">
-          {userLocation ? `No sales found within ${searchRadius} miles.` : 'No estate sales available.'}
+          {userLocation
+            ? filtersActive
+              ? `No sales within ${searchRadius} miles match your area filters.`
+              : `No sales found within ${searchRadius} miles.`
+            : 'No estate sales available.'}
         </p>
-        <Button onClick={onTryLocation} className="bg-cyan-600 hover:bg-cyan-700">
-          Try Different Location
-        </Button>
+        <div className="flex flex-col items-center gap-2">
+          {filtersActive && onClearFilters && (
+            <Button onClick={onClearFilters} variant="outline" className="w-full sm:w-auto">
+              Clear area filters
+            </Button>
+          )}
+          <Button onClick={onTryLocation} className="bg-cyan-600 hover:bg-cyan-700 w-full sm:w-auto">
+            Try Different Location
+          </Button>
+        </div>
         <Link to="/ReferCompany" className="block mt-3 text-sm text-slate-500 hover:text-cyan-700 underline">
           Know a company in this area? Refer them →
         </Link>
