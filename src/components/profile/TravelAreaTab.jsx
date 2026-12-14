@@ -82,7 +82,8 @@ export default function TravelAreaTab() {
       const citiesForCounties = {};
       for (const key of selection.counties) {
         const { name, state } = splitKey(key);
-        citiesForCounties[key] = citiesByCounty[key] || (await ensureCities(state, name)) || [];
+        const cached = citiesByCounty[key];
+        citiesForCounties[key] = Array.isArray(cached) ? cached : await fetchCities(state, name);
       }
       const payload = buildTravelAreas(selection, citiesForCounties);
       await base44.auth.updateMe({ travel_areas: payload });
