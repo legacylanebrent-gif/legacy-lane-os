@@ -18,7 +18,7 @@ import {
   MapPin, Calendar, Clock, Heart, Share2, Phone, Globe,
   Building2, DollarSign, CreditCard, ArrowLeft, User, ChevronLeft, ChevronRight, MessageSquare, LayoutDashboard, ShoppingBag, LogIn, LogOut, Eye, EyeOff, Search
 } from 'lucide-react';
-import { isSaleAddressVisible } from '@/utils/saleAddressUtils';
+import { isSaleAddressVisible, hasSaleEnded } from '@/utils/saleAddressUtils';
 import { format } from 'date-fns';
 import { useSEO } from '@/hooks/useSEO';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
@@ -488,6 +488,15 @@ export default function EstateSaleDetail() {
       };
     });
 
+  // Once a sale is over its address is private: only the operator, their team and admins see it.
+  const canSeePrivateAddress = !!sale && !!currentUser && (
+    sale.operator_id === currentUser.id ||
+    currentUser.operator_id === sale.operator_id ||
+    (sale.sale_team || []).includes(currentUser.id) ||
+    currentUser.role === 'admin' ||
+    ['super_admin', 'platform_ops', 'admin', 'support_agent', 'marketing_ops', 'data_analyst'].includes(currentUser.primary_account_type)
+  );
+
   const sellerOrgName = operator?.company_name || sale?.operator_name || 'Estate Sale Company';
   const sellerOrgUrl = operator?.company_website || window.location.origin;
 
@@ -826,7 +835,7 @@ export default function EstateSaleDetail() {
             )}
 
             {/* Map — only show when address is visible (24h before sale) */}
-            {sale.location && sale.location.lat && sale.location.lng && isSaleAddressVisible(sale) && (
+            {sale.location && sale.location.lat && sale.location.lng && isSaleAddressVisible(sale, { canSeePrivate: canSeePrivateAddress }) && (
               <Card>
                 <CardContent className="p-0">
                   <MapContainer
@@ -880,7 +889,7 @@ export default function EstateSaleDetail() {
                     Location
                   </h3>
                   {sale.property_address && (
-                    isSaleAddressVisible(sale) ? (
+                    isSaleAddressVisible(sale, { canSeePrivate: canSeePrivateAddress }) ? (
                       <a
                         href={`https://maps.google.com/maps?q=${encodeURIComponent(
                           `${sale.property_address.street}, ${sale.property_address.city}, ${sale.property_address.state} ${sale.property_address.zip}`
@@ -894,7 +903,7 @@ export default function EstateSaleDetail() {
                       </a>
                     ) : (
                       <div className="text-sm text-slate-500 italic">
-                        <p>Address will be revealed 24 hours before the sale starts</p>
+                        <p>{hasSaleEnded(sale) ? 'This sale has ended, so the address is no longer shown' : 'Address will be revealed 24 hours before the sale starts'}</p>
                         <p className="mt-1">{sale.property_address.city}, {sale.property_address.state}</p>
                       </div>
                     )

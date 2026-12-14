@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import MessageModal from '@/components/messaging/MessageModal';
 import UniversalHeader from '@/components/layout/UniversalHeader';
 import SharedFooter from '@/components/layout/SharedFooter';
-import { isSaleAddressVisible } from '@/utils/saleAddressUtils';
+import { isSaleAddressVisible, hasSaleEnded } from '@/utils/saleAddressUtils';
 import { format } from 'date-fns';
 
 export default function ItemDetail() {
@@ -456,14 +456,14 @@ export default function ItemDetail() {
                         <MapPin className="w-5 h-5 mt-0.5 flex-shrink-0" />
                         <div>
                           <div className="font-medium">Location</div>
-                          {isSaleAddressVisible(sale) ? (
+                          {isSaleAddressVisible(sale, { canSeePrivate: isOperator || (sale.sale_team || []).includes(currentUser?.id) }) ? (
                             <div className="text-sm text-slate-600">
                               {sale.property_address.street && `${sale.property_address.street}, `}
                               {sale.property_address.city}, {sale.property_address.state} {sale.property_address.zip}
                             </div>
                           ) : (
                             <div className="text-sm text-slate-400 italic">
-                              Address revealed 24 hrs before sale · {sale.property_address.city}, {sale.property_address.state}
+                              {hasSaleEnded(sale) ? 'Sale has ended — address no longer shown' : 'Address revealed 24 hrs before sale'} · {sale.property_address.city}, {sale.property_address.state}
                             </div>
                           )}
                         </div>
