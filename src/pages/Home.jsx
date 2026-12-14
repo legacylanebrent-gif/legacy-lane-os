@@ -57,15 +57,17 @@ import { communityEventIcon, storeIcon as dealerIcon } from '@/components/maps/m
 import SaleMapPin from '@/components/maps/SaleMapPin';
 import MapPinLegend from '@/components/maps/MapPinLegend';
 import EmptySalesMap from '@/components/home/EmptySalesMap';
+import { zoomForRadius, minZoomForRadius } from '@/utils/mapRadiusZoom';
 
-// Component to update map view when userLocation changes
-function ChangeMapView({ center, zoom }) {
+// Component to update map view when the location or the chosen search radius changes
+function ChangeMapView({ center, zoom, minZoom }) {
   const map = useMap();
   React.useEffect(() => {
+    if (minZoom) map.setMinZoom(minZoom);
     if (center) {
       map.setView(center, zoom, { animate: true });
     }
-  }, [center, zoom, map]);
+  }, [center, zoom, minZoom, map]);
   return null;
 }
 
@@ -100,8 +102,6 @@ export default function Home() {
   const [showSaleRequestModal, setShowSaleRequestModal] = useState(false);
   const [showQRScanner, setShowQRScanner] = useState(false);
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
-  const [mapZoom, setMapZoom] = useState(12);
-  const [mapMinZoom, setMapMinZoom] = useState(null);
   const [debugMessage, setDebugMessage] = useState('');
   const [showLocationChangeDialog, setShowLocationChangeDialog] = useState(false);
   const [newLocation, setNewLocation] = useState(null);
@@ -110,6 +110,9 @@ export default function Home() {
   const [searchRadius, setSearchRadius] = useState(() => {
     return parseInt(localStorage.getItem('searchRadius') || '25');
   });
+  // Map zoom and zoom-out limit follow the radius the user chose, not a fixed level.
+  const mapZoom = zoomForRadius(searchRadius);
+  const mapMinZoom = minZoomForRadius(searchRadius);
   const [showDealers, setShowDealers] = useState(true);
   const [dealerProfiles, setDealerProfiles] = useState([]);
   const [communityEvents, setCommunityEvents] = useState([]);
@@ -140,7 +143,6 @@ export default function Home() {
           // Load location from user profile first
           if (user.location?.lat && user.location?.lng) {
             setUserLocation(user.location);
-            calculateMinZoom(user.location);
           }
         } catch (error) {
           console.error('Error loading user:', error);
@@ -182,7 +184,6 @@ export default function Home() {
     const storedZip = localStorage.getItem('userZipCode');
     if (storedLocation?.lat && storedLocation?.lng) {
       setUserLocation(storedLocation);
-      calculateMinZoom(storedLocation);
     }
     if (storedZip) setUserZipCode(storedZip);
   };
@@ -191,7 +192,6 @@ export default function Home() {
     if (newLocation) {
       localStorage.setItem('userLocation', JSON.stringify(newLocation));
       setUserLocation(newLocation);
-      calculateMinZoom(newLocation);
       
       // Save to user profile if authenticated
       if (currentUser && isAuthenticated) {
@@ -210,13 +210,6 @@ export default function Home() {
   const handleKeepOldLocation = () => {
     setShowLocationChangeDialog(false);
     setNewLocation(null);
-  };
-
-  const calculateMinZoom = (location) => {
-    // Zoom level 12 shows approximately 30 mile radius
-    // Force map to zoom to this level
-    setMapZoom(12);
-    setMapMinZoom(10);
   };
 
   // Guest (DIY) sales are individual sellers' sales — the map labels them as sponsored.
@@ -344,7 +337,6 @@ export default function Home() {
         };
         
         setUserLocation(userLoc);
-        calculateMinZoom(userLoc);
         setUserZipCode(zipClean);
         localStorage.setItem('userZipCode', zipClean);
         localStorage.setItem('userLocation', JSON.stringify(userLoc));
@@ -389,7 +381,6 @@ export default function Home() {
     if (userLocation) {
       // Already have location, re-organize
       organizeSales();
-      calculateMinZoom(userLocation);
       return;
     }
     if (locating) return;
@@ -403,7 +394,6 @@ export default function Home() {
 
       const userLoc = { lat: resolved.lat, lng: resolved.lng };
       setUserLocation(userLoc);
-      calculateMinZoom(userLoc);
 
       // Save to localStorage and profile
       localStorage.setItem('userLocation', JSON.stringify(userLoc));
@@ -913,6 +903,7 @@ export default function Home() {
                 <ChangeMapView 
                   center={userLocation ? [userLocation.lat, userLocation.lng] : null} 
                   zoom={mapZoom} 
+                  minZoom={userLocation ? mapMinZoom : null}
                 />
                 <TileLayer
                   attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'

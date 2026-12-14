@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { MapPin } from 'lucide-react';
 import { communityEventIcon, storeIcon } from '@/components/maps/mapPins';
 import MapPinLegend from '@/components/maps/MapPinLegend';
+import { zoomForRadius } from '@/utils/mapRadiusZoom';
 
 function ChangeMapView({ center, zoom }) {
   const map = useMap();
@@ -16,7 +17,7 @@ function ChangeMapView({ center, zoom }) {
 
 export default function EmptySalesMap({ userLocation, searchRadius, communityEvents, dealerProfiles, onTryLocation }) {
   const center = userLocation ? [userLocation.lat, userLocation.lng] : [39.8283, -98.5795];
-  const zoom = userLocation ? 11 : 4;
+  const zoom = userLocation ? zoomForRadius(searchRadius) : 4;
 
   return (
     <div className="relative rounded-2xl overflow-hidden shadow-xl border border-slate-200 bg-white">
