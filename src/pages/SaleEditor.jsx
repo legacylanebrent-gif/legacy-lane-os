@@ -592,6 +592,8 @@ export default function SaleEditor() {
         // NOTE: images are NOT included here — they are saved directly on each mutation
         // (upload, toggle skip, serp search, batch). Including them here would overwrite
         // serp_search_status fields written by SalePhotoReviewStep.
+        // A brand-new sale has no record yet, so its photos must ride along with the create.
+        ...(saleId ? {} : { images: formData.images.map(img => ({ ...img })) }),
         commission_rate: formData.commission_rate ? parseFloat(formData.commission_rate) : null,
           categories: formData.categories,
           special_notes: formData.special_notes,
@@ -622,6 +624,8 @@ export default function SaleEditor() {
       } else {
         const newSale = await base44.entities.EstateSale.create(saveData);
         setSaleId(newSale.id);
+        // Keep the address bar on the saved sale so a refresh never loses it.
+        window.history.replaceState(null, '', `?saleId=${newSale.id}`);
       }
       if (publish) {
         navigate(createPageUrl('MySales'));

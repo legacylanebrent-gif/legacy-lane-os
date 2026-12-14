@@ -3,7 +3,6 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import CreateEstateSaleModal from '@/components/estate/CreateEstateSaleModal';
 import OperatorMessagesWidget from '@/components/operator/OperatorMessagesWidget';
 import OperatorHero from '@/components/operator/dashboard/OperatorHero';
 import SaleSpotlight from '@/components/operator/dashboard/SaleSpotlight';
@@ -39,8 +38,6 @@ export default function EstateSaleOperatorDashboard({ user }) {
     unreadMessages: 0,
   });
   const [loading, setLoading] = useState(true);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [editingSale, setEditingSale] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [money, setMoney] = useState({ thisMonth: 0, lastMonth: 0, txCount: 0 });
   const tour = useUsageTour(user);
@@ -99,12 +96,6 @@ export default function EstateSaleOperatorDashboard({ user }) {
     }
   };
 
-  const handleModalClose = () => {
-    setCreateModalOpen(false);
-    setEditingSale(null);
-    setRefreshKey((k) => k + 1);
-  };
-
   if (loading) {
     return (
       <div className="p-8">
@@ -138,7 +129,7 @@ export default function EstateSaleOperatorDashboard({ user }) {
       navigate(createPageUrl('MyProfile'));
       return;
     }
-    setCreateModalOpen(true);
+    navigate(createPageUrl('SaleEditor'));
   };
 
   return (
@@ -255,7 +246,7 @@ export default function EstateSaleOperatorDashboard({ user }) {
                 <Home className="w-16 h-16 mx-auto mb-4 text-slate-300" />
                 <p className="text-slate-600 mb-4">No estate sales yet</p>
                 <Button
-                  onClick={() => setCreateModalOpen(true)}
+                  onClick={openCreateModal}
                   className="bg-orange-600 hover:bg-orange-700"
                 >
                   <Plus className="w-4 h-4 mr-2" />
@@ -277,12 +268,6 @@ export default function EstateSaleOperatorDashboard({ user }) {
         <ReferralTrackerCard userId={user?.id} refreshKey={refreshKey} />
       </div>
 
-      {/* Create/Edit Modal */}
-      <CreateEstateSaleModal
-        open={createModalOpen}
-        onClose={handleModalClose}
-        sale={editingSale}
-      />
     </div>
   );
 }
