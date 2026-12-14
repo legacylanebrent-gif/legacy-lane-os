@@ -113,6 +113,18 @@ export default function ProposalAgreement() {
     } finally { setSkipBusy(null); }
   };
 
+  // Readiness links point back at this same page, so a plain route change would do
+  // nothing: run the action in place — open the builder, or scroll to the section.
+  const readinessAction = (area) => {
+    if (area.link?.startsWith('/ProposalAgreement')) {
+      if (area.id === 'proposal' && proposals.length === 0) { setShowProposalBuilder(true); return; }
+      const target = area.id === 'agreement' ? 'agreement-section' : 'proposals-section';
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (area.link) navigate(area.link);
+  };
+
   // AUTHORITY HOLD — operational warning, never a legal conclusion.
   const activeAuth = authorities.filter(a => a.is_active);
   const primaryAuth = activeAuth.find(a => a.is_primary) || activeAuth[0];
@@ -148,10 +160,10 @@ export default function ProposalAgreement() {
 
       <ClientAssignCard sale={sale} deal={deal} authorities={authorities} user={me} onAssigned={notify} />
 
-      <AgreementReadiness readiness={readiness} onSkip={skipArea} onUnskip={unskipArea} busyAreaId={skipBusy} />
+      <AgreementReadiness readiness={readiness} onSkip={skipArea} onUnskip={unskipArea} busyAreaId={skipBusy} onAction={readinessAction} />
 
       {/* ── PROPOSAL ── */}
-      <section className="space-y-3">
+      <section id="proposals-section" className="space-y-3 scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><FileText className="w-4 h-4 text-orange-500" />Proposals (what we proposed, by date)</h2>
           <Button size="sm" className="bg-orange-600 hover:bg-orange-700" onClick={() => setShowProposalBuilder(true)}><Plus className="w-3.5 h-3.5 mr-1" />Build Proposal</Button>
@@ -165,7 +177,7 @@ export default function ProposalAgreement() {
       </section>
 
       {/* ── AGREEMENT ── */}
-      <section className="space-y-3">
+      <section id="agreement-section" className="space-y-3 scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><FileSignature className="w-4 h-4 text-orange-500" />Estate Sale Contract <span className="text-xs font-normal text-slate-400">versioned agreement snapshots</span></h2>
           <div className="flex items-center gap-2">

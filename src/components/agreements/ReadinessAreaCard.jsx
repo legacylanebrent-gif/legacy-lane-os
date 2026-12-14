@@ -8,7 +8,7 @@ import { READINESS_STATUS } from './agreementModel';
 
 // One readiness item. An item that does not apply yet can be SKIPPED — recorded as
 // skipped (who, when, why), never as complete, so the operator keeps moving.
-export default function ReadinessAreaCard({ area, onSkip, onUnskip, busy }) {
+export default function ReadinessAreaCard({ area, onSkip, onUnskip, busy, onAction }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const cfg = READINESS_STATUS[area.status] || READINESS_STATUS.UNKNOWN;
@@ -32,9 +32,19 @@ export default function ReadinessAreaCard({ area, onSkip, onUnskip, busy }) {
         <p className="text-[11px] text-slate-400 mt-1">Records showed {wasCfg.label} when this was skipped.</p>
       )}
       {area.link && area.linkLabel && (
-        <Link to={area.link} className="text-[11px] text-orange-700 hover:underline inline-flex items-center gap-0.5 mt-1">
-          {area.linkLabel}<ExternalLink className="w-2.5 h-2.5" />
-        </Link>
+        onAction ? (
+          <button
+            type="button"
+            onClick={() => onAction(area)}
+            className="text-[11px] text-orange-700 hover:underline inline-flex items-center gap-0.5 mt-1"
+          >
+            {area.linkLabel}<ExternalLink className="w-2.5 h-2.5" />
+          </button>
+        ) : (
+          <Link to={area.link} className="text-[11px] text-orange-700 hover:underline inline-flex items-center gap-0.5 mt-1">
+            {area.linkLabel}<ExternalLink className="w-2.5 h-2.5" />
+          </Link>
+        )
       )}
       {(canSkip || area.skipped) && (
         <div className="mt-1.5">

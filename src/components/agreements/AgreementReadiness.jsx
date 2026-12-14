@@ -9,7 +9,7 @@ import ReadinessAreaCard from './ReadinessAreaCard';
 // Any item the operator deliberately passes over can be SKIPPED: recorded as
 // skipped, never as complete, so work is never bottlenecked.
 
-export default function AgreementReadiness({ readiness, onSkip, onUnskip, busyAreaId }) {
+export default function AgreementReadiness({ readiness, onSkip, onUnskip, busyAreaId, onAction }) {
   const { areas, counts, headline } = readiness;
   return (
     <Card className="border-cyan-200 bg-cyan-50/30">
@@ -34,6 +34,7 @@ export default function AgreementReadiness({ readiness, onSkip, onUnskip, busyAr
               area={a}
               onSkip={onSkip}
               onUnskip={onUnskip}
+              onAction={onAction}
               busy={busyAreaId === a.id}
             />
           ))}
