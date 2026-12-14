@@ -54,6 +54,21 @@ export default function StateAreaCard({
     });
   };
 
+  const countyCityKeys = (county) =>
+    (citiesByCounty[countyKey(county, state)] || []).map((c) => cityKey(c, state));
+
+  // Grab every city in the open county in one tap, or take them all back off.
+  const toggleAllCities = (county) => {
+    const keys = countyCityKeys(county);
+    const allOn = keys.length > 0 && keys.every((k) => selectedCities.includes(k));
+    onChange({
+      counties: selectedCounties.filter((k) => k !== countyKey(county, state)),
+      cities: allOn
+        ? selectedCities.filter((k) => !keys.includes(k))
+        : [...new Set([...selectedCities, ...keys])],
+    });
+  };
+
   const openCities = (county) => {
     const next = openCounty === county ? null : county;
     setOpenCounty(next);
@@ -125,9 +140,22 @@ export default function StateAreaCard({
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   Cities in {openCounty}
                 </p>
-                <button type="button" onClick={() => setOpenCounty(null)} className="text-slate-400 hover:text-slate-600">
-                  <X className="w-3 h-3" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {cityList && cityList.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => toggleAllCities(openCounty)}
+                      className="rounded-full border border-cyan-600 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 hover:bg-cyan-50"
+                    >
+                      {countyCityKeys(openCounty).every((k) => selectedCities.includes(k))
+                        ? 'Clear all cities'
+                        : 'Select all cities'}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setOpenCounty(null)} className="text-slate-400 hover:text-slate-600">
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
               {!cityList ? (
                 <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-500">
