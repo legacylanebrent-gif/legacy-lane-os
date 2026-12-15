@@ -563,11 +563,6 @@ export default function MyProfile() {
                 <h3 className="font-semibold text-slate-800 mb-1">Are you also a Real Estate Agent?</h3>
                 <p className="text-sm text-slate-600 mb-3">Upgrade to the combined <strong>Agent + Estate Sale Company Owner</strong> role to unlock RE listing pipeline, referral deal management, agent partnerships, and a bundled subscription — all in one account.</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button asChild size="sm" className="bg-gradient-to-r from-orange-500 to-cyan-600 hover:from-orange-600 hover:to-cyan-700 text-white gap-2">
-                    <a href="https://houszu.com/" target="_blank" rel="noopener noreferrer">
-                      <Users className="w-4 h-4" /> Upgrade to Agent + operator
-                    </a>
-                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
