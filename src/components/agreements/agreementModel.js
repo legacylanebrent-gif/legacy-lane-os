@@ -129,17 +129,17 @@ export function analyzeAgreementReadiness({ sale, deal, scope, authorities, open
   const authList = asArray(authorities).filter(a => a.is_active);
   const primary = authList.find(a => a.is_primary) || authList[0];
 
-  // 1 — PROPOSAL ACCEPTED
-  const accepted = asArray(proposals).find(p => p.status === 'ACCEPTED');
-  if (accepted) {
-    push('proposal', 'Accepted Proposal', 'COMPLETE',
-      `Proposal v${accepted.version} accepted${accepted.accepted_at ? ` on ${new Date(accepted.accepted_at).toLocaleDateString()}` : ''}${accepted.accepted_by ? ` by ${accepted.accepted_by}` : ''}.`);
+  // 1 — STANDARD CONTRACT (replaces the proposal; the contract is the document)
+  const signed = asArray(proposals).find(p => p.status === 'ACCEPTED');
+  if (signed) {
+    push('contract', 'Standard Contract', 'COMPLETE',
+      `Contract v${signed.version} signed${signed.accepted_at ? ` on ${new Date(signed.accepted_at).toLocaleDateString()}` : ''}${signed.accepted_by ? ` by ${signed.accepted_by}` : ''}.`);
   } else if (asArray(proposals).length) {
-    push('proposal', 'Accepted Proposal', 'NEEDS_REVIEW',
-      `${asArray(proposals).length} proposal version(s) exist but none is marked ACCEPTED yet.`, saleLink, 'Open Proposal & Agreement');
+    push('contract', 'Standard Contract', 'NEEDS_REVIEW',
+      `${asArray(proposals).length} contract version(s) exist but none is signed yet.`, saleLink, 'Open Standard Contract');
   } else {
-    push('proposal', 'Accepted Proposal', 'NEEDS_REVIEW',
-      'No proposal recorded for this sale — UNKNOWN, not "no proposal needed". Build the proposal first.', saleLink, 'Build Proposal');
+    push('contract', 'Standard Contract', 'NEEDS_REVIEW',
+      'No contract on file for this sale — UNKNOWN, not "no contract needed". Start the standard contract; it fills in from your records.', saleLink, 'Start Contract');
   }
 
   // 2 — AUTHORITY (operational classification only)
@@ -157,26 +157,8 @@ export function analyzeAgreementReadiness({ sale, deal, scope, authorities, open
       `${primary.full_name}${primary.authority_role ? ` (${primary.authority_role})` : ''} — VERIFIED by the operator${primary.source ? `; basis: ${primary.source}` : ''}.`);
   }
 
-  // 3 — SCOPE
-  if (scope) {
-    const includedCount = asArray(scope.scope_items).filter(s => s.included).length;
-    push('scope', 'Agreed Scope', 'COMPLETE', `Agreed scope on file (version ${scope.version || 1}; ${includedCount} included service${includedCount === 1 ? '' : 's'}).`);
-  } else {
-    push('scope', 'Agreed Scope', 'NEEDS_REVIEW', 'No agreed-scope record — UNKNOWN, not "no scope".', `/SaleClientDecisions?saleId=${sale?.id}`, 'Record Scope');
-  }
-
-  // 4 — COMMERCIAL TERMS
-  if (deal && (deal.commission_rate != null || deal.minimum_fee != null)) {
-    if (deal.commercial_terms_accepted_at) {
-      push('commercial_terms', 'Commercial Terms', 'COMPLETE',
-        `Accepted ${new Date(deal.commercial_terms_accepted_at).toLocaleDateString()}${deal.commercial_terms_accepted_by ? ` by ${deal.commercial_terms_accepted_by}` : ''} — the accepted snapshot is preserved on the deal.`);
-    } else {
-      push('commercial_terms', 'Commercial Terms', 'NEEDS_REVIEW',
-        'Terms are recorded but NOT marked accepted — projected terms are not accepted terms.', saleLink, 'Open Proposal & Agreement');
-    }
-  } else {
-    push('commercial_terms', 'Commercial Terms', 'NEEDS_REVIEW', 'No commission/minimum recorded on the deal — UNKNOWN.', `/SaleConversionPipeline?saleId=${sale?.id}`, 'Open Deal Economics');
-  }
+  // 3 and 4 (Agreed Scope, Commercial Terms) are permanently retired: the signed
+  // standard contract is the document that records the agreed terms.
 
   // 5 — ESTIMATE / RANGE
   const hasRange = (deal?.estimated_value_low && deal?.estimated_value_high) || Number(deal?.estimated_value) > 0;
@@ -212,12 +194,12 @@ export function analyzeAgreementReadiness({ sale, deal, scope, authorities, open
   } else if (reviewOpen.length) {
     push('exclusions', 'Exclusions / Keep-Sell-Review', 'NEEDS_REVIEW', `${reviewOpen.length} item(s) still awaiting a KEEP / SELL / REVIEW client decision.`, `/SaleClientDecisions?saleId=${sale?.id}`, 'Open Client Decisions');
   } else {
-    push('exclusions', 'Exclusions / Keep-Sell-Review', 'COMPLETE', 'No unresolved KEEP / SELL / REVIEW decisions. Recorded exclusions appear in the scope.');
+    push('exclusions', 'Exclusions / Keep-Sell-Review', 'COMPLETE', 'No unresolved KEEP / SELL / REVIEW decisions.');
   }
 
   // 9 — DISCOUNT APPROACH
   if (scope?.discount_approach) {
-    push('discount', 'Discount Approach', 'COMPLETE', 'Discount approach recorded on the agreed scope.');
+    push('discount', 'Discount Approach', 'COMPLETE', 'Discount approach recorded for this sale.');
   } else {
     push('discount', 'Discount Approach', 'NEEDS_REVIEW', 'No discount approach recorded — UNKNOWN, not "no discounts". Record what was discussed.', `/SaleClientDecisions?saleId=${sale?.id}`, 'Record Discount Approach');
   }
@@ -225,11 +207,11 @@ export function analyzeAgreementReadiness({ sale, deal, scope, authorities, open
   // 10 — POST-SALE PLAN
   const psp = scope?.post_sale_plan || {};
   if (!psp.default_outcome) {
-    push('post_sale', 'Post-Sale Plan', 'NEEDS_REVIEW', 'No plan recorded for remaining merchandise — UNKNOWN, not "client keeps everything".', saleLink, 'Open Proposal & Agreement');
+    push('post_sale', 'Post-Sale Plan', 'NEEDS_REVIEW', 'No plan recorded for remaining merchandise — UNKNOWN, not "client keeps everything".', saleLink, 'Open Contract & Agreement');
   } else if (psp.default_outcome === 'DECISION_REQUIRED') {
-    push('post_sale', 'Post-Sale Plan', 'NEEDS_REVIEW', 'A client decision on remaining merchandise is still required — silence is not a decision.', saleLink, 'Open Proposal & Agreement');
+    push('post_sale', 'Post-Sale Plan', 'NEEDS_REVIEW', 'A client decision on remaining merchandise is still required — silence is not a decision.', saleLink, 'Open Contract & Agreement');
   } else if (ACTIONABLE_OUTCOMES.includes(psp.default_outcome) && !psp.authorized_by_name) {
-    push('post_sale', 'Post-Sale Plan', 'NEEDS_REVIEW', `Plan recorded (${OUTCOME_LABELS[psp.default_outcome] || psp.default_outcome}) but NO AUTHORIZATION documented — no post-sale action may be inferred from silence.`, saleLink, 'Open Proposal & Agreement');
+    push('post_sale', 'Post-Sale Plan', 'NEEDS_REVIEW', `Plan recorded (${OUTCOME_LABELS[psp.default_outcome] || psp.default_outcome}) but NO AUTHORIZATION documented — no post-sale action may be inferred from silence.`, saleLink, 'Open Contract & Agreement');
   } else {
     push('post_sale', 'Post-Sale Plan', 'COMPLETE',
       `${OUTCOME_LABELS[psp.default_outcome] || psp.default_outcome}${psp.authorized_by_name ? ` — authorized by ${psp.authorized_by_name}` : ''}.`);

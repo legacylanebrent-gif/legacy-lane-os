@@ -8,18 +8,18 @@ import { Plus, ArrowLeft, Loader2, RefreshCw, ShieldAlert, FileText, FileSignatu
 import { asArray } from '@/components/saleops/saleDecisionModel';
 import { analyzeAgreementReadiness } from '@/components/agreements/agreementModel';
 import { nextProposalVersion } from '@/components/agreements/proposalModel';
-import ProposalBuilder from '@/components/agreements/ProposalBuilder';
-import ProposalCard from '@/components/agreements/ProposalCard';
+import ContractBuilder from '@/components/agreements/ContractBuilder';
+import ContractCard from '@/components/agreements/ContractCard';
 import AgreementReadiness from '@/components/agreements/AgreementReadiness';
 import AgreementBuilder from '@/components/agreements/AgreementBuilder';
 import AgreementCard from '@/components/agreements/AgreementCard';
 import ClientAssignCard from '@/components/agreements/ClientAssignCard';
 
-// Chapter 9 P0/P1 — PROPOSAL & AGREEMENT. The truth chain:
-// CONSULTATION → PROJECTED ECONOMICS → PROPOSAL (snapshot) → CLIENT ACCEPTANCE
-// → ACCEPTED COMMERCIAL TERMS (on the deal) → AGREED SCOPE → AGREEMENT SNAPSHOT
-// → ACTIVE SALE → LATER AUTHORIZED CHANGES (client decisions) → SETTLEMENT.
-// PROPOSED ≠ ACCEPTED ≠ CURRENT; a signed agreement is a historical snapshot.
+// CONTRACT & AGREEMENT. The truth chain:
+// CONSULTATION → PROJECTED ECONOMICS → STANDARD CONTRACT (snapshot) → SIGNATURE
+// → ACCEPTED TERMS (on the deal) → AGREEMENT SNAPSHOT → ACTIVE SALE → LATER
+// AUTHORIZED CHANGES (client decisions) → SETTLEMENT. A signed version is a
+// historical snapshot, never live truth.
 const list = (r) => (Array.isArray(r) ? r : (r?.items || []));
 
 export default function ProposalAgreement() {
@@ -27,7 +27,7 @@ export default function ProposalAgreement() {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [showProposalBuilder, setShowProposalBuilder] = useState(false);
+  const [showContractBuilder, setShowContractBuilder] = useState(false);
   const [showAgreementBuilder, setShowAgreementBuilder] = useState(false);
   const [skipBusy, setSkipBusy] = useState(null);
 
@@ -117,8 +117,8 @@ export default function ProposalAgreement() {
   // nothing: run the action in place — open the builder, or scroll to the section.
   const readinessAction = (area) => {
     if (area.link?.startsWith('/ProposalAgreement')) {
-      if (area.id === 'proposal' && proposals.length === 0) { setShowProposalBuilder(true); return; }
-      const target = area.id === 'agreement' ? 'agreement-section' : 'proposals-section';
+      if (area.id === 'contract' && proposals.length === 0) { setShowContractBuilder(true); return; }
+      const target = area.id === 'agreement' ? 'agreement-section' : 'contract-section';
       document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
@@ -144,7 +144,7 @@ export default function ProposalAgreement() {
             <ArrowLeft className="w-4 h-4 mr-2" />Back to Sales
           </Button>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 truncate">{sale.title}</h1>
-          <p className="text-xs text-slate-500">Contracts — proposals & the estate sale agreement. Proposed ≠ accepted ≠ current; a signed contract is a historical snapshot.</p>
+          <p className="text-xs text-slate-500">Contracts — the standard estate sale contract and your signed agreement. A signed version is a historical snapshot.</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => { setLoading(true); load(); }}><RefreshCw className="w-3.5 h-3.5 mr-1" />Refresh</Button>
       </div>
@@ -162,18 +162,18 @@ export default function ProposalAgreement() {
 
       <AgreementReadiness readiness={readiness} onSkip={skipArea} onUnskip={unskipArea} busyAreaId={skipBusy} onAction={readinessAction} />
 
-      {/* ── PROPOSAL ── */}
-      <section id="proposals-section" className="space-y-3 scroll-mt-4">
+      {/* ── STANDARD CONTRACT ── */}
+      <section id="contract-section" className="space-y-3 scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><FileText className="w-4 h-4 text-orange-500" />Proposals (what we proposed, by date)</h2>
-          <Button size="sm" className="bg-orange-600 hover:bg-orange-700" onClick={() => setShowProposalBuilder(true)}><Plus className="w-3.5 h-3.5 mr-1" />Build Proposal</Button>
+          <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><FileText className="w-4 h-4 text-orange-500" />Standard Contract <span className="text-xs font-normal text-slate-400">versioned, by date</span></h2>
+          <Button size="sm" className="bg-orange-600 hover:bg-orange-700" onClick={() => setShowContractBuilder(true)}><Plus className="w-3.5 h-3.5 mr-1" />{proposals.length ? 'New Version' : 'Start Contract'}</Button>
         </div>
         {proposals.length === 0 && (
           <p className="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-md p-3">
-            No proposals yet — UNKNOWN, not "none needed". Build one from your records: the client, property, scope, dates, range and terms are populated automatically.
+            No contract on file yet — UNKNOWN, not "none needed". Start the standard contract: client, property, sale dates, commission and deposit are filled in from your records, and you can edit any wording.
           </p>
         )}
-        {proposals.map(p => <ProposalCard key={p.id} proposal={p} deal={deal} onChanged={notify} />)}
+        {proposals.map(p => <ContractCard key={p.id} contract={p} deal={deal} onChanged={notify} />)}
       </section>
 
       {/* ── AGREEMENT ── */}
@@ -181,8 +181,8 @@ export default function ProposalAgreement() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><FileSignature className="w-4 h-4 text-orange-500" />Estate Sale Contract <span className="text-xs font-normal text-slate-400">versioned agreement snapshots</span></h2>
           <div className="flex items-center gap-2">
-            {!acceptedProposal && <Badge variant="outline" className="text-xs">Requires an accepted proposal</Badge>}
-            <Button size="sm" disabled={!acceptedProposal || !templates.length} onClick={() => setShowAgreementBuilder(true)} title={!acceptedProposal ? 'Record proposal acceptance first' : (!templates.length ? 'Store an AGREEMENT template in Business Documents first' : '')}>
+            {!acceptedProposal && <Badge variant="outline" className="text-xs">Requires a signed contract</Badge>}
+            <Button size="sm" disabled={!acceptedProposal || !templates.length} onClick={() => setShowAgreementBuilder(true)} title={!acceptedProposal ? 'Sign the standard contract first' : (!templates.length ? 'Store an AGREEMENT template in Business Documents first' : '')}>
               <Plus className="w-3.5 h-3.5 mr-1" />Build Contract
             </Button>
           </div>
@@ -201,7 +201,7 @@ export default function ProposalAgreement() {
         )}
         {agreements.length === 0 && (
           <p className="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-md p-3">
-            No contract on file yet. Once a proposal is accepted, build the estate sale contract from an approved template — the surrounding legal text is yours; EstateSalen populates the facts.
+            No agreement on file yet. Once the standard contract is signed, build the agreement from your own approved template — the surrounding legal text is yours; EstateSalen populates the facts.
           </p>
         )}
         {agreements.map(a => (
@@ -210,16 +210,16 @@ export default function ProposalAgreement() {
       </section>
 
       <p className="text-[11px] text-slate-400">
-        Later changes never rewrite a finalized proposal or an executed agreement: they flow through client decisions, scope history, or an intentional new version. Settlement reads the structured deal terms — never a PDF.
+        Later changes never rewrite a finalized contract or an executed agreement: they flow through client decisions or an intentional new version. Settlement reads the structured deal terms — never a PDF.
       </p>
 
-      <Dialog open={showProposalBuilder} onOpenChange={setShowProposalBuilder}>
-        {showProposalBuilder && (
-          <ProposalBuilder
-            sale={sale} deal={deal} scope={scope}
+      <Dialog open={showContractBuilder} onOpenChange={setShowContractBuilder}>
+        {showContractBuilder && (
+          <ContractBuilder
+            sale={sale} deal={deal} preparedBy={me?.full_name || ''}
             nextVersion={nextProposalVersion(proposals)}
-            onDone={(msg) => { setShowProposalBuilder(false); notify(msg); }}
-            onClose={() => setShowProposalBuilder(false)}
+            onDone={(msg) => { setShowContractBuilder(false); notify(msg); }}
+            onClose={() => setShowContractBuilder(false)}
           />
         )}
       </Dialog>
