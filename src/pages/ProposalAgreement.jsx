@@ -39,7 +39,7 @@ export default function ProposalAgreement() {
       const sales = list(await base44.entities.EstateSale.filter({ id: saleId }));
       if (!sales.length) { navigate('/MySales'); return; }
       const sale = sales[0];
-      const [dealsRes, scopeRes, authRes, proposalsRes, agreementsRes, decisionsRes, templatesRes, itemCountRes, skipsRes, me] = await Promise.all([
+      const [dealsRes, scopeRes, authRes, proposalsRes, agreementsRes, decisionsRes, templatesRes, itemCountRes, skipsRes, standardRes, me] = await Promise.all([
         base44.entities.SaleConversionPipeline.filter({ estate_sale_id: sale.id }),
         base44.entities.SaleScope.filter({ sale_id: sale.id, status: 'ACTIVE' }),
         base44.entities.SaleAuthority.filter({ sale_id: sale.id }),
@@ -49,6 +49,7 @@ export default function ProposalAgreement() {
         base44.entities.BusinessDocument.filter({ operator_id: sale.operator_id, category: 'AGREEMENT', scope: 'business' }),
         base44.entities.Item.count({ estate_sale_id: sale.id }),
         base44.entities.SaleReadinessSkip.filter({ sale_id: sale.id }),
+        base44.entities.OperatorContractSettings.filter({ operator_id: sale.operator_id }),
         base44.auth.me().catch(() => null),
       ]);
       setData({
@@ -62,6 +63,7 @@ export default function ProposalAgreement() {
         templates: list(templatesRes),
         itemCount: typeof itemCountRes === 'number' ? itemCountRes : list(itemCountRes).length,
         skips: list(skipsRes),
+        standard: list(standardRes)[0] || null,
         me,
       });
     } catch (e) {
@@ -74,7 +76,7 @@ export default function ProposalAgreement() {
   if (loading) return <div className="p-8 animate-pulse"><div className="h-8 bg-slate-200 rounded w-1/4 mb-4" /><div className="h-64 bg-slate-200 rounded" /></div>;
   if (!data) return <div className="p-8 text-slate-500">Sale not found.</div>;
 
-  const { sale, deal, scope, authorities, proposals, agreements, openDecisions, templates, itemCount, skips, me } = data;
+  const { sale, deal, scope, authorities, proposals, agreements, openDecisions, templates, itemCount, skips, standard, me } = data;
   const acceptedProposal = proposals.find(p => p.status === 'ACCEPTED');
   const readiness = analyzeAgreementReadiness({ sale, deal, scope, authorities, openDecisions, items: itemCount, proposals, agreements, skips });
 
@@ -169,7 +171,7 @@ export default function ProposalAgreement() {
         </div>
         {proposals.length === 0 && (
           <p className="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-md p-3">
-            No contract on file yet — UNKNOWN, not "none needed". Start the standard contract: client, property, sale dates, commission and deposit are filled in from your records, and you can edit any wording.
+            No contract on file yet — UNKNOWN, not "none needed". Start the contract: it opens with your standard contract from your profile, with client, property, sale dates, commission and deposit filled in from your records, and you can edit any wording.
           </p>
         )}
         {proposals.map(p => <ContractCard key={p.id} contract={p} deal={deal} onChanged={notify} onEdit={setEditingContract} />)}
@@ -219,6 +221,7 @@ export default function ProposalAgreement() {
           <ContractBuilder
             sale={sale} deal={deal} preparedBy={me?.full_name || ''}
             nextVersion={nextProposalVersion(proposals)}
+            standard={standard}
             onDone={(msg) => { setShowContractBuilder(false); notify(msg); }}
             onClose={() => setShowContractBuilder(false)}
           />
@@ -231,6 +234,7 @@ export default function ProposalAgreement() {
             sale={sale} deal={deal} preparedBy={me?.full_name || ''}
             contract={editingContract}
             nextVersion={editingContract.version}
+            standard={standard}
             onDone={(msg) => { setEditingContract(null); notify(msg); }}
             onClose={() => setEditingContract(null)}
           />

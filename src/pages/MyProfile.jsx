@@ -42,6 +42,7 @@ import HouszuSynergyDialog from '@/components/profile/HouszuSynergyDialog';
 import EmailPreferencesTab from '@/components/profile/EmailPreferencesTab.jsx';
 import PaymentSettingsTab from '@/components/profile/PaymentSettingsTab.jsx';
 import IntegrationsTab from '@/components/profile/IntegrationsTab';
+import ContractSettingsTab from '@/components/profile/ContractSettingsTab';
 
 const US_STATES = [
   'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA',
@@ -111,7 +112,7 @@ export default function MyProfile() {
   // switches tabs — even when the person is already on this page.
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const activeTab = tabParam && ['account','travel_area','buyer_prefs','estate_sales','business','territory','sales','payments','marketplace','integrations','agent_tools','vendor_services','vendor_leads','reseller_prefs','reseller_leads','dealer_profile','subscription','email_preferences'].includes(tabParam) ? tabParam : 'account';
+  const activeTab = tabParam && ['account','travel_area','buyer_prefs','estate_sales','business','territory','sales','contract','payments','marketplace','integrations','agent_tools','vendor_services','vendor_leads','reseller_prefs','reseller_leads','dealer_profile','subscription','email_preferences'].includes(tabParam) ? tabParam : 'account';
   const setActiveTab = (value) => {
     const next = new URLSearchParams(searchParams);
     next.set('tab', value);
@@ -435,6 +436,7 @@ export default function MyProfile() {
           </TabsTrigger>}
           {!isConsumer && <TabsTrigger value="territory" className="rounded-md border border-input bg-muted px-3 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary">{isReseller ? 'Service Area' : isAgent ? 'Service Area (Real Estate)' : 'Service Area (Estate Sales)'}</TabsTrigger>}
           {isOperator && <TabsTrigger value="sales" className="rounded-md border border-input bg-muted px-3 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary">My Sales</TabsTrigger>}
+          {isOperator && <TabsTrigger value="contract" className="rounded-md border border-input bg-muted px-3 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary">My Contract</TabsTrigger>}
           {/* ── The rest, unchanged ── */}
           <TabsTrigger value="estate_sales" className="rounded-md border border-input bg-muted px-3 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary">Estate Sales</TabsTrigger>
           <TabsTrigger value="buyer_prefs" className="rounded-md border border-input bg-muted px-3 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary">ISO Wanted Items</TabsTrigger>
@@ -1144,6 +1146,13 @@ export default function MyProfile() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+        )}
+
+        {/* ─────────────── MY CONTRACT TAB ─────────────── */}
+        {isOperator && (
+          <TabsContent value="contract" className="space-y-4">
+            <ContractSettingsTab user={user} />
           </TabsContent>
         )}
 

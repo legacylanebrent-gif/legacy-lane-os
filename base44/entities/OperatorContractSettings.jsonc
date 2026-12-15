@@ -1,0 +1,110 @@
+{
+  "name": "OperatorContractSettings",
+  "type": "object",
+  "description": "The estate sale contract an operator uses for every sale: either one of the three renditions EstateSalen offers, or the operator's own uploaded contract. One record per operator. It is the starting wording for each sale's standard contract, never a signed record and never legal advice: the sale's own contract snapshot is what a client signs, and each sale's wording can still be edited before it is finalized. An uploaded original is kept in private storage; its wording is transcribed into contract_body so it can be filled with the sale's own facts.",
+  "properties": {
+    "operator_id": {
+      "type": "string",
+      "description": "Operator who owns this standard contract (access anchor)."
+    },
+    "operator_name": {
+      "type": "string"
+    },
+    "company_id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "template",
+        "uploaded"
+      ],
+      "default": "template",
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "description": "template = one of the three renditions EstateSalen offers; uploaded = the operator's own contract."
+    },
+    "template_id": {
+      "type": "string",
+      "description": "Which offered rendition is chosen (only when source is template). Unknown ids fall back to the built-in standard."
+    },
+    "contract_title": {
+      "type": "string",
+      "description": "Title the operator gave their own contract (uploaded source)."
+    },
+    "contract_body": {
+      "type": "string",
+      "description": "The operator's own contract wording (uploaded source), transcribed from their document and editable. Merge tokens such as {{CLIENT_NAME}} are filled from the sale when a sale contract is built."
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "PRIVATE file_uri of the uploaded original contract. Never a public URL."
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "updated_by_name": {
+      "type": "string"
+    },
+    "saved_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "operator_id",
+    "source"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

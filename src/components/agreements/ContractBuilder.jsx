@@ -7,14 +7,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Save, Lock, RefreshCw } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { buildProposalSnapshot } from './proposalModel';
-import { baseContractText } from './baseContract';
+import { standardContractText, standardContractLabel } from './contractTemplates';
 
 // STANDARD CONTRACT BUILDER. Opens with the operator's standard estate sale
 // contract already filled in from this sale's own records (client, property,
 // dates, commission, deposit). The text is fully editable; typing keeps the
 // operator's wording, and "Refill from records" re-merges on request.
 
-export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, contract, onDone, onClose }) {
+export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, contract, standard, onDone, onClose }) {
   // Editing an existing draft keeps its version number; a new contract gets the next one.
   const existing = contract?.snapshot || null;
   const version = contract?.version || nextVersion;
@@ -23,7 +23,9 @@ export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, c
   const [commissionRate, setCommissionRate] = useState(existing?.compensation?.commission_rate ?? deal?.commission_rate ?? '');
   const [edited, setEdited] = useState(false);
 
-  const build = (dep, rate) => baseContractText({ sale, deal, preparedBy, deposit: dep, commissionRate: rate });
+  // Opens with the operator's own standard contract (chosen or uploaded in their
+  // profile); with none saved it falls back to the built-in rendition.
+  const build = (dep, rate) => standardContractText(standard, { sale, deal, preparedBy, deposit: dep, commissionRate: rate });
 
   const [body, setBody] = useState(() => existing?.contract_text
     || build(existing?.deposit ?? '$0', existing?.compensation?.commission_rate ?? deal?.commission_rate ?? ''));
@@ -81,6 +83,7 @@ export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, c
       <DialogHeader className="flex-shrink-0 px-4 pt-4 pb-2 pr-10">
         <DialogTitle>Standard Estate Sale Contract — {contract ? `editing version ${version}` : `version ${version}`}</DialogTitle>
         <p className="text-xs text-slate-500">Filled in from this sale's records. Edit any wording before finalizing; blanks are facts still missing. Your wording, not legal advice.</p>
+        {!contract && <p className="text-[11px] text-slate-500">Using: {standardContractLabel(standard)}</p>}
       </DialogHeader>
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-3 px-4 pb-4">

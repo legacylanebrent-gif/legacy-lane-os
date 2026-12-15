@@ -143,12 +143,19 @@ All online sales will be at the discretion of the owner and {{COMPANY_NAME}}. It
 
 All papers and personal items will be stored in a bedroom or other room off limits to the public. In the case of shredding, the owner will be responsible for the paperwork and shredding service. {{COMPANY_NAME}} will only be responsible for putting additional paperwork found in the designated room.`;
 
-// Fill the standard contract from the sale's own records. Unknown values become
-// a visible blank line so the operator sees exactly what still needs typing.
-export function baseContractText({ sale, deal, preparedBy, deposit, commissionRate }) {
-  const values = contractValues({ sale, deal, preparedBy, deposit, commissionRate });
+// Merge values into any contract wording. Unknown values become a visible blank
+// line so the operator sees exactly what still needs typing.
+export function fillContractText(text, values) {
   return Object.entries(values).reduce(
-    (text, [token, value]) => text.split(token).join(String(value || '').trim() || BLANK),
+    (out, [token, value]) => out.split(token).join(String(value || '').trim() || BLANK),
+    text,
+  );
+}
+
+// Fill the standard contract from the sale's own records.
+export function baseContractText({ sale, deal, preparedBy, deposit, commissionRate }) {
+  return fillContractText(
     BASE_CONTRACT_TEMPLATE,
+    contractValues({ sale, deal, preparedBy, deposit, commissionRate }),
   );
 }
