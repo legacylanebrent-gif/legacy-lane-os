@@ -39,6 +39,7 @@ import LocationRequiredCard from '@/components/profile/LocationRequiredCard';
 import BuyerPrefsTab from '@/components/profile/BuyerPrefsTab';
 import TravelAreaTab from '@/components/profile/TravelAreaTab';
 import HouszuSynergyDialog from '@/components/profile/HouszuSynergyDialog';
+import ResellerAccessDialog from '@/components/reseller/ResellerAccessDialog';
 import EmailPreferencesTab from '@/components/profile/EmailPreferencesTab.jsx';
 import PaymentSettingsTab from '@/components/profile/PaymentSettingsTab.jsx';
 import IntegrationsTab from '@/components/profile/IntegrationsTab';
@@ -125,6 +126,7 @@ export default function MyProfile() {
   const [confirmModal, setConfirmModal] = useState({ open: false, title: '', message: '', onConfirm: null });
   const [expandedFeatures, setExpandedFeatures] = useState({});
   const [houszuSynergyOpen, setHouszuSynergyOpen] = useState(false);
+  const [resellerAccessOpen, setResellerAccessOpen] = useState(false);
 
   const [form, setForm] = useState({
     // personal
@@ -615,15 +617,23 @@ export default function MyProfile() {
 
           {/* Reseller included with Estate Sale Company Owner plan banner */}
           {operatorHasResellerAccess && (
-            <div className="flex items-center gap-3 p-4 bg-purple-50 border border-purple-200 rounded-xl">
+            <div className="flex items-start gap-3 p-4 bg-purple-50 border border-purple-200 rounded-xl">
               <div className="w-9 h-9 bg-purple-500 rounded-lg flex items-center justify-center flex-shrink-0">
                 <Store className="w-4 h-4 text-white" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold text-purple-800 text-sm">✅ Reseller Features Included in Your Plan</p>
                 <p className="text-xs text-purple-600">Your {subscription?.tier} plan includes full reseller network access, buyout matching, inventory interests, and Pack-Up event tools.</p>
+                <button
+                  type="button"
+                  onClick={() => setResellerAccessOpen(true)}
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2"
+                >
+                  What reseller access includes & open the reseller panel
+                  <ArrowRight className="w-3 h-3" />
+                </button>
               </div>
-              <Badge className="ml-auto bg-purple-600 text-white capitalize">{subscription?.tier}</Badge>
+              <Badge className="ml-auto bg-purple-600 text-white capitalize flex-shrink-0">{subscription?.tier}</Badge>
             </div>
           )}
 
@@ -1815,6 +1825,7 @@ export default function MyProfile() {
       </AlertDialog>
 
       <HouszuSynergyDialog open={houszuSynergyOpen} onOpenChange={setHouszuSynergyOpen} />
+      <ResellerAccessDialog open={resellerAccessOpen} onOpenChange={setResellerAccessOpen} tier={subscription?.tier} />
 
       <SharedFooter />
     </div>
