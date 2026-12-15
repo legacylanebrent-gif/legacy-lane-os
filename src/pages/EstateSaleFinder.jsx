@@ -69,14 +69,36 @@ export default function EstateSaleFinder() {
   const [communityEvents, setCommunityEvents] = useState([]);
   const [dealerProfiles, setDealerProfiles] = useState([]);
 
-  const handleToggleSave = (estate) => {
-    setSavedSaleIds(prev => {
-      const next = prev.includes(estate.id) 
-        ? prev.filter(id => id !== estate.id)
-        : [...prev, estate.id];
-      localStorage.setItem('savedSales', JSON.stringify(next));
-      return next;
-    });
+  const handleToggleSave = async (estate) => {
+    const isSaved = savedSaleIds.includes(estate.id);
+    const next = isSaved
+      ? savedSaleIds.filter(id => id !== estate.id)
+      : [...savedSaleIds, estate.id];
+    setSavedSaleIds(next);
+    localStorage.setItem('savedSales', JSON.stringify(next));
+
+    // Keep the favorite on the account as well, so it shows on My Calendar on any device.
+    if (!user) return;
+    try {
+      const existing = await base44.entities.Connection.filter({
+        connected_user_id: user.id,
+        connection_type: 'favorite',
+        source: estate.id,
+      });
+      if (isSaved) {
+        if (existing[0]) await base44.entities.Connection.delete(existing[0].id);
+      } else if (!existing[0] && estate.operator_id) {
+        await base44.entities.Connection.create({
+          account_owner_id: estate.operator_id,
+          account_owner_type: 'estate_sale_operator',
+          connected_user_id: user.id,
+          connected_user_name: user.display_name || user.full_name || '',
+          connected_user_email: user.email,
+          connection_type: 'favorite',
+          source: estate.id,
+        });
+      }
+    } catch (e) { /* favorite still saved on this device */ }
   };
 
   useEffect(() => {

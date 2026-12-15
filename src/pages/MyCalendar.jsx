@@ -5,12 +5,14 @@ import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar as CalendarIcon, MapPin, Trash2, ChevronLeft, ChevronRight, Clock, ArrowRight, Home } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, Trash2, ChevronLeft, ChevronRight, Clock, ArrowRight, Home, Heart } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, isToday, addMonths, subMonths } from 'date-fns';
 
 export default function MyCalendar() {
   const [user, setUser] = useState(null);
   const [entries, setEntries] = useState([]);
+  // Favorited sales show up here automatically, so a favorite is a planned visit.
+  const [favoriteEntries, setFavoriteEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
@@ -27,12 +29,63 @@ export default function MyCalendar() {
         return;
       }
       setUser(userData);
-      const calendarEntries = await base44.entities.UserCalendarEntry.filter(
-        { user_id: userData.id },
-        '-added_date',
-        200
-      );
+
+      const [calendarPage, connections] = await Promise.all([
+        base44.entities.UserCalendarEntry.filter(
+          { user_id: userData.id },
+          { sort: '-added_date', limit: 200 }
+        ),
+        base44.entities.Connection.filter({
+          connected_user_id: userData.id,
+          connection_type: 'favorite',
+        }),
+      ]);
+      const calendarEntries = Array.isArray(calendarPage) ? calendarPage : (calendarPage?.items || []);
       setEntries(calendarEntries);
+
+      // Favorites show up on the calendar automatically. They are saved either as a
+      // favorite connection on the sale or in this device's saved list, so both are
+      // read; a sale already added to the calendar by hand is not listed twice.
+      const onCalendar = new Set(calendarEntries.map(e => e.sale_id));
+      const favoriteBySaleId = {};
+      connections.forEach(c => {
+        if (c.source && !onCalendar.has(c.source)) favoriteBySaleId[c.source] = c.id;
+      });
+      try {
+        const savedIds = JSON.parse(localStorage.getItem('savedSales') || '[]');
+        savedIds.forEach(id => {
+          if (id && !onCalendar.has(id) && favoriteBySaleId[id] === undefined) {
+            favoriteBySaleId[id] = null;
+          }
+        });
+      } catch (e) { /* storage unavailable */ }
+
+      const favoriteSaleIds = Object.keys(favoriteBySaleId);
+      const favoriteSales = await Promise.all(
+        favoriteSaleIds.map(id =>
+          base44.entities.EstateSale.filter({ id })
+            .then(res => (Array.isArray(res) ? res[0] : res?.items?.[0]))
+            .catch(() => null)
+        )
+      );
+      setFavoriteEntries(
+        favoriteSales
+          .map((sale, i) => {
+            if (!sale || !(sale.sale_dates || []).length) return null;
+            const addr = sale.property_address || {};
+            return {
+              id: `favorite-${sale.id}`,
+              favorite_connection_id: favoriteBySaleId[favoriteSaleIds[i]],
+              sale_id: sale.id,
+              sale_title: sale.title || '',
+              sale_operator_name: sale.operator_name || '',
+              sale_address: [addr.street, addr.city, addr.state, addr.zip].filter(Boolean).join(', '),
+              sale_dates: sale.sale_dates || [],
+              is_favorite: true,
+            };
+          })
+          .filter(Boolean)
+      );
     } catch (e) {
       console.error('Error loading calendar:', e);
     } finally {
@@ -40,9 +93,21 @@ export default function MyCalendar() {
     }
   };
 
-  const handleRemove = async (entryId) => {
-    await base44.entities.UserCalendarEntry.delete(entryId);
-    setEntries(prev => prev.filter(e => e.id !== entryId));
+  const handleRemove = async (entry) => {
+    if (entry.is_favorite) {
+      // It is on the calendar because it is a favorite, so removing it un-favorites it.
+      try {
+        const saved = JSON.parse(localStorage.getItem('savedSales') || '[]');
+        localStorage.setItem('savedSales', JSON.stringify(saved.filter(id => id !== entry.sale_id)));
+      } catch (e) { /* storage unavailable */ }
+      if (entry.favorite_connection_id) {
+        await base44.entities.Connection.delete(entry.favorite_connection_id);
+      }
+      setFavoriteEntries(prev => prev.filter(e => e.id !== entry.id));
+      return;
+    }
+    await base44.entities.UserCalendarEntry.delete(entry.id);
+    setEntries(prev => prev.filter(e => e.id !== entry.id));
   };
 
   // Build calendar grid
@@ -52,10 +117,13 @@ export default function MyCalendar() {
   const calendarEnd = endOfWeek(monthEnd);
   const calendarDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
 
+  // Everything planned: sales added by hand plus favorited sales
+  const allEntries = useMemo(() => [...entries, ...favoriteEntries], [entries, favoriteEntries]);
+
   // Map sale dates to entries for quick lookup
   const dateEntryMap = useMemo(() => {
     const map = {};
-    entries.forEach(entry => {
+    allEntries.forEach(entry => {
       (entry.sale_dates || []).forEach(sd => {
         if (!sd.date) return;
         const key = sd.date;
@@ -64,7 +132,7 @@ export default function MyCalendar() {
       });
     });
     return map;
-  }, [entries]);
+  }, [allEntries]);
 
   const hasSalesOnDay = (day) => {
     const key = format(day, 'yyyy-MM-dd');
@@ -81,7 +149,7 @@ export default function MyCalendar() {
 
   // Upcoming entries (from today forward)
   const today = format(new Date(), 'yyyy-MM-dd');
-  const upcomingEntries = entries.filter(entry =>
+  const upcomingEntries = allEntries.filter(entry =>
     (entry.sale_dates || []).some(sd => sd.date >= today)
   );
 
@@ -198,7 +266,12 @@ export default function MyCalendar() {
                       <CardContent className="p-3">
                         <div className="flex items-start justify-between gap-2">
                           <Link to={`/EstateSaleDetail?id=${entry.sale_id}`} className="flex-1 min-w-0">
-                            <h4 className="font-semibold text-sm text-slate-800 truncate">{entry.sale_title}</h4>
+                            <h4 className="font-semibold text-sm text-slate-800 truncate">
+                              {entry.sale_title}
+                              {entry.is_favorite && (
+                                <Heart className="inline w-3 h-3 ml-1 -mt-0.5 text-rose-500" />
+                              )}
+                            </h4>
                             {entry.sale_operator_name && (
                               <p className="text-xs text-orange-600 mt-0.5">{entry.sale_operator_name}</p>
                             )}
@@ -219,7 +292,7 @@ export default function MyCalendar() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-slate-400 hover:text-red-500 flex-shrink-0"
-                            onClick={() => handleRemove(entry.id)}
+                            onClick={() => handleRemove(entry)}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -243,7 +316,7 @@ export default function MyCalendar() {
             <div className="text-center py-10 bg-white rounded-xl">
               <CalendarIcon className="w-10 h-10 text-slate-300 mx-auto mb-2" />
               <p className="text-sm text-slate-400">No upcoming sales in your calendar</p>
-              <p className="text-xs text-slate-400 mt-1">Browse estate sales and tap "Add to Calendar"</p>
+              <p className="text-xs text-slate-400 mt-1">Favorite a sale, or tap "Add to Calendar" on it</p>
               <Button variant="outline" size="sm" className="mt-3" asChild><Link to="/">Browse Sales <ArrowRight className="w-3 h-3 ml-1" /></Link></Button>
             </div>
           ) : (
@@ -256,7 +329,12 @@ export default function MyCalendar() {
                       <div className="flex items-start justify-between gap-2">
                         <Link to={`/EstateSaleDetail?id=${entry.sale_id}`} className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="font-semibold text-sm text-slate-800 truncate">{entry.sale_title}</h4>
+                            <h4 className="font-semibold text-sm text-slate-800 truncate">
+                              {entry.sale_title}
+                              {entry.is_favorite && (
+                                <Heart className="inline w-3 h-3 ml-1 -mt-0.5 text-rose-500" />
+                              )}
+                            </h4>
                             {nextDate && (
                               <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-orange-50 text-orange-600 border-orange-200 flex-shrink-0">
                                 {format(new Date(nextDate.date + 'T00:00:00'), 'MMM d')}
@@ -277,7 +355,7 @@ export default function MyCalendar() {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-slate-400 hover:text-red-500 flex-shrink-0"
-                          onClick={() => handleRemove(entry.id)}
+                          onClick={() => handleRemove(entry)}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
