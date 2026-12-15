@@ -1,8 +1,13 @@
 // Inspired by react-hot-toast library
 import { useState, useEffect } from "react";
 
-const TOAST_LIMIT = 20;
-const TOAST_REMOVE_DELAY = 1000000;
+const TOAST_LIMIT = 3;
+// How long a dismissed toast stays in state before it is removed. Short, because
+// these toasts are plain divs (no Radix timer), so removal is what hides them.
+const TOAST_REMOVE_DELAY = 400;
+// Default time on screen before a toast dismisses itself. Pass duration: Infinity
+// to keep one until the user closes it.
+const TOAST_DEFAULT_DURATION = 4000;
 
 const actionTypes = {
   ADD_TOAST: "ADD_TOAST",
@@ -134,6 +139,11 @@ function toast({ ...props }) {
     },
   });
 
+  const duration = props.duration ?? TOAST_DEFAULT_DURATION;
+  if (duration !== Infinity) {
+    setTimeout(dismiss, duration);
+  }
+
   return {
     id,
     dismiss,
@@ -161,4 +171,4 @@ function useToast() {
   };
 }
 
-export { useToast, toast }; 
+export { useToast, toast };
