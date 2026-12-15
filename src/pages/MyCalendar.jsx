@@ -5,10 +5,12 @@ import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Clock, ArrowRight, Home, Heart } from 'lucide-react';
+import { Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, ArrowRight, Home, Heart } from 'lucide-react';
 import CalendarAddress from '@/components/calendar/CalendarAddress';
+import CalendarEntryRow from '@/components/calendar/CalendarEntryRow';
+import CalendarViewToggle from '@/components/calendar/CalendarViewToggle';
 import { isSaleAddressVisible } from '@/utils/saleAddressUtils';
-import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, isToday, addMonths, subMonths } from 'date-fns';
+import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, isToday, addMonths, subMonths, addDays } from 'date-fns';
 
 export default function MyCalendar() {
   const [user, setUser] = useState(null);
@@ -18,6 +20,7 @@ export default function MyCalendar() {
   const [loading, setLoading] = useState(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
+  const [view, setView] = useState('month');
 
   useEffect(() => {
     loadData();
@@ -170,6 +173,31 @@ export default function MyCalendar() {
   const selectedDateStr = selectedDate ? format(selectedDate, 'yyyy-MM-dd') : null;
   const selectedDateEntries = selectedDateStr ? (dateEntryMap[selectedDateStr] || []) : [];
 
+  // Month, week and day all centre on the chosen day (today until one is picked).
+  const anchorDate = selectedDate || new Date();
+  const anchorKey = format(anchorDate, 'yyyy-MM-dd');
+  const anchorEntries = dateEntryMap[anchorKey] || [];
+  const weekDays = eachDayOfInterval({ start: startOfWeek(anchorDate), end: endOfWeek(anchorDate) });
+
+  const periodLabel = view === 'month'
+    ? format(currentMonth, 'MMMM yyyy')
+    : view === 'week'
+      ? `${format(startOfWeek(anchorDate), 'MMM d')} – ${format(endOfWeek(anchorDate), 'MMM d')}`
+      : format(anchorDate, 'EEEE, MMMM d');
+
+  const shiftPeriod = (direction) => {
+    if (view === 'month') {
+      setCurrentMonth(prev => (direction > 0 ? addMonths(prev, 1) : subMonths(prev, 1)));
+    } else {
+      setSelectedDate(addDays(anchorDate, view === 'week' ? direction * 7 : direction));
+    }
+  };
+
+  const handleViewChange = (next) => {
+    if (next === 'month') setCurrentMonth(anchorDate);
+    setView(next);
+  };
+
   // Upcoming entries (from today forward)
   const today = format(new Date(), 'yyyy-MM-dd');
   const upcomingEntries = allEntries.filter(entry =>
@@ -198,29 +226,22 @@ export default function MyCalendar() {
           <Button variant="ghost" size="sm" className="text-slate-600" asChild><Link to="/"><Home className="w-4 h-4 mr-1" /> Home</Link></Button>
         </div>
 
-        {/* Month Navigation */}
-        <div className="flex items-center justify-between mb-3 bg-white rounded-xl p-2 shadow-sm">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setCurrentMonth(prev => subMonths(prev, 1))}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <h2 className="text-base font-semibold text-slate-700">
-            {format(currentMonth, 'MMMM yyyy')}
-          </h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setCurrentMonth(prev => addMonths(prev, 1))}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </Button>
+        {/* Period navigation + view toggle */}
+        <div className="space-y-2 mb-3">
+          <div className="flex items-center justify-between bg-white rounded-xl p-2 shadow-sm">
+            <Button variant="ghost" size="sm" onClick={() => shiftPeriod(-1)}>
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <h2 className="text-base font-semibold text-slate-700">{periodLabel}</h2>
+            <Button variant="ghost" size="sm" onClick={() => shiftPeriod(1)}>
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+          <CalendarViewToggle view={view} onChange={handleViewChange} />
         </div>
 
-        {/* Calendar Grid */}
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden mb-4">
+        {/* Calendar Grid (month view) */}
+        <div className={`bg-white rounded-xl shadow-sm overflow-hidden mb-4 ${view === 'month' ? '' : 'hidden'}`}>
           {/* Day headers */}
           <div className="grid grid-cols-7 text-center py-2 bg-slate-50 border-b">
             {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
@@ -269,8 +290,8 @@ export default function MyCalendar() {
           </div>
         </div>
 
-        {/* Selected Day View */}
-        {selectedDate && (
+        {/* Selected Day View (month view) */}
+        {view === 'month' && selectedDate && (
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
               <CalendarIcon className="w-4 h-4 text-orange-500" />
@@ -282,43 +303,58 @@ export default function MyCalendar() {
               </p>
             ) : (
               <div className="space-y-2">
-                {selectedDateEntries.map(entry => {
-                  const dateInfo = (entry.sale_dates || []).find(sd => sd.date === selectedDateStr);
-                  return (
-                    <Card key={entry.id} className="overflow-hidden">
-                      <CardContent className="p-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <Link to={`/EstateSaleDetail?id=${entry.sale_id}`} className="flex-1 min-w-0">
-                            <h4 className="font-semibold text-sm text-slate-800 truncate">
-                              {entry.sale_title}
-                              {entry.is_favorite && (
-                                <Heart className="inline w-3 h-3 ml-1 -mt-0.5 text-rose-500" />
-                              )}
-                            </h4>
-                            {entry.sale_operator_name && (
-                              <p className="text-xs text-orange-600 mt-0.5">{entry.sale_operator_name}</p>
-                            )}
-                            <CalendarAddress line={entry.address_line} short={entry.address_short} />
-                            {dateInfo?.start_time && (
-                              <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                {dateInfo.start_time}{dateInfo.end_time ? ` - ${dateInfo.end_time}` : ''}
-                              </p>
-                            )}
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-slate-400 hover:text-red-500 flex-shrink-0"
-                            onClick={() => handleRemove(entry)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+                {selectedDateEntries.map(entry => (
+                  <CalendarEntryRow key={entry.id} entry={entry} dateKey={selectedDateStr} onRemove={handleRemove} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Week view */}
+        {view === 'week' && (
+          <div className="bg-white rounded-xl shadow-sm p-3 mb-4 space-y-3">
+            {weekDays.map(day => {
+              const key = format(day, 'yyyy-MM-dd');
+              const list = dateEntryMap[key] || [];
+              return (
+                <div key={key}>
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className={`text-xs font-semibold ${isToday(day) ? 'text-orange-600' : 'text-slate-600'}`}>
+                      {format(day, 'EEE, MMM d')}
+                    </span>
+                    {isToday(day) && (
+                      <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-orange-50 text-orange-600 border-orange-200">Today</Badge>
+                    )}
+                    {list.length > 0 && (
+                      <span className="text-[10px] text-slate-400">{list.length} {list.length === 1 ? 'sale' : 'sales'}</span>
+                    )}
+                  </div>
+                  {list.length === 0 ? (
+                    <p className="text-xs text-slate-300 pl-1">No sales</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {list.map(entry => (
+                        <CalendarEntryRow key={`${key}-${entry.id}`} entry={entry} dateKey={key} onRemove={handleRemove} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Day view */}
+        {view === 'day' && (
+          <div className="mb-4">
+            {anchorEntries.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-6 bg-white rounded-xl">No sales on this day</p>
+            ) : (
+              <div className="space-y-2">
+                {anchorEntries.map(entry => (
+                  <CalendarEntryRow key={entry.id} entry={entry} dateKey={anchorKey} onRemove={handleRemove} />
+                ))}
               </div>
             )}
           </div>
