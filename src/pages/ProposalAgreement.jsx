@@ -28,6 +28,7 @@ export default function ProposalAgreement() {
   const [data, setData] = useState(null);
   const [notice, setNotice] = useState(null);
   const [showContractBuilder, setShowContractBuilder] = useState(false);
+  const [editingContract, setEditingContract] = useState(null);
   const [showAgreementBuilder, setShowAgreementBuilder] = useState(false);
   const [skipBusy, setSkipBusy] = useState(null);
 
@@ -171,7 +172,7 @@ export default function ProposalAgreement() {
             No contract on file yet — UNKNOWN, not "none needed". Start the standard contract: client, property, sale dates, commission and deposit are filled in from your records, and you can edit any wording.
           </p>
         )}
-        {proposals.map(p => <ContractCard key={p.id} contract={p} deal={deal} onChanged={notify} />)}
+        {proposals.map(p => <ContractCard key={p.id} contract={p} deal={deal} onChanged={notify} onEdit={setEditingContract} />)}
       </section>
 
       <AgreementReadiness readiness={readiness} onSkip={skipArea} onUnskip={unskipArea} busyAreaId={skipBusy} onAction={readinessAction} />
@@ -220,6 +221,18 @@ export default function ProposalAgreement() {
             nextVersion={nextProposalVersion(proposals)}
             onDone={(msg) => { setShowContractBuilder(false); notify(msg); }}
             onClose={() => setShowContractBuilder(false)}
+          />
+        )}
+      </Dialog>
+
+      <Dialog open={!!editingContract} onOpenChange={(v) => { if (!v) setEditingContract(null); }}>
+        {editingContract && (
+          <ContractBuilder
+            sale={sale} deal={deal} preparedBy={me?.full_name || ''}
+            contract={editingContract}
+            nextVersion={editingContract.version}
+            onDone={(msg) => { setEditingContract(null); notify(msg); }}
+            onClose={() => setEditingContract(null)}
           />
         )}
       </Dialog>

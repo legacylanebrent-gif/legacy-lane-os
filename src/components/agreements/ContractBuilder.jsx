@@ -14,15 +14,19 @@ import { baseContractText } from './baseContract';
 // dates, commission, deposit). The text is fully editable; typing keeps the
 // operator's wording, and "Refill from records" re-merges on request.
 
-export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, onDone, onClose }) {
+export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, contract, onDone, onClose }) {
+  // Editing an existing draft keeps its version number; a new contract gets the next one.
+  const existing = contract?.snapshot || null;
+  const version = contract?.version || nextVersion;
   const [saving, setSaving] = useState(null);
-  const [deposit, setDeposit] = useState('$0');
-  const [commissionRate, setCommissionRate] = useState(deal?.commission_rate ?? '');
+  const [deposit, setDeposit] = useState(existing?.deposit ?? '$0');
+  const [commissionRate, setCommissionRate] = useState(existing?.compensation?.commission_rate ?? deal?.commission_rate ?? '');
   const [edited, setEdited] = useState(false);
 
   const build = (dep, rate) => baseContractText({ sale, deal, preparedBy, deposit: dep, commissionRate: rate });
 
-  const [body, setBody] = useState(() => build(deposit, commissionRate));
+  const [body, setBody] = useState(() => existing?.contract_text
+    || build(existing?.deposit ?? '$0', existing?.compensation?.commission_rate ?? deal?.commission_rate ?? ''));
 
   const refill = (dep, rate) => {
     setDeposit(dep);
@@ -43,20 +47,27 @@ export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, o
         deposit,
         contract_text: body,
       };
-      await base44.entities.SaleProposal.create({
-        operator_id: sale.operator_id,
-        sale_id: sale.id,
-        deal_id: deal?.id || '',
-        company_id: sale.company_id || '',
-        sale_team_ids: sale.sale_team || [],
+      const payload = {
         status: finalize ? 'FINALIZED' : 'DRAFT',
-        version: nextVersion,
         snapshot,
         finalized_at: finalize ? new Date().toISOString() : null,
-      });
+      };
+      if (contract) {
+        await base44.entities.SaleProposal.update(contract.id, payload);
+      } else {
+        await base44.entities.SaleProposal.create({
+          operator_id: sale.operator_id,
+          sale_id: sale.id,
+          deal_id: deal?.id || '',
+          company_id: sale.company_id || '',
+          sale_team_ids: sale.sale_team || [],
+          version,
+          ...payload,
+        });
+      }
       onDone(finalize
-        ? `Contract v${nextVersion} finalized — this version is now frozen for signature.`
-        : `Contract v${nextVersion} saved as draft.`);
+        ? `Contract v${version} finalized — this version is now frozen for signature.`
+        : `Contract v${version} saved as draft.`);
     } catch (e) {
       console.error(e);
       alert('Could not save the contract.');
@@ -68,7 +79,7 @@ export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, o
   return (
     <DialogContent className="max-w-3xl max-h-[90dvh] flex flex-col gap-0 p-0">
       <DialogHeader className="flex-shrink-0 px-4 pt-4 pb-2 pr-10">
-        <DialogTitle>Standard Estate Sale Contract — version {nextVersion}</DialogTitle>
+        <DialogTitle>Standard Estate Sale Contract — {contract ? `editing version ${version}` : `version ${version}`}</DialogTitle>
         <p className="text-xs text-slate-500">Filled in from this sale's records. Edit any wording before finalizing; blanks are facts still missing. Your wording, not legal advice.</p>
       </DialogHeader>
 
@@ -115,7 +126,7 @@ export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, o
           {saving === 'draft' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Draft
         </Button>
         <Button className="bg-orange-600 hover:bg-orange-700" disabled={!!saving} onClick={() => save(true)}>
-          {saving === 'finalize' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />} Finalize v{nextVersion}
+          {saving === 'finalize' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />} Finalize v{version}
         </Button>
       </div>
     </DialogContent>

@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, FileDown, Eye, CheckCircle2, XCircle, Lock } from 'lucide-react';
+import { Loader2, FileDown, Eye, CheckCircle2, XCircle, Lock, Pencil } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { PROPOSAL_STATUS } from './proposalModel';
 import { downloadContractPdf } from './contractPdf';
@@ -15,7 +15,7 @@ import { downloadContractPdf } from './contractPdf';
 
 const money = (n) => (n == null || n === '' ? null : `$${Number(n).toLocaleString()}`);
 
-export default function ContractCard({ contract, deal, onChanged }) {
+export default function ContractCard({ contract, deal, onChanged, onEdit }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(null);
   const [signing, setSigning] = useState(false);
@@ -84,6 +84,9 @@ export default function ContractCard({ contract, deal, onChanged }) {
             {contract.finalized_at && <span className="text-xs text-slate-400">finalized {new Date(contract.finalized_at).toLocaleDateString()}</span>}
           </div>
           <div className="flex flex-wrap gap-2">
+            {contract.status === 'DRAFT' && onEdit && (
+              <Button size="sm" variant="outline" onClick={() => onEdit(contract)}><Pencil className="w-3.5 h-3.5 mr-1" />Edit</Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => setShow(x => !x)}><Eye className="w-3.5 h-3.5 mr-1" />{show ? 'Hide' : 'Preview'}</Button>
             <Button size="sm" variant="outline" onClick={() => downloadContractPdf(contract)}><FileDown className="w-3.5 h-3.5 mr-1" />PDF</Button>
           </div>
