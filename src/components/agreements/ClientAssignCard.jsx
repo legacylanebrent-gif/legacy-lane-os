@@ -22,7 +22,10 @@ export default function ClientAssignCard({ sale, deal, authorities, user, onAssi
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-slate-800">Client on this sale</span>
+            <span className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+              <span className="w-5 h-5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold flex items-center justify-center flex-shrink-0">1</span>
+              Client on this sale
+            </span>
             {primary?.verification_status === 'VERIFIED' && (
               <Badge className="bg-emerald-100 text-emerald-700 border-emerald-300 text-[10px]">DECISION-MAKER</Badge>
             )}

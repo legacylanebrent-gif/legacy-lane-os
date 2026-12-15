@@ -160,12 +160,10 @@ export default function ProposalAgreement() {
 
       <ClientAssignCard sale={sale} deal={deal} authorities={authorities} user={me} onAssigned={notify} />
 
-      <AgreementReadiness readiness={readiness} onSkip={skipArea} onUnskip={unskipArea} busyAreaId={skipBusy} onAction={readinessAction} />
-
       {/* ── STANDARD CONTRACT ── */}
       <section id="contract-section" className="space-y-3 scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><FileText className="w-4 h-4 text-orange-500" />Standard Contract <span className="text-xs font-normal text-slate-400">versioned, by date</span></h2>
+          <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold flex items-center justify-center flex-shrink-0">2</span><FileText className="w-4 h-4 text-orange-500" />Standard Contract <span className="text-xs font-normal text-slate-400">versioned, by date</span></h2>
           <Button size="sm" className="bg-orange-600 hover:bg-orange-700" onClick={() => setShowContractBuilder(true)}><Plus className="w-3.5 h-3.5 mr-1" />{proposals.length ? 'New Version' : 'Start Contract'}</Button>
         </div>
         {proposals.length === 0 && (
@@ -176,10 +174,12 @@ export default function ProposalAgreement() {
         {proposals.map(p => <ContractCard key={p.id} contract={p} deal={deal} onChanged={notify} />)}
       </section>
 
+      <AgreementReadiness readiness={readiness} onSkip={skipArea} onUnskip={unskipArea} busyAreaId={skipBusy} onAction={readinessAction} />
+
       {/* ── AGREEMENT ── */}
       <section id="agreement-section" className="space-y-3 scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><FileSignature className="w-4 h-4 text-orange-500" />Estate Sale Contract <span className="text-xs font-normal text-slate-400">versioned agreement snapshots</span></h2>
+          <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold flex items-center justify-center flex-shrink-0">3</span><FileSignature className="w-4 h-4 text-orange-500" />Estate Sale Contract <span className="text-xs font-normal text-slate-400">versioned agreement snapshots</span></h2>
           <div className="flex items-center gap-2">
             {!acceptedProposal && <Badge variant="outline" className="text-xs">Requires a signed contract</Badge>}
             <Button size="sm" disabled={!acceptedProposal || !templates.length} onClick={() => setShowAgreementBuilder(true)} title={!acceptedProposal ? 'Sign the standard contract first' : (!templates.length ? 'Store an AGREEMENT template in Business Documents first' : '')}>

@@ -41,9 +41,9 @@ export const BASE_CONTRACT_TEMPLATE = `This Agreement is made this day of {{CONT
 
 Agreement is by and between {{COMPANY_NAME}} and {{CLIENT_NAME}} (Estate Owner/POA/executor) who hereby warrants that he/she is:
 
-    : the legal Owner of the property (hereafter referred to as "Client") or is
+    [  ]  the legal Owner of the property (hereafter referred to as "Client") or is
 
-    : the "Personal Representative" of an Estate (hereafter referred to as "Client") and as evidence of your authority to administer the estate, you agree to supply a copy of one of the following: "Property Deed," "Letters Testamentary," "Letters of Administration with Will Annexed," or "Letters of Administration."
+    [  ]  the "Personal Representative" of an Estate (hereafter referred to as "Client") and as evidence of your authority to administer the estate, you agree to supply a copy of one of the following: "Property Deed," "Letters Testamentary," "Letters of Administration with Will Annexed," or "Letters of Administration."
 
 The terms applicable to this Agreement are as follows:
 
@@ -81,7 +81,7 @@ We reserve the right to sell something to a customer before the LIVE sale in cer
 
 {{COMPANY_NAME}} requests a house key, lockbox number or access through the garage while preparing for the sale. Access will be needed no later than 3 days prior to the sale. Our preference is to have access 7 days prior to the sale for preparation and marketing purposes.
 
-    : I agree to all the terms in the above PAYMENT AGREEMENT section.
+    [  ]  I agree to all the terms in the above PAYMENT AGREEMENT section.
 
 PROCEEDS AGREEMENT
 
@@ -93,13 +93,13 @@ Any disbursements among other stakeholders in this agreement are the responsibil
 
 After the live sale ends, the remaining items may be sold online at the discretion of {{COMPANY_NAME}}. At the completion of the sale, {{COMPANY_NAME}} will document the items that will go onto the ecommerce store for continued sales efforts. As sales are made online, the seller will be notified and a commission payout will be completed at the end of the current month. All proceeds will be added together for one lump sum payment.
 
-    : I agree to all the terms in the above PROCEEDS AGREEMENT section.
+    [  ]  I agree to all the terms in the above PROCEEDS AGREEMENT section.
 
 CANCELLATION POLICY
 
 If the client requests to cancel the sale within 14 days of the set date on this contract, the deposit will not be returned. If the client requests to cancel the sale more than 14 days prior to the sale date, we will return the deposit within 7 business days.
 
-    : I agree to all the terms in the above CANCELLATION POLICY section.
+    [  ]  I agree to all the terms in the above CANCELLATION POLICY section.
 
 HELD-HARMLESS AGREEMENT
 
@@ -109,13 +109,13 @@ All liability is released for any illness or harm from visitors in your home. Al
 
 If any provision of this Agreement should later be deemed to be invalid or unenforceable, the balance of this Agreement shall remain in full force and effect.
 
-    : I agree to all the terms in the above HELD-HARMLESS section.
+    [  ]  I agree to all the terms in the above HELD-HARMLESS section.
 
 I have read the above and do agree to abide by the same.
 
 ACCEPTED AND AGREED TO this {{CONTRACT_DATE}}
 
-PRINTED CLIENT NAME: ___________________________________________ (owner)
+PRINTED CLIENT NAME: {{CLIENT_NAME}} (owner)
 
 SIGNATURE OF CLIENT: __________________________________________
 
@@ -125,7 +125,7 @@ SIGNATURE OF REPRESENTATIVE: __________________________________
 
 CLIENT INFORMATION
 
-Name(s): ______________________________________________________________________
+Name(s): {{CLIENT_NAME}}
 
 Email: _________________________________________  Phone(s): _______________________________
 
