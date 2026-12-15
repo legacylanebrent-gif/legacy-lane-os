@@ -5,7 +5,9 @@ import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar as CalendarIcon, MapPin, Trash2, ChevronLeft, ChevronRight, Clock, ArrowRight, Home, Heart } from 'lucide-react';
+import { Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Clock, ArrowRight, Home, Heart } from 'lucide-react';
+import CalendarAddress from '@/components/calendar/CalendarAddress';
+import { isSaleAddressVisible } from '@/utils/saleAddressUtils';
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, isToday, addMonths, subMonths } from 'date-fns';
 
 export default function MyCalendar() {
@@ -41,12 +43,12 @@ export default function MyCalendar() {
         }),
       ]);
       const calendarEntries = Array.isArray(calendarPage) ? calendarPage : (calendarPage?.items || []);
-      setEntries(calendarEntries);
 
       // Favorites show up on the calendar automatically. They are saved either as a
       // favorite connection on the sale or in this device's saved list, so both are
       // read; a sale already added to the calendar by hand is not listed twice.
-      const onCalendar = new Set(calendarEntries.map(e => e.sale_id));
+      const onCalendarIds = calendarEntries.map(e => e.sale_id).filter(Boolean);
+      const onCalendar = new Set(onCalendarIds);
       const favoriteBySaleId = {};
       connections.forEach(c => {
         if (c.source && !onCalendar.has(c.source)) favoriteBySaleId[c.source] = c.id;
@@ -60,26 +62,47 @@ export default function MyCalendar() {
         });
       } catch (e) { /* storage unavailable */ }
 
+      // One read of every sale on this calendar — the favorites plus any sale added
+      // by hand — so each card can tell whether its street address is public yet.
+      const allSaleIds = [...new Set([...Object.keys(favoriteBySaleId), ...onCalendarIds])];
+      const salesById = {};
+      if (allSaleIds.length) {
+        const saleResults = await base44.entities.EstateSale.filter(
+          { id: { $in: allSaleIds } },
+          { limit: 500 }
+        );
+        const saleList = Array.isArray(saleResults) ? saleResults : (saleResults?.items || []);
+        saleList.forEach(sale => { salesById[sale.id] = sale; });
+      }
+
+      // A sale's street address stays private until 24 hours before it starts.
+      const addressFields = (saleId, savedAddress) => {
+        const sale = salesById[saleId];
+        if (!sale) return { address_line: savedAddress || null, address_short: null };
+        const canSeePrivate = sale.operator_id === userData.id || (sale.sale_team || []).includes(userData.id);
+        const addr = sale.property_address || {};
+        const full = [addr.street, addr.city, addr.state, addr.zip].filter(Boolean).join(', ');
+        const short = [addr.city, addr.state].filter(Boolean).join(', ');
+        return isSaleAddressVisible(sale, { canSeePrivate })
+          ? { address_line: full || savedAddress || null, address_short: null }
+          : { address_line: null, address_short: short || null };
+      };
+
+      setEntries(calendarEntries.map(e => ({ ...e, ...addressFields(e.sale_id, e.sale_address) })));
+
       const favoriteSaleIds = Object.keys(favoriteBySaleId);
-      const favoriteSales = await Promise.all(
-        favoriteSaleIds.map(id =>
-          base44.entities.EstateSale.filter({ id })
-            .then(res => (Array.isArray(res) ? res[0] : res?.items?.[0]))
-            .catch(() => null)
-        )
-      );
       setFavoriteEntries(
-        favoriteSales
-          .map((sale, i) => {
+        favoriteSaleIds
+          .map(id => {
+            const sale = salesById[id];
             if (!sale || !(sale.sale_dates || []).length) return null;
-            const addr = sale.property_address || {};
             return {
               id: `favorite-${sale.id}`,
-              favorite_connection_id: favoriteBySaleId[favoriteSaleIds[i]],
+              favorite_connection_id: favoriteBySaleId[id],
               sale_id: sale.id,
               sale_title: sale.title || '',
               sale_operator_name: sale.operator_name || '',
-              sale_address: [addr.street, addr.city, addr.state, addr.zip].filter(Boolean).join(', '),
+              ...addressFields(sale.id, null),
               sale_dates: sale.sale_dates || [],
               is_favorite: true,
             };
@@ -275,12 +298,7 @@ export default function MyCalendar() {
                             {entry.sale_operator_name && (
                               <p className="text-xs text-orange-600 mt-0.5">{entry.sale_operator_name}</p>
                             )}
-                            {entry.sale_address && (
-                              <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                                <MapPin className="w-3 h-3 flex-shrink-0" />
-                                <span className="truncate">{entry.sale_address}</span>
-                              </p>
-                            )}
+                            <CalendarAddress line={entry.address_line} short={entry.address_short} />
                             {dateInfo?.start_time && (
                               <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
@@ -344,12 +362,7 @@ export default function MyCalendar() {
                           {entry.sale_operator_name && (
                             <p className="text-xs text-orange-600 mt-0.5">{entry.sale_operator_name}</p>
                           )}
-                          {entry.sale_address && (
-                            <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                              <MapPin className="w-3 h-3 flex-shrink-0" />
-                              <span className="truncate">{entry.sale_address}</span>
-                            </p>
-                          )}
+                          <CalendarAddress line={entry.address_line} short={entry.address_short} />
                         </Link>
                         <Button
                           variant="ghost"
