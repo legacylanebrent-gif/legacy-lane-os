@@ -84,6 +84,7 @@ export default function ContractBuilder({ sale, deal, preparedBy, nextVersion, c
         <DialogTitle>Standard Estate Sale Contract — {contract ? `editing version ${version}` : `version ${version}`}</DialogTitle>
         <p className="text-xs text-slate-500">Filled in from this sale's records. Edit any wording before finalizing; blanks are facts still missing. Your wording, not legal advice.</p>
         {!contract && <p className="text-[11px] text-slate-500">Using: {standardContractLabel(standard)}</p>}
+        <p className="text-[11px] text-amber-700">EstateSalen accepts zero liability for this contract. Have your attorney review it before it is signed.</p>
       </DialogHeader>
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-3 px-4 pb-4">

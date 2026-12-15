@@ -11,6 +11,7 @@ import {
   CONTRACT_TEMPLATES, CONTRACT_MERGE_FIELDS, DEFAULT_CONTRACT_TEMPLATE_ID,
   readablePreview, standardContractLabel,
 } from '@/components/agreements/contractTemplates';
+import ContractLiabilityWaiver, { LIABILITY_WAIVER_VERSION } from '@/components/profile/ContractLiabilityWaiver';
 
 // MY CONTRACT — the operator's standard estate sale contract. They either pick one
 // of the three renditions EstateSalen offers or upload their own; that choice is
@@ -30,6 +31,7 @@ export default function ContractSettingsTab({ user }) {
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState('');
+  const [agreed, setAgreed] = useState(false);
 
   useEffect(() => { load(); }, [user?.id]);
 
@@ -46,6 +48,7 @@ export default function ContractSettingsTab({ user }) {
         setBody(rec.contract_body || '');
         setFileUri(rec.file_uri || '');
         setFileName(rec.file_name || '');
+        setAgreed(!!rec.liability_acknowledged);
       }
     } catch (e) {
       console.error(e);
@@ -96,6 +99,10 @@ export default function ContractSettingsTab({ user }) {
       setNotice('Add your contract wording before saving.');
       return;
     }
+    if (!agreed) {
+      setNotice('You have to agree to the liability waiver before saving your contract.');
+      return;
+    }
     setBusy('save');
     setNotice('');
     try {
@@ -111,6 +118,10 @@ export default function ContractSettingsTab({ user }) {
         file_name: source === 'uploaded' ? fileName : '',
         updated_by_name: user.full_name || '',
         saved_at: new Date().toISOString(),
+        liability_acknowledged: true,
+        liability_acknowledged_at: new Date().toISOString(),
+        liability_acknowledged_by_name: user.full_name || '',
+        liability_waiver_version: LIABILITY_WAIVER_VERSION,
       };
       if (record) {
         await base44.entities.OperatorContractSettings.update(record.id, payload);
@@ -144,6 +155,8 @@ export default function ContractSettingsTab({ user }) {
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
+          <ContractLiabilityWaiver agreed={agreed} onChange={(v) => { setAgreed(v); if (v) setNotice(''); }} />
+
           <div className="flex items-center gap-2 text-sm">
             <span className="text-slate-500">In use now:</span>
             <Badge variant="secondary">{standardContractLabel(record)}</Badge>
@@ -237,7 +250,7 @@ export default function ContractSettingsTab({ user }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={save} disabled={!!busy} className="bg-orange-600 hover:bg-orange-700">
+            <Button onClick={save} disabled={!!busy || !agreed} className="bg-orange-600 hover:bg-orange-700">
               {busy === 'save' ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Save className="w-4 h-4 mr-1" />}
               Save my contract
             </Button>
@@ -245,8 +258,9 @@ export default function ContractSettingsTab({ user }) {
           </div>
 
           <p className="text-[11px] text-slate-500">
-            This is your own wording, not legal advice. EstateSalen only fills in facts it already holds and leaves
-            anything missing as a blank line.
+            EstateSalen only fills in facts it already holds and leaves anything missing as a blank line. EstateSalen
+            accepts zero liability for the contract you choose or upload: have your attorney review it before it is
+            signed.
           </p>
         </CardContent>
       </Card>

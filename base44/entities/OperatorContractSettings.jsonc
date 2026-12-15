@@ -1,7 +1,7 @@
 {
   "name": "OperatorContractSettings",
   "type": "object",
-  "description": "The estate sale contract an operator uses for every sale: either one of the three renditions EstateSalen offers, or the operator's own uploaded contract. One record per operator. It is the starting wording for each sale's standard contract, never a signed record and never legal advice: the sale's own contract snapshot is what a client signs, and each sale's wording can still be edited before it is finalized. An uploaded original is kept in private storage; its wording is transcribed into contract_body so it can be filled with the sale's own facts.",
+  "description": "The estate sale contract an operator uses for every sale: either one of the three renditions EstateSalen offers, or the operator's own uploaded contract. One record per operator. It is the starting wording for each sale's standard contract, never a signed record and never legal advice: the sale's own contract snapshot is what a client signs, and each sale's wording can still be edited before it is finalized. An uploaded original is kept in private storage; its wording is transcribed into contract_body so it can be filled with the sale's own facts. Saving a choice requires the operator's explicit liability waiver: EstateSalen accepts zero liability for the contract chosen or uploaded, and the operator agrees to have an attorney review it before it is signed.",
   "properties": {
     "operator_id": {
       "type": "string",
@@ -51,6 +51,24 @@
     "saved_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "liability_acknowledged": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once the operator explicitly agreed to the liability waiver. A contract cannot be saved without it."
+    },
+    "liability_acknowledged_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the operator agreed to the liability waiver."
+    },
+    "liability_acknowledged_by_name": {
+      "type": "string",
+      "description": "Name of the operator who agreed to the waiver."
+    },
+    "liability_waiver_version": {
+      "type": "string",
+      "description": "Version of the waiver wording that was agreed to, so a changed waiver can be re-acknowledged."
     }
   },
   "required": [
