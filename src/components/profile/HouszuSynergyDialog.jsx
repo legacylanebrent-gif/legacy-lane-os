@@ -31,8 +31,8 @@ const SYNERGY_POINTS = [
 export default function HouszuSynergyDialog({ open, onOpenChange }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] p-0 gap-0 overflow-hidden">
-        <DialogHeader className="p-5 sm:p-6 pb-4 border-b bg-gradient-to-r from-orange-50 to-cyan-50">
+      <DialogContent className="max-w-2xl max-h-[85dvh] p-0 gap-0 overflow-hidden flex flex-col">
+        <DialogHeader className="flex-shrink-0 p-5 sm:p-6 pb-4 border-b bg-gradient-to-r from-orange-50 to-cyan-50">
           <DialogTitle className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
             <Users className="w-5 h-5 text-orange-600 flex-shrink-0" />
             EstateSalen + Houszu
@@ -42,7 +42,7 @@ export default function HouszuSynergyDialog({ open, onOpenChange }) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-y-auto px-5 sm:px-6 py-5 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 py-5 space-y-5">
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="p-4 rounded-xl border border-orange-200 bg-orange-50/60">
               <div className="flex items-center gap-2 mb-1">
