@@ -34,23 +34,29 @@ export default function StateAreaCard({
 }) {
   const [openCounty, setOpenCounty] = useState(null);
 
+  // Every toggle is computed from the latest selection (a function patch), so
+  // tapping several counties quickly can never drop the ones picked a moment ago.
   const toggleCounty = (county) => {
     const key = countyKey(county, state);
-    const isOn = selectedCounties.includes(key);
     const countyCities = (citiesByCounty[key] || []).map((c) => cityKey(c, state));
-    onChange({
-      counties: isOn ? selectedCounties.filter((k) => k !== key) : [...selectedCounties, key],
-      cities: isOn ? selectedCities : selectedCities.filter((k) => !countyCities.includes(k)),
+    onChange((prev) => {
+      const isOn = prev.counties.includes(key);
+      return {
+        counties: isOn ? prev.counties.filter((k) => k !== key) : [...prev.counties, key],
+        cities: isOn ? prev.cities : prev.cities.filter((k) => !countyCities.includes(k)),
+      };
     });
   };
 
   const toggleCity = (county, city) => {
     const key = cityKey(city, state);
-    const isOn = selectedCities.includes(key);
-    onChange({
-      // Picking single cities narrows the county, so the whole county comes off.
-      counties: selectedCounties.filter((k) => k !== countyKey(county, state)),
-      cities: isOn ? selectedCities.filter((k) => k !== key) : [...selectedCities, key],
+    onChange((prev) => {
+      const isOn = prev.cities.includes(key);
+      return {
+        // Picking single cities narrows the county, so the whole county comes off.
+        counties: prev.counties.filter((k) => k !== countyKey(county, state)),
+        cities: isOn ? prev.cities.filter((k) => k !== key) : [...prev.cities, key],
+      };
     });
   };
 
@@ -60,12 +66,14 @@ export default function StateAreaCard({
   // Grab every city in the open county in one tap, or take them all back off.
   const toggleAllCities = (county) => {
     const keys = countyCityKeys(county);
-    const allOn = keys.length > 0 && keys.every((k) => selectedCities.includes(k));
-    onChange({
-      counties: selectedCounties.filter((k) => k !== countyKey(county, state)),
-      cities: allOn
-        ? selectedCities.filter((k) => !keys.includes(k))
-        : [...new Set([...selectedCities, ...keys])],
+    onChange((prev) => {
+      const allOn = keys.length > 0 && keys.every((k) => prev.cities.includes(k));
+      return {
+        counties: prev.counties.filter((k) => k !== countyKey(county, state)),
+        cities: allOn
+          ? prev.cities.filter((k) => !keys.includes(k))
+          : [...new Set([...prev.cities, ...keys])],
+      };
     });
   };
 
@@ -106,8 +114,6 @@ export default function StateAreaCard({
             Tap a county for all of it, or open one to pick only certain cities.
           </p>
           {(() => {
-            const activeCounties = counties.filter((c) => selectedCounties.includes(countyKey(c, state)));
-            const otherCounties = counties.filter((c) => !selectedCounties.includes(countyKey(c, state)));
             const cityCountFor = (county) => {
               const key = countyKey(county, state);
               return (selectedCities || []).filter(
@@ -142,22 +148,11 @@ export default function StateAreaCard({
               );
             };
             return (
-              <>
-                {/* Whole counties you picked stay on their own lines at the top so
-                    the city arrow is never squeezed out on a phone. */}
-                {activeCounties.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {activeCounties.map((county) => (
-                      <div key={county} className="flex items-center gap-1">
-                        {countyRow(county)}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <div className="mt-2 flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
-                  {otherCounties.map(countyRow)}
-                </div>
-              </>
+              // One stable list, in the same order every time: a county keeps its
+              // place after it is picked, so the next tap lands where it looks.
+              <div className="mt-2 flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-1">
+                {counties.map(countyRow)}
+              </div>
             );
           })()}
 

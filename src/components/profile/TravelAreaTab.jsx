@@ -172,7 +172,12 @@ export default function TravelAreaTab() {
                       selectedCities={selection.cities}
                       citiesByCounty={citiesByCounty}
                       ensureCities={ensureCities}
-                      onChange={(patch) => setSelection((prev) => ({ ...prev, ...patch }))}
+                      onChange={(patch) =>
+                        setSelection((prev) => ({
+                          ...prev,
+                          ...(typeof patch === 'function' ? patch(prev) : patch),
+                        }))
+                      }
                       onRemoveState={() => toggleState(state)}
                     />
                   ))}
