@@ -1,0 +1,50 @@
+{
+  "name": "Review Requests After Sale",
+  "description": "One day after a sale is marked completed, emails the people who checked in a link to review the company, but only when the operator has turned review requests on. Each sale is asked about once.",
+  "trigger": {
+    "condition": "${ (.trigger.changed_fields | index(\"status\") != null) and (.trigger.data.status == \"completed\") }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "EstateSale"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "review_requests_after_sale",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "wait_a_day": {
+          "wait": "P1D",
+          "then": "send_review_requests",
+          "x-base44": {
+            "title": "Wait one day",
+            "description": "Let the sale settle before asking"
+          }
+        }
+      },
+      {
+        "send_review_requests": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendSaleReviewRequests",
+            "args": {
+              "sale_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Ask attendees for a review",
+            "description": "Only when the operator approved it"
+          }
+        }
+      }
+    ]
+  }
+}

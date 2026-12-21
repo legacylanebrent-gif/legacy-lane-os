@@ -1,0 +1,62 @@
+{
+  "name": "ReviewRequestSend",
+  "type": "object",
+  "description": "One review request actually sent to one attendee of one completed sale. It exists so a sale can never ask the same crowd twice: the first record for a sale stops every later run. Written only by the server after the operator approved review requests; it holds the delivery receipt, never a review and never a rating.",
+  "properties": {
+    "operator_id": {
+      "type": "string",
+      "description": "Operator whose sale this request belongs to (access anchor)."
+    },
+    "sale_id": {
+      "type": "string",
+      "description": "Completed EstateSale the request was about. One sale is asked about once."
+    },
+    "sale_title": {
+      "type": "string"
+    },
+    "recipient_user_id": {
+      "type": "string",
+      "description": "Attendee (EstateSalen user) who was emailed."
+    },
+    "recipient_email": {
+      "type": "string"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "operator_id",
+    "sale_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

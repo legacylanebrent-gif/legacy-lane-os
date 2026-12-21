@@ -1,0 +1,73 @@
+{
+  "name": "ReviewRequestSettings",
+  "type": "object",
+  "description": "One operator's answer to a single question: after a sale is completed, may EstateSalen email the people who checked in and ask them to review the company? One record per operator. It is the operator's own approval, never an assumption: with no record, or with enabled false, no review request is ever sent. The record holds only that decision, never a recipient list.",
+  "properties": {
+    "operator_id": {
+      "type": "string",
+      "description": "Operator who owns this setting (access anchor)."
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once the operator has agreed that attendees of their completed sales may be emailed a review request."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "operator_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.operator_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

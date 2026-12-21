@@ -45,6 +45,7 @@ import EmailPreferencesTab from '@/components/profile/EmailPreferencesTab.jsx';
 import PaymentSettingsTab from '@/components/profile/PaymentSettingsTab.jsx';
 import IntegrationsTab from '@/components/profile/IntegrationsTab';
 import ContractSettingsTab from '@/components/profile/ContractSettingsTab';
+import ReviewRequestsCard from '@/components/profile/ReviewRequestsCard';
 
 const US_STATES = [
   'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA',
@@ -827,6 +828,8 @@ export default function MyProfile() {
             <Link to={createPageUrl(`BusinessProfile?id=${user?.id}`)} target="_blank" className="inline-flex items-center gap-2 text-sm text-orange-600 hover:text-orange-700 font-medium">
               <Eye className="w-4 h-4" /> View Your Public Business Page <ArrowRight className="w-3 h-3" />
             </Link>
+
+            {isOperator && <ReviewRequestsCard user={user} />}
 
             {/* Branding */}
             <Card>

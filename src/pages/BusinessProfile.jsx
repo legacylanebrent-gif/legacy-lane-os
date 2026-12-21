@@ -19,6 +19,7 @@ import { getImageSrc } from '@/utils/imageOptimizer';
 import { formatPhone } from '@/utils/formatPhone';
 import ProfileSaleCard from '@/components/company/ProfileSaleCard';
 import FollowCompanyButton from '@/components/company/FollowCompanyButton';
+import ReviewSection from '@/components/reviews/ReviewSection';
 
 export default function BusinessProfile() {
   const [business, setBusiness] = useState(null);
@@ -522,6 +523,9 @@ export default function BusinessProfile() {
             </div>
           </CardContent>
         </Card>
+        {business?.id && (
+          <ReviewSection reviewType="company" targetId={business.id} sellerId={business.id} />
+        )}
       </div>
 
       {/* Message Modal — for authenticated users */}

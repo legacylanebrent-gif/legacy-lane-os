@@ -96,6 +96,23 @@ export default function ReviewSection({ reviewType, targetId, sellerId }) {
           payload.verified_purchase = orders.some(o =>
             (o.items || []).some(it => it.seller_id === sellerId)
           );
+
+          // Someone who checked in at one of this company's sales was there in
+          // person, so their review is verified even with no online order.
+          if (!payload.verified_purchase) {
+            const checkins = await base44.entities.CheckIn.filter(
+              { created_by_id: user.id, check_in_type: 'sale_visit' },
+              '-created_date',
+              200
+            );
+            const saleIds = [...new Set((checkins || []).map(c => c.location_id).filter(Boolean))];
+            if (saleIds.length > 0) {
+              const sales = await base44.entities.EstateSale.filter({ id: { $in: saleIds } }, '-created_date', 200);
+              payload.verified_purchase = (sales || []).some(
+                s => s.operator_id === sellerId || s.company_id === targetId
+              );
+            }
+          }
         }
       } catch (verifyErr) {
         // Non-blocking — submit as unverified if the check fails
@@ -140,7 +157,7 @@ export default function ReviewSection({ reviewType, targetId, sellerId }) {
   );
 
   return (
-    <section className="mt-8">
+    <section id="reviews" className="mt-8 scroll-mt-24">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-bold text-slate-900">
           Reviews {avgRating && <span className="text-amber-500 ml-1">★ {avgRating}</span>}
