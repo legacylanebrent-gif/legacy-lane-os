@@ -95,6 +95,35 @@ Deno.serve(async (req) => {
     }
 
     const result = await gmailRes.json();
+
+    // Record the inquiry and alert the company inside the app, so a message
+    // that lands in their spam folder is not missed.
+    try {
+      const recipients = await base44.asServiceRole.entities.User.filter({ email: toEmail });
+      const recipient = recipients[0];
+
+      if (recipient) {
+        await base44.asServiceRole.entities.CompanyEmailLog.create({
+          operator_id: recipient.id,
+          company_name: toName || recipient.company_name || recipient.full_name || 'Company',
+          sent_at: new Date().toISOString(),
+          recipient_count: 1,
+          email_type: 'contact_inquiry',
+        });
+
+        await base44.asServiceRole.entities.Notification.create({
+          user_id: recipient.id,
+          type: 'message',
+          title: 'New customer inquiry',
+          message: `${fromName || 'A customer'} (${fromEmail}) sent you a message through your business profile. Check your inbox, and your spam or junk folder — replies from customers can land there.`,
+          link_to_page: '/MyProfile',
+          related_entity_type: 'ContactInquiry',
+        });
+      }
+    } catch (logError) {
+      console.error('contact inquiry log failed:', logError);
+    }
+
     return Response.json({ success: true, messageId: result.id });
   } catch (error) {
     console.error('sendBusinessContactEmail error:', error);

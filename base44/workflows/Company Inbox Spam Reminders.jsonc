@@ -1,0 +1,45 @@
+{
+  "description": "Every 3 days, reminds companies that received customer inquiries through their profile to check their inbox and their spam folder.",
+  "name": "Company Inbox Spam Reminders",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "interval",
+      "cron_expression": null,
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": 3,
+      "interval_unit": "days",
+      "interval_anchor": "2026-12-22T14:00:00Z",
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "company_inbox_spam_reminders",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "remind_companies": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyCompaniesCheckSpam",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Remind companies to check inbox and spam",
+            "description": "In-app notification only"
+          }
+        }
+      }
+    ]
+  }
+}
