@@ -7,25 +7,35 @@
 export function isSaleAddressVisible(sale, { canSeePrivate = false } = {}) {
   if (canSeePrivate) return true;
   if (hasSaleEnded(sale)) return false;
-  if (!sale?.sale_dates || sale.sale_dates.length === 0) return true;
 
-  // Use the earliest sale date
-  const firstDate = sale.sale_dates[0];
-  if (!firstDate?.date) return true;
-
-  // Parse date as local time to avoid UTC offset issues
-  const [year, month, day] = firstDate.date.split('-').map(Number);
-  let startDateTime;
-  if (firstDate.start_time) {
-    const [hours, minutes] = convertTo24Hour(firstDate.start_time).split(':').map(Number);
-    startDateTime = new Date(year, month - 1, day, hours, minutes, 0);
-  } else {
-    startDateTime = new Date(year, month - 1, day, 0, 0, 0);
-  }
+  // No scheduled start date means there is nothing to open the window against,
+  // so the street stays private rather than being shown by default.
+  const startDateTime = firstSaleStart(sale);
+  if (!startDateTime) return false;
 
   const now = new Date();
   const twentyFourHoursBefore = new Date(startDateTime.getTime() - 24 * 60 * 60 * 1000);
   return now >= twentyFourHoursBefore;
+}
+
+/**
+ * The moment the sale opens: its earliest scheduled date, at that day's start
+ * time (midnight when no time was entered). Null when no usable date exists.
+ */
+function firstSaleStart(sale) {
+  const dated = (sale?.sale_dates || []).filter(d => d?.date).sort((a, b) => a.date.localeCompare(b.date));
+  const first = dated[0];
+  if (!first) return null;
+
+  // Parse date as local time to avoid UTC offset issues
+  const [year, month, day] = first.date.split('-').map(Number);
+  if (!year || !month || !day) return null;
+
+  if (first.start_time) {
+    const [hours, minutes] = convertTo24Hour(first.start_time).split(':').map(Number);
+    return new Date(year, month - 1, day, hours || 0, minutes || 0, 0);
+  }
+  return new Date(year, month - 1, day, 0, 0, 0);
 }
 
 /**

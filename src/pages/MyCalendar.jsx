@@ -79,19 +79,21 @@ export default function MyCalendar() {
       }
 
       // A sale's street address stays private until 24 hours before it starts.
-      const addressFields = (saleId, savedAddress) => {
+      // The stored copy on the calendar entry is never used as a fallback: only
+      // the sale record, read fresh, decides whether the street may be shown.
+      const addressFields = (saleId) => {
         const sale = salesById[saleId];
-        if (!sale) return { address_line: savedAddress || null, address_short: null };
+        if (!sale) return { address_line: null, address_short: null };
         const canSeePrivate = sale.operator_id === userData.id || (sale.sale_team || []).includes(userData.id);
         const addr = sale.property_address || {};
         const full = [addr.street, addr.city, addr.state, addr.zip].filter(Boolean).join(', ');
         const short = [addr.city, addr.state].filter(Boolean).join(', ');
         return isSaleAddressVisible(sale, { canSeePrivate })
-          ? { address_line: full || savedAddress || null, address_short: null }
+          ? { address_line: full || null, address_short: null }
           : { address_line: null, address_short: short || null };
       };
 
-      setEntries(calendarEntries.map(e => ({ ...e, ...addressFields(e.sale_id, e.sale_address) })));
+      setEntries(calendarEntries.map(e => ({ ...e, ...addressFields(e.sale_id) })));
 
       const favoriteSaleIds = Object.keys(favoriteBySaleId);
       setFavoriteEntries(
@@ -105,7 +107,7 @@ export default function MyCalendar() {
               sale_id: sale.id,
               sale_title: sale.title || '',
               sale_operator_name: sale.operator_name || '',
-              ...addressFields(sale.id, null),
+              ...addressFields(sale.id),
               sale_dates: sale.sale_dates || [],
               is_favorite: true,
             };
