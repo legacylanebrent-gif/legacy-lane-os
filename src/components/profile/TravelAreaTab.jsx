@@ -135,7 +135,9 @@ export default function TravelAreaTab() {
                   placeholder="Search states (New Jersey, NJ…)"
                   className="mb-2"
                 />
-                <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-1">
+                {/* No inner scroll box: on a phone the page itself scrolls, so
+                    every state, county and city stays reachable. */}
+                <div className="flex flex-wrap gap-1.5">
                   {filteredStates.map((s) => {
                     const on = selection.states.includes(s.code);
                     return (
@@ -145,7 +147,7 @@ export default function TravelAreaTab() {
                         onClick={() => toggleState(s.code)}
                         className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                           on
-                            ? 'border-cyan-600 bg-cyan-50 text-cyan-800'
+                            ? 'border-cyan-600 bg-cyan-100 text-cyan-900'
                             : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'
                         }`}
                       >

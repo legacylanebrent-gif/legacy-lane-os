@@ -178,7 +178,12 @@ export default function EstateSaleCard({ estate, onClick, expanded = false, oper
             <Button variant="outline" className="w-full" onClick={(e) => {
               e.stopPropagation();
               if (estate?.property_address) {
-                const addr = `${estate.property_address.street || ''}, ${estate.property_address.city || ''}, ${estate.property_address.state || ''} ${estate.property_address.zip || ''}`;
+                // Directions follow the same rule as the card: the street is only
+                // used once it is public, otherwise the search is by city and state.
+                const a = estate.property_address;
+                const addr = isSaleAddressVisible(estate)
+                  ? `${a.street || ''}, ${a.city || ''}, ${a.state || ''} ${a.zip || ''}`
+                  : `${a.city || ''}, ${a.state || ''}`;
                 window.open(`https://maps.google.com/maps?q=${encodeURIComponent(addr)}`, '_blank');
               }
             }}>

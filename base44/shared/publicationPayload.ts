@@ -74,11 +74,45 @@ export function stripMarkdownText(text) {
   return out || null;
 }
 
+const ADDRESS_REVEAL_MS = 24 * 60 * 60 * 1000;
+
+function to24Hour(time) {
+  if (!time) return '00:00';
+  if (!/AM|PM/i.test(time)) return time.length >= 4 ? time : time.padStart(5, '0');
+  const [t, modifier] = time.split(' ');
+  let [hours, minutes] = t.split(':');
+  if (modifier?.toUpperCase() === 'PM' && hours !== '12') hours = String(parseInt(hours, 10) + 12);
+  if (modifier?.toUpperCase() === 'AM' && hours === '12') hours = '00';
+  return `${hours.padStart(2, '0')}:${(minutes || '00').padStart(2, '0')}`;
+}
+
+// The street address of a sale is public only from 24 hours before it starts
+// until it ends. Every public payload — the operator's own website included —
+// is built through publicSale(), so no page or feed can reveal it earlier.
+export function isPublicAddressRevealed(sale) {
+  const status = sale?.status;
+  if (status === 'completed' || status === 'archived') return false;
+
+  const dated = (sale?.sale_dates || [])
+    .filter((d) => d?.date)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const first = dated[0];
+  if (!first) return false;
+
+  const [year, month, day] = String(first.date).split('-').map(Number);
+  if (!year || !month || !day) return false;
+
+  const [hours, minutes] = first.start_time ? to24Hour(first.start_time).split(':').map(Number) : [0, 0];
+  const startMs = Date.UTC(year, month - 1, day, hours || 0, minutes || 0);
+  return Date.now() >= startMs - ADDRESS_REVEAL_MS;
+}
+
 // Public-safe sale: operational truth only.
 // NEVER expose: commission fields, revenue, estimated_value, SEO internals,
 // schema_json, views/saves, featured pricing, admin metadata.
 export function publicSale(sale) {
   const addr = sale.property_address || {};
+  const reveal = isPublicAddressRevealed(sale);
   return {
     id: sale.id,
     company_id: sale.company_id || null,
@@ -88,14 +122,15 @@ export function publicSale(sale) {
     sale_type: sale.sale_type || null,
     sale_dates: sale.sale_dates || [],
     address: {
-      street: addr.street || null,
+      // Street and map pin stay out of every public payload until the window opens.
+      street: reveal ? addr.street || null : null,
       city: addr.city || null,
       state: addr.state || null,
       zip: addr.zip || null,
       region: addr.region || null,
-      formatted_address: addr.formatted_address || null
+      formatted_address: reveal ? addr.formatted_address || null : null
     },
-    location: sale.location || null,
+    location: reveal ? sale.location || null : null,
     categories: sale.categories || [],
     payment_methods: sale.payment_methods || [],
     total_items: sale.total_items || 0,

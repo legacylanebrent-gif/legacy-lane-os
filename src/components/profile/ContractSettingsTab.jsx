@@ -149,9 +149,10 @@ export default function ContractSettingsTab({ user }) {
             <FileText className="w-5 h-5" />Your Standard Contract
           </CardTitle>
           <p className="text-sm text-slate-600">
-            Choose one of the three contracts we offer, or upload your own. Whichever you pick is the wording
-            every sale's contract opens with, already filled in with that sale's client, property, dates and
-            commission. You can still edit a sale's contract before you finalize it.
+            Upload your own contract as a PDF or choose one of the three contract templates we provide.
+            Whichever you pick is the wording every sale's contract opens with, already filled in with that
+            sale's client, property, dates and commission. You can still edit a sale's contract before you
+            finalize it.
           </p>
         </CardHeader>
         <CardContent className="space-y-4">

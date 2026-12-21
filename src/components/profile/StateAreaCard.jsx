@@ -2,18 +2,24 @@ import React, { useState } from 'react';
 import { ChevronDown, Loader2, X } from 'lucide-react';
 import { countyKey, cityKey, splitKey } from './travelAreaModel';
 
-function Chip({ label, on, onClick }) {
+// Three distinct shades, so a county always looks the way it is covered:
+// solid = the whole county is included, dashed = only some of its cities are,
+// plain = nothing inside it is included.
+function Chip({ label, on, partial, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
         on
-          ? 'border-cyan-600 bg-cyan-50 text-cyan-800'
-          : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'
+          ? 'border-cyan-600 bg-cyan-100 text-cyan-900'
+          : partial
+            ? 'border-cyan-400 border-dashed bg-cyan-50 text-cyan-800'
+            : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'
       }`}
     >
       {on && <span className="text-cyan-600">✓</span>}
+      {!on && partial && <span className="text-cyan-500">•</span>}
       {label}
     </button>
   );
@@ -67,7 +73,8 @@ export default function StateAreaCard({
   const toggleAllCities = (county) => {
     const keys = countyCityKeys(county);
     onChange((prev) => {
-      const allOn = keys.length > 0 && keys.every((k) => prev.cities.includes(k));
+      const allOn = prev.counties.includes(countyKey(county, state)) ||
+        (keys.length > 0 && keys.every((k) => prev.cities.includes(k)));
       return {
         counties: prev.counties.filter((k) => k !== countyKey(county, state)),
         cities: allOn
@@ -123,20 +130,26 @@ export default function StateAreaCard({
             const countyRow = (county) => {
               const on = selectedCounties.includes(countyKey(county, state));
               const cityCount = cityCountFor(county);
+              // Cities picked inside a county that is not itself selected.
+              const partial = !on && cityCount > 0;
               return (
                 <span key={county} className="inline-flex items-center gap-1">
-                  <Chip label={county} on={on} onClick={() => toggleCounty(county)} />
+                  <Chip label={county} on={on} partial={partial} onClick={() => toggleCounty(county)} />
                   <button
                     type="button"
                     onClick={() => openCities(county)}
                     className={`rounded-full border px-1.5 py-1 text-[10px] font-medium ${
                       openCounty === county
                         ? 'border-cyan-600 text-cyan-700 bg-cyan-50'
-                        : 'border-slate-200 text-slate-500 hover:border-slate-400'
+                        : partial
+                          ? 'border-cyan-300 text-cyan-700'
+                          : 'border-slate-200 text-slate-500 hover:border-slate-400'
                     }`}
                     title={`Choose cities in ${county}`}
                   >
-                    {cityCount > 0 ? (
+                    {on ? (
+                      'All cities'
+                    ) : cityCount > 0 ? (
                       `${cityCount} cities`
                     ) : (
                       <ChevronDown
@@ -150,7 +163,7 @@ export default function StateAreaCard({
             return (
               // One stable list, in the same order every time: a county keeps its
               // place after it is picked, so the next tap lands where it looks.
-              <div className="mt-2 flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-1">
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 {counties.map(countyRow)}
               </div>
             );
@@ -169,7 +182,8 @@ export default function StateAreaCard({
                       onClick={() => toggleAllCities(openCounty)}
                       className="rounded-full border border-cyan-600 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 hover:bg-cyan-50"
                     >
-                      {countyCityKeys(openCounty).every((k) => selectedCities.includes(k))
+                      {selectedCounties.includes(countyKey(openCounty, state)) ||
+                      countyCityKeys(openCounty).every((k) => selectedCities.includes(k))
                         ? 'Clear all cities'
                         : 'Select all cities'}
                     </button>
@@ -184,12 +198,16 @@ export default function StateAreaCard({
                   <Loader2 className="w-3 h-3 animate-spin" /> Loading cities…
                 </p>
               ) : (
-                <div className="mt-1.5 flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-1">
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {cityList.map((city) => (
                     <Chip
                       key={city}
                       label={city}
-                      on={selectedCities.includes(cityKey(city, state))}
+                      // A whole county selected already covers every city in it.
+                      on={
+                        selectedCounties.includes(countyKey(openCounty, state)) ||
+                        selectedCities.includes(cityKey(city, state))
+                      }
                       onClick={() => toggleCity(openCounty, city)}
                     />
                   ))}
