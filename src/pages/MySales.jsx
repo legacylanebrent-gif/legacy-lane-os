@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import CompletedSalesSection from '@/components/operator/CompletedSalesSection';
 import { base44 } from '@/api/base44Client';
 import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -68,6 +67,7 @@ export default function MySales() {
     if (status === 'draft') return 'draft';
     return 'all';
   });
+  const [showCompletedSection, setShowCompletedSection] = useState(false);
   const [showVIPModal, setShowVIPModal] = useState(false);
   const [selectedSale, setSelectedSale] = useState(null);
   const [showBuyoutModal, setShowBuyoutModal] = useState(false);
@@ -818,13 +818,74 @@ export default function MySales() {
                 {/* Active / Draft / Upcoming sales — full cards */}
                 {activeSales.map(sale => renderSaleCard(sale))}
 
-                {/* Completed sales — grouped Completed / Not completed, as a table */}
+                {/* Completed sales — collapsible compact section */}
                 {completedSales.length > 0 && (
-                  <CompletedSalesSection
-                    sales={completedSales}
-                    onDelete={handleDelete}
-                    onExpenses={(sale) => { setExpensesSale(sale); setShowExpensesModal(true); }}
-                  />
+                  <div className="mt-6">
+                    <button
+                      onClick={() => setShowCompletedSection(v => !v)}
+                      className="flex items-center gap-2 w-full text-left py-3 px-4 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors"
+                    >
+                      {showCompletedSection ? <ChevronUp className="w-4 h-4 text-purple-600" /> : <ChevronDown className="w-4 h-4 text-purple-600" />}
+                      <span className="font-semibold text-purple-800">Completed Sales ({completedSales.length})</span>
+                      <span className="text-xs text-purple-500 ml-1">— click to {showCompletedSection ? 'collapse' : 'expand'}</span>
+                    </button>
+                    {showCompletedSection && (
+                      <div className="space-y-3 mt-3">
+                        {completedSales.map(sale => (
+                          <Card key={sale.id} className="overflow-hidden hover:shadow-md transition-shadow flex flex-row opacity-90">
+                            {sale.images && sale.images.length > 0 && (
+                              <div className="relative w-20 h-20 flex-shrink-0 overflow-hidden">
+                                <img
+                                  src={typeof sale.images[0] === 'string' ? sale.images[0] : sale.images[0]?.url || 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800'}
+                                  alt={sale.title}
+                                  className="w-full h-full object-cover"
+                                  style={{ transform: `rotate(${typeof sale.images[0]?.rotation === 'number' ? sale.images[0].rotation : 0}deg)` }}
+                                />
+                              </div>
+                            )}
+                            <CardContent className="p-3 flex-1 flex flex-col justify-between">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <h3 className="text-sm font-semibold text-slate-800 leading-tight">{sale.title}</h3>
+                                  {sale.property_address && (
+                                    <p className="text-xs text-slate-500 mt-0.5">{sale.property_address.city}, {sale.property_address.state}</p>
+                                  )}
+                                  {sale.sale_dates && sale.sale_dates.length > 0 && (
+                                    <p className="text-xs text-slate-400 mt-0.5">
+                                      {format(new Date(sale.sale_dates[0].date + 'T00:00:00'), 'MMM d')}
+                                      {sale.sale_dates.length > 1 && ` – ${format(new Date(sale.sale_dates[sale.sale_dates.length - 1].date + 'T00:00:00'), 'MMM d, yyyy')}`}
+                                    </p>
+                                  )}
+                                </div>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-red-400 hover:bg-red-50 flex-shrink-0" onClick={() => handleDelete(sale.id)}>
+                                  <Trash className="w-3 h-3" />
+                                </Button>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5 mt-2">
+                                {/* The sale's original consumer page, read-only: details and photos stay
+                                    viewable long after the sale closed, with no way to change them. */}
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-slate-800 bg-slate-800 text-white hover:bg-slate-900 hover:text-white px-2 font-semibold"><Link to={createPageUrl('EstateSaleDetail') + '?id=' + sale.id}><Eye className="w-3 h-3 mr-1" />View Sale Info &amp; Photos</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-purple-400 text-black hover:bg-purple-50 px-2"><Link to={createPageUrl('SaleInventory') + '?id=' + sale.id}><Package className="w-3 h-3 mr-1" />Inventory</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-amber-500 text-black hover:bg-amber-50 px-2"><Link to={createPageUrl('SaleTasks') + '?saleId=' + sale.id}><FileText className="w-3 h-3 mr-1" />Tasks</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-indigo-400 text-black hover:bg-indigo-50 px-2"><Link to={createPageUrl('SaleStatistics') + '?saleId=' + sale.id}><BarChart3 className="w-3 h-3 mr-1" />Statistics</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-teal-500 text-black hover:bg-teal-50 px-2"><Link to={createPageUrl('Worksheet') + '?saleId=' + sale.id}><DollarSign className="w-3 h-3 mr-1" />Transactions</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-cyan-400 text-black hover:bg-cyan-50 px-2"><Link to={createPageUrl('Attendance') + '?saleId=' + sale.id}><TrendingUp className="w-3 h-3 mr-1" />Attendance</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-slate-400 text-black hover:bg-slate-50 px-2"><Link to={createPageUrl('SaleExport') + '?saleId=' + sale.id}><Download className="w-3 h-3 mr-1" />Export</Link></Button>
+                                <Button variant="outline" size="sm" onClick={() => { setExpensesSale(sale); setShowExpensesModal(true); }} className="h-7 text-xs border-emerald-500 text-black hover:bg-emerald-50 px-2"><Receipt className="w-3 h-3 mr-1" />Expenses</Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-blue-500 text-black hover:bg-blue-50 px-2"><Link to={createPageUrl('SaleContracts') + '?saleId=' + sale.id}><FileText className="w-3 h-3 mr-1" />Contracts</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-violet-600 text-black hover:bg-violet-50 px-2"><Link to={'/SaleClientDecisions?saleId=' + sale.id}><ClipboardCheck className="w-3 h-3 mr-1" />Decisions</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-emerald-700 text-black hover:bg-emerald-50 px-2"><Link to={'/SaleCloseout?saleId=' + sale.id}><ListChecks className="w-3 h-3 mr-1" />Closeout</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-amber-600 text-black hover:bg-amber-50 px-2"><Link to={'/SaleEquipment?saleId=' + sale.id}><Wrench className="w-3 h-3 mr-1" />Equipment Needed</Link></Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs border-purple-500 text-black hover:bg-purple-50 px-2"><Link to={`/ResellerPackupEventEditor?saleId=${sale.id}`}><Package className="w-3 h-3 mr-1" />Reseller Event</Link></Button>
+                                {isProOrElite && (<Button variant="outline" size="sm" onClick={() => handleCreateCleanout(sale)} className="h-7 text-xs border-cyan-600 text-cyan-700 hover:bg-cyan-50 px-2"><Building2 className="w-3 h-3 mr-1" />Cleanout</Button>)}
+                                {isProOrElite && (<Button variant="outline" size="sm" onClick={() => handleCreateDonation(sale)} className="h-7 text-xs border-pink-600 text-pink-700 hover:bg-pink-50 px-2"><Heart className="w-3 h-3 mr-1" />Donation</Button>)}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             );

@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import SocialMediaTab from '@/components/profile/SocialMediaTab';
 import { getSaleDisplayStatus } from '@/components/estate/getSaleDisplayStatus';
+import ProfileSalesList from '@/components/profile/ProfileSalesList';
 import MarketplaceCredentialsTab from '@/components/profile/MarketplaceCredentialsTab';
 import InteractiveTerritorySelector from '@/components/profile/InteractiveTerritorySelector';
 import LocationRequiredCard from '@/components/profile/LocationRequiredCard';
@@ -1123,21 +1124,7 @@ export default function MyProfile() {
                         <div className="text-center"><div className="text-xl font-bold text-green-700">${estateSales.reduce((s, x) => s + (x.actual_revenue || 0), 0).toLocaleString()}</div><div className="text-xs text-slate-500">Revenue</div></div>
                       </div>
                     )}
-                    <div className="space-y-2">
-                      {estateSales.map(sale => (
-                        <Link key={sale.id} to={createPageUrl('MySales')} className="flex items-center justify-between p-3 border rounded-lg hover:bg-slate-50 transition-colors">
-                          <div>
-                            <p className="font-medium text-sm">{sale.title}</p>
-                            <div className="flex gap-3 text-xs text-slate-500 mt-0.5">
-                              {sale.property_address?.city && <span><MapPin className="w-3 h-3 inline mr-0.5" />{sale.property_address.city}, {sale.property_address.state}</span>}
-                              {sale.sale_dates?.[0]?.date && <span><Calendar className="w-3 h-3 inline mr-0.5" />{new Date(sale.sale_dates[0].date).toLocaleDateString()}</span>}
-                              <span><Eye className="w-3 h-3 inline mr-0.5" />{sale.views || 0}</span>
-                            </div>
-                          </div>
-                          {(() => { const ds = getSaleDisplayStatus(sale); const label = ds.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); return <Badge className={ds === 'active' ? 'bg-green-100 text-green-700' : ds === 'upcoming' ? 'bg-blue-100 text-blue-700' : ds === 'completed' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'}>{label}</Badge>; })()}
-                        </Link>
-                      ))}
-                    </div>
+                    <ProfileSalesList sales={estateSales} />
                   </>
                 ) : (
                   <div className="text-center py-8">
