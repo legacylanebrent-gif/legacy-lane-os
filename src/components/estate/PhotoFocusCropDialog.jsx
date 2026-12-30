@@ -114,10 +114,11 @@ export default function PhotoFocusCropDialog({ open, photo, busy, onClose, onCon
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[52vh] overflow-y-auto rounded-lg border border-slate-200 bg-slate-100">
+        <div className="flex justify-center rounded-lg border border-slate-200 bg-slate-100">
+          {/* The stage hugs the image so box coordinates match the picture exactly. */}
           <div
             ref={stageRef}
-            className="relative select-none cursor-crosshair"
+            className="relative w-fit max-w-full select-none cursor-crosshair"
             style={{ touchAction: 'none' }}
             onPointerDown={start}
             onPointerMove={move}
@@ -130,7 +131,7 @@ export default function PhotoFocusCropDialog({ open, photo, busy, onClose, onCon
               crossOrigin="anonymous"
               alt=""
               draggable={false}
-              className="block w-full h-auto"
+              className="block w-auto h-auto max-w-full max-h-[55vh]"
             />
             {area && area.width > 0 && area.height > 0 && (
               <div
