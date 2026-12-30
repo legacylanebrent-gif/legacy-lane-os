@@ -8,6 +8,19 @@ import { base44 } from '@/api/base44Client';
  */
 const LANES = 3;
 
+// A long run on a phone will lose the connection now and then (screen lock, app
+// switch, weak signal). These two actions are safe to send again: a photo already
+// claimed on the server is never handed out or billed a second time.
+const RESENDABLE = ['next', 'status'];
+const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 30000];
+const isDropped = error => !error.response || [429, 502, 503, 504].includes(error.response.status);
+
+const pause = async ms => {
+  await new Promise(resolve => setTimeout(resolve, ms));
+  if (document.visibilityState === 'visible') return;
+  await new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true }));
+};
+
 const ref = photo => ({
   photo_id: photo?.pipeline?.id,
   image_revision: photo?.pipeline?.revision,
@@ -19,11 +32,19 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
   const runningRef = useRef(false);
 
   const call = useCallback(async body => {
-    try {
-      const response = await base44.functions.invoke('salePhotoAnalysis', { sale_id: saleId, ...body });
-      return response.data || {};
-    } catch (error) {
-      throw new Error(error.response?.data?.error || error.message || 'Photo analysis failed');
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await base44.functions.invoke('salePhotoAnalysis', { sale_id: saleId, ...body });
+        return response.data || {};
+      } catch (error) {
+        const dropped = isDropped(error);
+        if (dropped && RESENDABLE.includes(body.action) && attempt < RETRY_DELAYS_MS.length) {
+          await pause(RETRY_DELAYS_MS[attempt]);
+          continue;
+        }
+        if (!error.response) throw new Error('The connection dropped. Finished photos are saved; run it again to continue.');
+        throw new Error(error.response.data?.error || error.message || 'Photo analysis failed');
+      }
     }
   }, [saleId]);
 
