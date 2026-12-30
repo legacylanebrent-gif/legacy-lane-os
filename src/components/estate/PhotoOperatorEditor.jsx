@@ -40,7 +40,7 @@ export default function PhotoOperatorEditor({ photo, brand, busy, onSave, onClos
   const field = 'w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[12px] text-slate-800 focus:border-cyan-600 focus:outline-none';
 
   return (
-    <div className="space-y-2 border-t border-slate-200 px-2.5 py-2.5">
+    <div className="space-y-2">
       <div>
         <label className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">Title</label>
         <input value={form.name} onChange={set('name')} placeholder="Item title" className={`${field} mt-0.5`} />

@@ -1,16 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 
 /**
  * The search results the paid lookup actually returned and saved with this item.
  * These are comparable ASKING prices, not sold prices, and never the listing price.
- *
- * Each result is a real suggested item: its title and its price can be adopted as
- * this item's own title and price with one press.
+ * Priced results come first and only three show until asked for more.
  */
 export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
+  const [showAll, setShowAll] = useState(false);
   const evidence = research?.evidence;
-  const saved = (evidence?.matches || []).filter(m => m && (m.title || m.price));
+  const saved = (evidence?.matches || [])
+    .filter(m => m && (m.title || m.price))
+    .sort((a, b) => Number(b.price > 0) - Number(a.price > 0));
   if (saved.length === 0) return null;
 
   // Already adopted when this item's title (and price, when the result had one)
@@ -23,41 +24,43 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
   };
 
   return (
-    <div className="mt-1.5 space-y-1 border-t border-slate-100 pt-1.5">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-        Saved search results · asking prices
-        {evidence.avg_asking > 0 && <span className="font-normal text-slate-400"> · avg ${Math.round(evidence.avg_asking)}</span>}
-        {evidence.min_asking > 0 && evidence.max_asking > 0 && <span className="font-normal text-slate-400"> · ${evidence.min_asking}–${evidence.max_asking}</span>}
+    <div>
+      <p className="text-xs text-slate-500 pb-1">
+        Asking prices, not sold prices
+        {evidence.avg_asking > 0 && ` · avg $${Math.round(evidence.avg_asking)}`}
+        {evidence.min_asking > 0 && evidence.max_asking > 0 && ` · $${evidence.min_asking}–$${evidence.max_asking}`}
       </p>
-      {saved.map((match, i) => {
-        const used = isUsed(match);
-        return (
-          <div key={`${match.link || match.title}-${i}`} className="rounded-md border border-slate-200 bg-slate-50/70 px-1.5 py-1">
-            <p className="text-[11px] leading-snug text-slate-700 line-clamp-2">{match.title || 'Untitled listing'}</p>
-            <div className="mt-0.5 flex items-center justify-between gap-1.5">
-              {match.price > 0
-                ? <span className="text-[11px] font-semibold text-slate-800">${match.price}</span>
-                : <span className="text-[10px] text-slate-400">no price</span>}
-              <div className="flex items-center gap-1.5">
-                {match.link
-                  ? <a href={match.link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-cyan-700 underline">{match.source || 'open'}</a>
-                  : match.source ? <span className="text-[10px] text-slate-400">{match.source}</span> : null}
-                {onUse && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onUse(match)}
-                    className={`flex-shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[10px] font-semibold disabled:opacity-50 ${used ? 'border-green-300 bg-green-50 text-green-700' : 'border-indigo-300 bg-indigo-50 text-indigo-800'}`}
-                  >
-                    {used ? <><Check className="w-2.5 h-2.5" /> Used</> : 'Use This'}
-                  </button>
-                )}
-              </div>
+      <div className="divide-y divide-slate-100">
+        {(showAll ? saved : saved.slice(0, 3)).map((match, i) => {
+          const used = isUsed(match);
+          const text = [match.source, match.title || 'Untitled listing'].filter(Boolean).join(' · ');
+          return (
+            <div key={`${match.link || match.title}-${i}`} className="flex items-center gap-2 py-2">
+              <span className={`w-12 flex-shrink-0 text-xs ${match.price > 0 ? 'font-semibold text-slate-800' : 'text-slate-400'}`}>
+                {match.price > 0 ? `$${match.price}` : '—'}
+              </span>
+              {match.link
+                ? <a href={match.link} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate text-xs text-cyan-700 underline">{text}</a>
+                : <span className="flex-1 min-w-0 truncate text-xs text-slate-700">{text}</span>}
+              {onUse && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onUse(match)}
+                  className={`flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-semibold disabled:opacity-50 ${used ? 'border-green-300 bg-green-50 text-green-700' : 'border-indigo-300 bg-indigo-50 text-indigo-800'}`}
+                >
+                  {used ? <><Check className="w-3 h-3" /> Used</> : 'Use'}
+                </button>
+              )}
             </div>
-          </div>
-        );
-      })}
-      <p className="text-[10px] text-slate-400">{saved.length} saved search {saved.length === 1 ? 'result' : 'results'} for this item.</p>
+          );
+        })}
+      </div>
+      {saved.length > 3 && (
+        <button type="button" onClick={() => setShowAll(v => !v)} className="text-xs font-semibold text-cyan-700 py-1">
+          {showAll ? 'Show fewer' : `Show all ${saved.length}`}
+        </button>
+      )}
     </div>
   );
 }
