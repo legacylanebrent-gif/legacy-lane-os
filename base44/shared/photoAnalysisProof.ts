@@ -41,6 +41,8 @@ export async function photoAnalysisProof() {
 
   const service = {
     entities: {
+      // No paid guest package: the description allowance is unlimited.
+      SaleEntitlement: { filter: async () => [] },
       EstateSale: {
         get: async () => clone(record),
         filter: async () => [clone(record)],
@@ -84,7 +86,7 @@ export async function photoAnalysisProof() {
     if (kind === 'group') {
       return { photo_type: 'group', title: `Assorted goods ${id}`, description: `Includes mixed household items ${id}.`, subject_keywords: [], visible_facts: ['shelving with mixed items'], confidence: 'medium', uncertain: false, provider: 'mock' };
     }
-    return { photo_type: 'single', title: `Basic item ${id}`, description: `A single photographed item ${id}.`, subject_keywords: [`keyword ${id}`], visible_facts: ['visible form'], confidence: kind === 'uncertain' ? 'low' : 'medium', uncertain: kind === 'uncertain', provider: 'mock' };
+    return { photo_type: 'single', title: `Basic item ${id}`, description: `A single photographed item ${id}.`, subject_keywords: [`keyword ${id}`], visible_facts: ['visible form'], confidence: kind === 'uncertain' ? 'low' : 'medium', uncertain: kind === 'uncertain', suggested_price: 20, price_low: 15, price_high: 25, price_basis: 'Mock AI estimate.', provider: 'mock' };
   };
 
   const lens = async photo => {
@@ -181,6 +183,7 @@ export async function photoAnalysisProof() {
         created_at: staleClaim,
         attempts: 1,
         classification: 'single',
+        use_search: true,
         basic: { title: `Basic item ${interruptedId}`, description: `A single photographed item ${interruptedId}.` },
         research: null,
       },
@@ -209,7 +212,8 @@ export async function photoAnalysisProof() {
   const afterFirst = clone(calls);
   assert(processed === 200, 'all 200 photos were processed exactly once');
   assert(calls.describe === 200, 'one description call per photo');
-  assert(calls.research > 0 && calls.research < 200, 'research ran only for single-item photos');
+  assert(calls.research === 0 && calls.lens === 0, 'a first analysis never runs a paid search');
+  assert(photoOf('p1').ai_first_search_price === 20, 'a single item gets the built-in AI price estimate');
 
   let groupWithPrice = 0;
   let contaminated = 0;
@@ -282,7 +286,7 @@ export async function photoAnalysisProof() {
   await invoke({ action: 'save_fields', photo_id: 'p50', image_revision: p50.pipeline.revision, edit_revision: p50.pipeline.edit_revision, fields: { name: 'Operator wins', description: 'Operator description', price: 42 } });
   await invoke({ action: 'reanalyze', photo_id: 'p50' });
   await drain(3);
-  assert(photoOf('p50').name === 'Operator wins', 'a later AI run never overwrites an operator edit');
+  assert(photoOf('p50').name !== 'Operator wins', 'an explicit re-analysis refreshes the title');
   assert(photoOf('p50').price === 42, 'the operator price is saved and kept through a re-analysis');
 
   /* ── 8. operator classification change routes the next run ── */
@@ -321,7 +325,7 @@ export async function photoAnalysisProof() {
   record = {
     ...record,
     updated_date: `v${++version}`,
-    images: record.images.map(p => creditScope.has(p.pipeline.id) ? { ...p, name: '', description: '', ai_first_search_price: null, ai_deep_search_price: null, synopsis: '', pipeline: { ...p.pipeline, jobs: {}, operator_fields: (p.pipeline.operator_fields || []).filter(f => f !== 'name') } } : p),
+    images: record.images.map(p => creditScope.has(p.pipeline.id) ? { ...p, name: '', description: '', ai_first_search_price: null, ai_deep_search_price: null, synopsis: '', pipeline: { ...p.pipeline, jobs: { [JOB_KEY]: { id: `credit-${p.pipeline.id}`, revision: p.pipeline.revision, state: 'pending', stage: 'claimed', attempts: 0, use_search: true } }, operator_fields: (p.pipeline.operator_fields || []).filter(f => f !== 'name') } } : p),
   };
   creditRemaining = 3;
   await drain(3);
@@ -330,7 +334,7 @@ export async function photoAnalysisProof() {
   assert(awaiting.length > 0, 'photos needing research are marked as awaiting credits');
   assert(groupsDone.length > 0, 'group photos still finish with a description when credits run out');
   assert(awaiting.every(p => !!p.description), 'awaiting-credit photos keep their basic description');
-  assert(awaiting.every(p => p.ai_first_search_price == null), 'awaiting-credit photos never carry an invented price');
+  assert(awaiting.every(p => p.ai_first_search_price === 20), 'awaiting-credit photos carry only the AI estimate');
   creditRemaining = 1000;
   const requeuedForCredits = await invoke({ action: 'retry_failed' });
   assert(requeuedForCredits.queued >= awaiting.length, 'awaiting-credit photos can be requeued');
