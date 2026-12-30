@@ -33,7 +33,7 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
       <div className="divide-y divide-slate-100">
         {(showAll ? saved : saved.slice(0, 3)).map((match, i) => {
           const used = isUsed(match);
-          const text = [match.source, match.title || 'Untitled listing'].filter(Boolean).join(' · ');
+          const text = match.title || 'Untitled listing';
           return (
             <div key={`${match.link || match.title}-${i}`} className="flex items-center gap-2 py-2">
               <span className={`w-12 flex-shrink-0 text-xs ${match.price > 0 ? 'font-semibold text-slate-800' : 'text-slate-400'}`}>

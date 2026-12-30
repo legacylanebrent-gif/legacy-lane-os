@@ -19,6 +19,7 @@
 import { mutateSalePhotos, locatePhoto, authorizePhotoSale, photoError } from './photoStore.ts';
 import { cleanBrandName, linkPhotoBrand } from './brandRegistry.ts';
 import { saleAiAllowance, consumeDescriptionAllowance } from './saleEntitlement.ts';
+import { stripSiteNames } from './siteNames.ts';
 
 export const JOB_KEY = 'analysis';
 export const LEASE_MS = 4 * 60 * 1000;
@@ -182,6 +183,7 @@ export function researchPrompt(basic, matches) {
     '- match_strength_reason: one short sentence the operator can read saying why (for example "Six brass candlesticks of the same form asking $18-45." or "Only generic candle holders came back, none the same shape.").',
     '',
     'HARD RULES',
+    '- Never name a website, marketplace or online seller (such as eBay, Etsy or Amazon) in any field you write.',
     '- Never claim an artist, maker, signature, edition, authenticity, material, dimension, age or condition unless the photograph or a clearly matching result supports it. Absent evidence, say nothing about it.',
     '- Never invent a comparable listing.',
     '- An ordinary object always gets a name and a price. Do not set identified to false, and do not return a null price, only because the brand or model is unknown — a generic but accurate name priced from comparable asking prices is the expected answer.',
@@ -212,8 +214,8 @@ async function askLlm(service, prompt, fileUrls, schema) {
 /** Base44's onboard vision model. Group photos finish here. */
 export async function describeWithBase44(service, photo) {
   const raw = await askLlm(service, DESCRIBE_PROMPT, [photo.url], DESCRIBE_SCHEMA);
-  const title = String(raw.title || '').trim();
-  const description = String(raw.description || '').trim();
+  const title = stripSiteNames(raw.title);
+  const description = stripSiteNames(raw.description);
   if (!title && !description) throw photoError('The AI returned no description for this photo', 422, true);
   const single = raw.photo_type === SINGLE;
   return {
@@ -221,7 +223,7 @@ export async function describeWithBase44(service, photo) {
     suggested_price: single ? clampPrice(raw.suggested_price) : null,
     price_low: single ? clampPrice(raw.price_low) : null,
     price_high: single ? clampPrice(raw.price_high) : null,
-    price_basis: single ? String(raw.price_basis || '').trim() : '',
+    price_basis: single ? stripSiteNames(raw.price_basis) : '',
     title,
     description,
     brand: cleanBrandName(raw.brand),
@@ -240,8 +242,8 @@ export async function researchWithProviders(service, photo, basic, lens) {
     price_kind: m.price ? 'asking' : 'unknown',
   }));
   const raw = await askLlm(service, researchPrompt(basic, matches), [photo.url], RESEARCH_SCHEMA);
-  const title = String(raw.title || '').trim();
-  const description = String(raw.description || '').trim();
+  const title = stripSiteNames(raw.title);
+  const description = stripSiteNames(raw.description);
   // A named item is a usable result. The operator confirms the finer points (maker,
   // signature, era) by hand in the final review step, so an unknown brand never
   // discards the research or the price the search produced.
@@ -260,11 +262,11 @@ export async function researchWithProviders(service, photo, basic, lens) {
     suggested_price: clampPrice(raw.suggested_price),
     price_low: clampPrice(raw.price_low),
     price_high: clampPrice(raw.price_high),
-    price_basis: String(raw.price_basis || '').trim(),
+    price_basis: stripSiteNames(raw.price_basis),
     confidence: pick(raw.confidence, ['high', 'medium', 'low'], 'low'),
     match_strength: strength,
-    match_strength_reason: String(raw.match_strength_reason || '').trim(),
-    review_reasons: (raw.review_reasons || []).filter(Boolean).slice(0, 5),
+    match_strength_reason: stripSiteNames(raw.match_strength_reason),
+    review_reasons: (raw.review_reasons || []).map(stripSiteNames).filter(Boolean).slice(0, 5),
     evidence: {
       source: lens?.source || 'serpapi_google_lens',
       query: lens?.query || null,
@@ -273,7 +275,7 @@ export async function researchWithProviders(service, photo, basic, lens) {
       min_asking: prices.length ? Math.min(...prices) : null,
       max_asking: prices.length ? Math.max(...prices) : null,
       note: lens?.price_note || 'Comparable asking prices from visual matches. Not sold prices.',
-      matches,
+      matches: matches.map(m => ({ ...m, title: stripSiteNames(m.title) })),
       retrieved_at: new Date().toISOString(),
     },
     provider: 'serpapi',
@@ -797,7 +799,7 @@ export async function runPhotoAnalysis(ctx) {
   if (action === 'save_fields') {
     const fields = {};
     for (const key of ['name', 'description']) {
-      if (Object.hasOwn(body.fields || {}, key)) fields[key] = String(body.fields[key] ?? '');
+      if (Object.hasOwn(body.fields || {}, key)) fields[key] = stripSiteNames(body.fields[key]);
     }
     // Brand: the operator's own choice. It is registered on the shared Brand list
     // (reused when it exists, created when it is new) and marked operator-owned, so
