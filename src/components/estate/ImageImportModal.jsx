@@ -27,33 +27,30 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
   };
 
   const uploadSingleImage = async (file) => {
-    // HEIC files: upload raw
-    if (isHeic(file)) {
+    let resizedDataUrl, thumbDataUrl;
+    try {
+      [resizedDataUrl, thumbDataUrl] = await Promise.all([
+        createResizedImageDataUrl(file, 800),
+        createThumbnailDataUrl(file)
+      ]);
+    } catch (error) {
+      // Only some browsers (Safari) can open HEIC to resize it; elsewhere it goes up as-is.
+      if (!isHeic(file)) throw error;
       const result = await base44.integrations.Core.UploadFile({ file });
-      return {
-        url: result.file_url,
-        thumbnail_url: result.file_url,
-        name: '',
-        description: ''
-      };
+      return { url: result.file_url, thumbnail_url: result.file_url, name: '', description: '' };
     }
-
-    // Resize, then upload sequentially to avoid rate limits
-    const [resizedDataUrl, thumbDataUrl] = await Promise.all([
-      createResizedImageDataUrl(file, 800),
-      createThumbnailDataUrl(file)
-    ]);
     const [resizedBlob, thumbBlob] = await Promise.all([
       (await fetch(resizedDataUrl)).blob(),
       (await fetch(thumbDataUrl)).blob()
     ]);
-    const resizedFile = new File([resizedBlob], file.name, { type: 'image/jpeg' });
-    const thumbFile = new File([thumbBlob], `thumb_${file.name}`, { type: 'image/jpeg' });
+    const jpegName = file.name.replace(/\.hei[cf]$/i, '.jpg');
+    const resizedFile = new File([resizedBlob], jpegName, { type: 'image/jpeg' });
+    const thumbFile = new File([thumbBlob], `thumb_${jpegName}`, { type: 'image/jpeg' });
 
-    // Sequential uploads with a small stagger to avoid rate limits
-    const originalResult = await base44.integrations.Core.UploadFile({ file: resizedFile });
-    await new Promise(r => setTimeout(r, 400));
-    const thumbResult = await base44.integrations.Core.UploadFile({ file: thumbFile });
+    const [originalResult, thumbResult] = await Promise.all([
+      base44.integrations.Core.UploadFile({ file: resizedFile }),
+      base44.integrations.Core.UploadFile({ file: thumbFile })
+    ]);
 
     return {
       url: originalResult.file_url,
@@ -86,40 +83,33 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
     setErrors([]);
     abortRef.current = false;
 
-    const STAGGER_MS = 1000;  // between individual images
-    const BATCH_DELAY_MS = 7000;  // between batches of 10
-    const BATCH_SIZE = 10;
+    const PARALLEL_UPLOADS = 3;
     let accumulatedImages = [...(existingImages || [])];
     accumulatedRef.current = accumulatedImages;
     const failedFiles = [];
     setProgress({ current: 0, total: files.length });
 
     try {
-      // First pass: upload all images with retry
-      for (let i = 0; i < files.length; i++) {
-        if (abortRef.current) break;
-        const file = files[i];
-        setProgress({ current: i + 1, total: files.length });
-
-        try {
-          const img = await uploadWithRetry(file, 2);
-          accumulatedImages.push(img);
-          accumulatedRef.current = [...accumulatedImages];
-        } catch (e) {
-          failedFiles.push({ file, index: i });
-          setErrors(prev => [...prev, `${file.name}: ${e.message}`]);
+      // First pass: a few uploads at a time, keeping the photos in the order picked
+      const uploaded = new Array(files.length);
+      let next = 0;
+      let finished = 0;
+      const worker = async () => {
+        while (next < files.length && !abortRef.current) {
+          const i = next++;
+          const file = files[i];
+          try {
+            uploaded[i] = await uploadWithRetry(file, 2);
+            accumulatedRef.current = [...accumulatedImages, ...uploaded.filter(Boolean)];
+          } catch (e) {
+            failedFiles.push({ file, index: i });
+            setErrors(prev => [...prev, `${file.name}: ${e.message}`]);
+          }
+          setProgress({ current: ++finished, total: files.length });
         }
-
-        // Stagger between images (skip last)
-        if (i < files.length - 1 && !abortRef.current) {
-          await new Promise(r => setTimeout(r, STAGGER_MS));
-        }
-
-        // Extra delay every batch
-        if ((i + 1) % BATCH_SIZE === 0 && i < files.length - 1 && !abortRef.current) {
-          await new Promise(r => setTimeout(r, BATCH_DELAY_MS));
-        }
-      }
+      };
+      await Promise.all(Array.from({ length: PARALLEL_UPLOADS }, worker));
+      accumulatedImages.push(...uploaded.filter(Boolean));
 
       // Second pass: retry failed files with longer backoff
       if (failedFiles.length > 0 && !abortRef.current) {
@@ -191,8 +181,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
           {step === 'select' && (
             <div className="space-y-4">
               <p className="text-sm text-slate-600">
-                Select photos to add to your sale. HEIC photos from iPhone will be uploaded as-is.
-                All other formats will be resized for optimal web display.
+                Select photos to add to your sale. They are resized for faster uploading and web display.
               </p>
               <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-slate-400 transition-colors">
                 <input
