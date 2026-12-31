@@ -20,6 +20,7 @@ import { mutateSalePhotos, locatePhoto, authorizePhotoSale, photoError } from '.
 import { cleanBrandName, linkPhotoBrand } from './brandRegistry.ts';
 import { saleAiAllowance, consumeDescriptionAllowance } from './saleEntitlement.ts';
 import { stripSiteNames } from './siteNames.ts';
+import { MATCH_RATINGS_SCHEMA, MATCH_RATINGS_PROMPT, rankMatches, comparablePrices } from './matchRanking.ts';
 
 export const JOB_KEY = 'analysis';
 export const LEASE_MS = 4 * 60 * 1000;
@@ -149,9 +150,10 @@ export const RESEARCH_SCHEMA = {
     confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
     match_strength: { type: 'string', enum: ['strong', 'medium', 'weak'] },
     match_strength_reason: { type: 'string' },
+    match_ratings: MATCH_RATINGS_SCHEMA,
     review_reasons: { type: 'array', items: { type: 'string' } },
   },
-  required: ['identified', 'title', 'description', 'confidence', 'match_strength'],
+  required: ['identified', 'title', 'description', 'confidence', 'match_strength', 'match_ratings'],
 };
 
 export function researchPrompt(basic, matches) {
@@ -181,6 +183,7 @@ export function researchPrompt(basic, matches) {
     '- price_basis: one sentence the operator can read explaining how you reached the price (for example "Comparable brass candlesticks ask $18-45 online; local sale pricing well below that at $12-18.").',
     '- match_strength: how well the search RESULTS actually match the pictured item. "strong" — several results are clearly the same kind of item (same form, material, maker or model), so the price rests on real comparables. "medium" — the results are the right category but differ in maker, size, style or condition, so the price is an educated estimate. "weak" — the results are only loosely related, contradict each other, or you had to price from the draft title with little or no supporting result. Judge the results, not your own confidence in naming the object.',
     '- match_strength_reason: one short sentence the operator can read saying why (for example "Six brass candlesticks of the same form asking $18-45." or "Only generic candle holders came back, none the same shape.").',
+    MATCH_RATINGS_PROMPT,
     '',
     'HARD RULES',
     '- Never name a website, marketplace or online seller (such as eBay, Etsy or Amazon) in any field you write.',
@@ -190,7 +193,7 @@ export function researchPrompt(basic, matches) {
     '- Only results that clearly match the pictured item may inform the title or the price. Leave a mismatched result out of the reasoning entirely.',
     '- Use review_reasons only for facts the operator should confirm by hand (a possible maker, signature, era or material). A review reason never replaces the price.',
     '',
-    'Return JSON: identified, title, description, brand (the maker, or "" when none is established), suggested_price, price_low, price_high, price_basis, confidence ("high", "medium" or "low"), match_strength ("strong", "medium" or "weak"), match_strength_reason, review_reasons (array of short strings, empty when nothing is uncertain).',
+    'Return JSON: identified, title, description, brand (the maker, or "" when none is established), suggested_price, price_low, price_high, price_basis, confidence ("high", "medium" or "low"), match_strength ("strong", "medium" or "weak"), match_strength_reason, match_ratings (array of {result, match} with one entry per numbered result), review_reasons (array of short strings, empty when nothing is uncertain).',
   ].join('\n');
 }
 
@@ -254,16 +257,24 @@ export async function researchWithProviders(service, photo, basic, lens, rescan 
   const strength = !identified || matches.length === 0
     ? 'weak'
     : pick(raw.match_strength, ['strong', 'medium', 'weak'], 'medium');
-  const prices = matches.map(m => m.price).filter(p => typeof p === 'number' && p > 0);
+  const ranked = rankMatches(matches, raw.match_ratings);
+  const prices = comparablePrices(ranked);
+  // With no priced high or medium result, the first estimate stays as it was.
+  const priced = prices.length ? raw : {
+    suggested_price: basic?.suggested_price,
+    price_low: basic?.price_low,
+    price_high: basic?.price_high,
+    price_basis: basic?.suggested_price > 0 ? 'No high or medium match showed a price, so the first estimate was kept.' : '',
+  };
   return {
     identified,
     title: title || basic?.title || '',
     description: description || basic?.description || '',
     brand: cleanBrandName(raw.brand) || cleanBrandName(basic?.brand),
-    suggested_price: clampPrice(raw.suggested_price),
-    price_low: clampPrice(raw.price_low),
-    price_high: clampPrice(raw.price_high),
-    price_basis: stripSiteNames(raw.price_basis),
+    suggested_price: clampPrice(priced.suggested_price),
+    price_low: clampPrice(priced.price_low),
+    price_high: clampPrice(priced.price_high),
+    price_basis: stripSiteNames(priced.price_basis),
     confidence: pick(raw.confidence, ['high', 'medium', 'low'], 'low'),
     match_strength: strength,
     match_strength_reason: stripSiteNames(raw.match_strength_reason),
@@ -276,7 +287,7 @@ export async function researchWithProviders(service, photo, basic, lens, rescan 
       min_asking: prices.length ? Math.min(...prices) : null,
       max_asking: prices.length ? Math.max(...prices) : null,
       note: lens?.price_note || 'Comparable asking prices from visual matches. Not sold prices.',
-      matches: matches.map(m => ({ ...m, title: stripSiteNames(m.title) })),
+      matches: ranked.map(m => ({ ...m, title: stripSiteNames(m.title) })),
       retrieved_at: new Date().toISOString(),
     },
     provider: 'serpapi',

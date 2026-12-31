@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
+import MatchBadge, { rankOf } from '@/components/estate/MatchBadge';
 
 /**
  * The search results the paid lookup actually returned and saved with this item.
@@ -11,7 +12,7 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
   const evidence = research?.evidence;
   const saved = (evidence?.matches || [])
     .filter(m => m && (m.title || m.price))
-    .sort((a, b) => Number(b.price > 0) - Number(a.price > 0));
+    .sort((a, b) => rankOf(a) - rankOf(b) || Number(b.price > 0) - Number(a.price > 0));
   if (saved.length === 0) return null;
 
   // Already adopted when this item's title (and price, when the result had one)
@@ -27,6 +28,7 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
     <div>
       <p className="text-xs text-slate-500 pb-1">
         Asking prices, not sold prices
+        {saved.some(m => m.match) && evidence.avg_asking > 0 && ' · high and medium matches'}
         {evidence.avg_asking > 0 && ` · avg $${Math.round(evidence.avg_asking)}`}
         {evidence.min_asking > 0 && evidence.max_asking > 0 && ` · $${evidence.min_asking}–$${evidence.max_asking}`}
       </p>
@@ -42,6 +44,7 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
               {match.link
                 ? <a href={match.link} target="_blank" rel="noopener noreferrer" className="order-first w-full break-words sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:truncate text-xs text-cyan-700 underline">{text}</a>
                 : <span className="order-first w-full break-words sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:truncate text-xs text-slate-700">{text}</span>}
+              <MatchBadge match={match.match} />
               {onUse && (
                 <button
                   type="button"
