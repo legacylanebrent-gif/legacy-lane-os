@@ -6,6 +6,7 @@ import Step1TimeEstimate from '@/components/estate/Step1TimeEstimate';
 import BatchCompleteDialog from '@/components/estate/BatchCompleteDialog';
 import Step1CompleteDialog from '@/components/estate/Step1CompleteDialog';
 import Step2SearchBar from '@/components/estate/Step2SearchBar';
+import Step3PostPrices from '@/components/estate/Step3PostPrices';
 import useStep2Selection from '@/hooks/useStep2Selection';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 import { viewStateOf } from '@/lib/photoAnalysisState';
@@ -283,6 +284,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             </div>
           )}
         </div>
+
+        <Step3PostPrices photos={photos} disabled={running || !saleId} onPost={analysis.postPrices} />
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
           {creditText && <span className="inline-flex items-center gap-1"><Wallet className="w-3 h-3" />{creditText}</span>}

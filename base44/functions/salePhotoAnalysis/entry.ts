@@ -3,6 +3,7 @@ import { runPhotoAnalysis } from '../../shared/photoAnalysis.ts';
 import { lensPhoto, shoppingPhoto } from '../../shared/photoProviders.ts';
 import { runStep1 } from '../../shared/photoStep1.ts';
 import { runStep2 } from '../../shared/photoStep2.ts';
+import { runStep3 } from '../../shared/photoStep3.ts';
 
 /**
  * The single canonical entry point for photo descriptions, identification and
@@ -19,6 +20,10 @@ export default async function (req) {
 
     if (body.action === 'step1_commit' || body.action === 'step1_analyze') {
       return Response.json(await runStep1({ service: base44.asServiceRole, user, saleId: body.sale_id, body }));
+    }
+
+    if (body.action === 'step3_prices') {
+      return Response.json(await runStep3({ service: base44.asServiceRole, user, saleId: body.sale_id }));
     }
 
     const credits = async () => (await base44.functions.invoke('checkGoogleLensCredits', { check_only: true })).data;

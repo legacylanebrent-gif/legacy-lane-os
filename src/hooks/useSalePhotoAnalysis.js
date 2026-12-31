@@ -250,8 +250,15 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     else await refresh();
   }, mode)();
 
+  /** Step 3: fill empty Price fields with the suggested prices. */
+  const postPrices = guard(async () => {
+    const data = await call({ action: 'step3_prices' });
+    (data.photos || []).forEach(photo => onPhoto?.(photo));
+  }, 'save');
+
   return {
     state,
+    postPrices,
     refresh,
     start,
     startStep2,
