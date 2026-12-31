@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, RotateCcw, RefreshCw, Check, ImageOff, Tag, ChevronDown } from 'lucide-react';
+import { Loader2, RotateCcw, RefreshCw, Check, ImageOff, Tag, ChevronDown, Search } from 'lucide-react';
 import PhotoOperatorEditor from '@/components/estate/PhotoOperatorEditor';
 import PhotoSerpMatches from '@/components/estate/PhotoSerpMatches';
 import PhotoFocusCropDialog from '@/components/estate/PhotoFocusCropDialog';
@@ -75,7 +75,9 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
             onChange={e => step2Pick.onChange(e.target.checked)}
             className="h-5 w-5 accent-cyan-600"
           />
-          {step2Pick.checked ? 'Selected for Step 2 search' : 'Tap to include in Step 2 search'}
+          {research
+            ? (step2Pick.checked ? 'Selected to search again (uses another credit)' : 'Already deep searched — tap only to search again')
+            : (step2Pick.checked ? 'Selected for Step 2 search' : 'Tap to include in Step 2 search')}
         </label>
       )}
       <div className="flex gap-3 p-3">
@@ -112,6 +114,11 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
             {job?.classification && (
               <span className="border border-slate-200 rounded-full px-2 py-0.5 text-slate-600">
                 {job.classification === 'single' ? 'Single item' : 'Multiple items'}
+              </span>
+            )}
+            {research && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-violet-700">
+                <Search className="w-3 h-3" /> Deep searched
               </span>
             )}
             {inventoryItem && (

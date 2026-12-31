@@ -30,7 +30,8 @@ function apply(photo, row) {
     stage: research ? 'final' : 'described',
     classification: SINGLE,
     classification_source: previous.classification === SINGLE ? previous.classification_source : 'operator',
-    research,
+    // A failed repeat search keeps the earlier answer, so the photo stays tagged as searched.
+    research: research || previous.research || null,
     research_kind: 'keyword',
     use_search: false,
     review_flags: flags,
