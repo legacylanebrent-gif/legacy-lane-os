@@ -638,14 +638,9 @@ export async function runPhotoAnalysis(ctx) {
   if (action === 'step2_queue') {
     const result = await mutateSalePhotos(service, saleId, user, images => {
       let queued = 0;
-      // Multiple-item photos the operator ticked by hand are searched as one item.
-      const picked = new Set(Array.isArray(body.include_ids) ? body.include_ids : []);
       for (const photo of images) {
-        const chosen = picked.has(photo.pipeline.id) && !holdPhoto(photo) && !!jobOf(photo)?.basic;
-        if (!chosen && !step2Candidate(photo)) continue;
-        const previous = chosen
-          ? { ...jobOf(photo), classification: SINGLE, classification_source: 'operator' }
-          : jobOf(photo) || {};
+        if (!step2Candidate(photo)) continue;
+        const previous = jobOf(photo) || {};
         photo.pipeline.jobs = {
           ...photo.pipeline.jobs,
           [JOB_KEY]: {

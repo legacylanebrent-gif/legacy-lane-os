@@ -18,13 +18,14 @@ const COPY = {
   },
 };
 
-export default function PhotoRunDialog({ open, mode, progress, analyzed, total, pending, onHide }) {
+export default function PhotoRunDialog({ open, mode, progress, analyzed, total, pending }) {
   const copy = COPY[mode] || COPY.single;
   const hasBar = progress && progress.total > 0;
 
   return (
-    <Dialog open={open} onOpenChange={value => { if (!value) onHide?.(); }}>
-      <DialogContent className="max-w-sm">
+    <Dialog open={open}>
+      {/* No close button: the window stays until the run is done. */}
+      <DialogContent className="max-w-sm [&>button]:hidden" onEscapeKeyDown={e => e.preventDefault()} onInteractOutside={e => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <Loader2 className="w-4 h-4 flex-shrink-0 animate-spin text-cyan-600" />
@@ -58,20 +59,12 @@ export default function PhotoRunDialog({ open, mode, progress, analyzed, total, 
             </p>
           )}
 
-          {mode === 'step1' && <Step1TimeEstimate pending={pending} />}
+          {mode === 'step1' && <Step1TimeEstimate pending={pending} showKeepOpen={false} />}
 
           <p className="text-[11px] text-slate-500">
-            Every photo saves the moment it finishes. You can hide this, but keep this page open until the run is done.
+            Keep this window open while it processes.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={onHide}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Hide — the work keeps running
-        </button>
       </DialogContent>
     </Dialog>
   );

@@ -4,7 +4,7 @@ import PhotoAnalysisCard from '@/components/estate/PhotoAnalysisCard';
 import PhotoRunDialog from '@/components/estate/PhotoRunDialog';
 import Step1TimeEstimate from '@/components/estate/Step1TimeEstimate';
 import BatchCompleteDialog from '@/components/estate/BatchCompleteDialog';
-import Step2PromptDialog from '@/components/estate/Step2PromptDialog';
+import Step1CompleteDialog from '@/components/estate/Step1CompleteDialog';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 import { viewStateOf } from '@/lib/photoAnalysisState';
 import { base44 } from '@/api/base44Client';
@@ -18,12 +18,8 @@ const FILTERS = [
 
 export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], onRemovePhoto }) {
   const [filter, setFilter] = useState('all');
-  const [runDialogHidden, setRunDialogHidden] = useState(false);
   const { counts, credits, running, mode, progress, error } = analysis.state;
   const step2Running = running && mode === 'step2';
-
-  // Every new run announces itself again, even after the last one was hidden.
-  useEffect(() => { if (running) setRunDialogHidden(false); }, [running]);
 
   // When a Step 1 batch ends with photos left over, offer the next one.
   const [batchDone, setBatchDone] = useState(false);
@@ -33,13 +29,12 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
     if (step1RanRef.current) { step1RanRef.current = false; setBatchDone(!error); }
   }, [running]);
 
-  // Once Step 1 has nothing left, offer Step 2.
-  const [step2Open, setStep2Open] = useState(false);
-  useEffect(() => {
-    if (batchDone && counts?.pending === 0) { setBatchDone(false); setStep2Open(true); }
-  }, [batchDone, counts?.pending]);
-  const groupPhotos = photos.filter(photo => photo.pipeline?.jobs?.analysis?.classification === 'group'
-    && ['ready', 'needs_review'].includes(viewStateOf(photo)));
+  const step2Ref = useRef(null);
+  const goToStep2 = () => {
+    setBatchDone(false);
+    // Waits for the dialog to release the page before scrolling.
+    setTimeout(() => step2Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+  };
 
   const states = useMemo(() => {
     const map = {};
@@ -189,13 +184,12 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
   return (
     <div className="space-y-3">
       <PhotoRunDialog
-        open={running && !runDialogHidden && mode !== 'save'}
+        open={running && mode !== 'save'}
         mode={mode}
         progress={progress}
         analyzed={analyzed}
         total={total}
         pending={counts?.pending}
-        onHide={() => setRunDialogHidden(true)}
       />
 
       <BatchCompleteDialog
@@ -205,12 +199,10 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         onClose={() => setBatchDone(false)}
       />
 
-      <Step2PromptDialog
-        open={step2Open && !running}
-        singleCount={counts?.step2 || 0}
-        groupPhotos={groupPhotos}
-        onRun={ids => { setStep2Open(false); analysis.startStep2(ids); }}
-        onClose={() => setStep2Open(false)}
+      <Step1CompleteDialog
+        open={batchDone && !running && counts?.pending === 0}
+        onContinue={goToStep2}
+        onClose={() => setBatchDone(false)}
       />
 
       <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
@@ -241,11 +233,11 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             : counts && counts.ready + counts.needs_review + counts.awaiting_credits === total && total > 0 ? 'Re-check all photos' : 'Analyze Sale Photos'}
         </button>
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+        <div ref={step2Ref} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
           <button
             type="button"
-            onClick={() => setStep2Open(true)}
-            disabled={running || !saleId || !(counts?.step2 > 0 || groupPhotos.length > 0)}
+            onClick={analysis.startStep2}
+            disabled={running || !saleId || !(counts?.step2 > 0)}
             className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:bg-white disabled:text-slate-400 transition-colors"
           >
             {step2Running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
@@ -264,12 +256,6 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
           {creditText && <span className="inline-flex items-center gap-1"><Wallet className="w-3 h-3" />{creditText}</span>}
           {counts && <span className="inline-flex items-center gap-1"><Info className="w-3 h-3" />{analyzed} of {total} analyzed</span>}
-          {running && runDialogHidden && (
-            <button type="button" onClick={() => setRunDialogHidden(false)}
-              className="inline-flex items-center gap-1 font-semibold text-cyan-700 underline">
-              <Loader2 className="w-3 h-3 animate-spin" /> Show progress
-            </button>
-          )}
           {!saleId && <span className="text-amber-700">Save the sale first to analyze photos.</span>}
         </div>
 

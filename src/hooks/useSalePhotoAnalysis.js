@@ -155,7 +155,9 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     const queue = [...((await commit()).next || [])];
     // Only part-finished photos remain: the older path resumes them.
     if (!queue.length) return drain();
-    setState(s => ({ ...s, progress: { total: queue.length, done: 0 } }));
+    // Counted now: the lanes empty the queue before React reads it.
+    const total = queue.length;
+    setState(s => ({ ...s, progress: { total, done: 0 } }));
     let stopped = '';
     const lanes = await Promise.allSettled(Array.from({ length: LANES }, async () => {
       while (queue.length && !stopped) {
@@ -187,8 +189,8 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
    * Step 2: the paid web search only, for single-item photos and any photo that
    * still needs review. Keeps the Step 1 copy and never re-runs it.
    */
-  const startStep2 = guard(async includeIds => {
-    const queued = await call({ action: 'step2_queue', include_ids: Array.isArray(includeIds) ? includeIds : [] });
+  const startStep2 = guard(async () => {
+    const queued = await call({ action: 'step2_queue' });
     if (queued.counts) setState(s => ({ ...s, counts: queued.counts, credits: queued.credits ?? s.credits }));
     if (queued.queued > 0) {
       setState(s => ({ ...s, progress: { total: queued.queued, done: 0 } }));
