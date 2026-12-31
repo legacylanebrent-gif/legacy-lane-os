@@ -186,7 +186,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
     : null;
 
   return (
-    <div className="space-y-3">
+    <div className={step2.picking ? 'space-y-3 pb-32' : 'space-y-3'}>
       <PhotoRunDialog
         open={running && mode !== 'save'}
         mode={mode}
@@ -222,6 +222,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           count={step2.selectedIds.length}
           creditText={creditText}
           busy={running}
+          error={error}
           onSearch={step2.search}
           onCancel={step2.cancel}
         />
@@ -258,15 +259,21 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         <div ref={step2Ref} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
           <button
             type="button"
-            onClick={analysis.startStep2}
-            disabled={running || !saleId || !(counts?.step2 > 0)}
+            onClick={beginStep2}
+            disabled={running || !saleId || !step2.available}
             className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:bg-white disabled:text-slate-400 transition-colors"
           >
             {step2Running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             {step2Running
               ? (progress ? `Searching the web — ${progress.done} of ${progress.total} done` : 'Starting the web search…')
-              : `Step 2 — web search (${counts?.step2 || 0})`}
+              : step2.picking ? 'Reset to all single items' : `Step 2 — select photos (${step2.suggestedCount})`}
           </button>
+          {step2.picking && !step2Running && (
+            <p className="text-xs font-semibold text-slate-900" role="status">
+              All single items not yet searched are selected. Scroll down through your photos and select or deselect the ones
+              that need a deeper title, description and price, then tap Search at the bottom of the screen.
+            </p>
+          )}
           {step2Running && progress?.total > 0 && (
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
               <div className="h-full bg-cyan-600 transition-all duration-300"
@@ -352,6 +359,9 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
               canSelect={!promoted[keyOf(photo)] && !photo.excluded_from_public}
               inventoryItem={promoted[keyOf(photo)] || null}
               brand={brandByPhoto[keyOf(photo)] || null}
+              step2Pick={step2.picking && step2.canPick(photo)
+                ? { checked: step2.isPicked(photo.pipeline.id), onChange: on => step2.toggle(photo.pipeline.id, on) }
+                : null}
               onSelect={on => toggleSelect(photo, on)}
               onRetry={analysis.retry}
               onReanalyze={analysis.reanalyze}
