@@ -18,7 +18,7 @@ const COPY = {
   },
 };
 
-const CONFIRM = 'Are you sure you want to close and cancel? Finished photos are saved. Any photo being worked on right now may still finish and use its credit.';
+const CONFIRM = 'Are you sure you want to cancel? Up to 3 photos already in progress may still finish and use their credits. Everything after those will be cancelled. Finished photos are saved.';
 
 export default function PhotoRunDialog({ open, mode, progress, analyzed, total, pending, onCancel }) {
   const copy = COPY[mode] || COPY.single;
