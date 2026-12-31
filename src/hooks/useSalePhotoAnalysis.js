@@ -184,10 +184,11 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
 
   /** Step 2: the paid web search for one batch of the photos the operator selected. */
   const startStep2 = guard(async (photoIds, onSearched) => {
-    await commit(2);
     const queue = photoIds.slice(0, ANALYSIS_BATCH_SIZE);
     const total = queue.length;
+    // Shown at once, so the window never falls back to the Step 1 count while getting ready.
     setState(s => ({ ...s, progress: { total, done: 0 } }));
+    await commit(2);
     let stopped = '';
     await Promise.all(Array.from({ length: LANES }, async () => {
       while (queue.length && !stopped) {
