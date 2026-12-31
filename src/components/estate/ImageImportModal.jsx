@@ -220,7 +220,7 @@ export default function ImageImportModal({ open, existingImages, onComplete, onS
                 />
                 <label htmlFor="modal-file-upload" className="cursor-pointer flex items-center justify-center gap-2 py-6">
                   <ImageIcon className="w-7 h-7 text-slate-400" />
-                  <span className="text-sm font-medium text-slate-700">{files.length > 0 ? 'Add More Photos' : 'Choose Files'}</span>
+                  <span className="text-sm font-medium text-slate-700">{files.length > 0 ? 'Add More Photos' : 'Choose Photos'}</span>
                 </label>
               </div>
               {leftOut > 0 && (
