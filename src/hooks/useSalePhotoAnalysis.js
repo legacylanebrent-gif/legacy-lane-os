@@ -31,8 +31,11 @@ const ref = photo => ({
 export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete }) {
   const [state, setState] = useState({ counts: null, credits: null, running: false, mode: null, progress: null, error: '' });
   const runningRef = useRef(false);
+  // Goes up each time a run starts or is cancelled, so a cancelled run knows to stop.
+  const runRef = useRef(0);
 
   const call = useCallback(async body => {
+    const run = runRef.current;
     for (let attempt = 0; ; attempt++) {
       try {
         const response = await base44.functions.invoke('salePhotoAnalysis', { sale_id: saleId, ...body });
@@ -41,7 +44,8 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
         const dropped = isDropped(error);
         if (dropped && RESENDABLE.includes(body.action) && attempt < RETRY_DELAYS_MS.length) {
           await pause(RETRY_DELAYS_MS[attempt]);
-          continue;
+          // Never send it again once the operator has cancelled.
+          if (run === runRef.current) continue;
         }
         if (!error.response) throw new Error('The connection dropped. Finished photos are saved; run it again to continue.');
         throw new Error(error.response.data?.error || error.message || 'Photo analysis failed');
@@ -104,16 +108,17 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     }));
   };
 
-  const drain = async () => {
+  const drain = async cancelled => {
     let exhausted = false;
     // Saved answers go in first, so those photos are never analyzed twice.
     await commit();
     // A run stops after one batch; the operator starts the next one.
     let claimed = 0;
     await Promise.all(Array.from({ length: LANES }, async () => {
-      while (claimed < ANALYSIS_BATCH_SIZE) {
+      while (claimed < ANALYSIS_BATCH_SIZE && !cancelled()) {
         claimed += 1;
         const result = await call({ action: 'next', credits_exhausted: exhausted });
+        if (cancelled()) return;
         if (result.exhausted) exhausted = true;
         settle(result);
         if (result.done) return;
@@ -127,10 +132,32 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     if (!saleId) { setState(s => ({ ...s, error: 'Save the sale before analyzing photos.' })); return false; }
     if (runningRef.current) return false;
     runningRef.current = true;
+    const run = ++runRef.current;
+    const cancelled = () => run !== runRef.current;
     setState(s => ({ ...s, running: true, mode, progress: null, error: '' }));
-    try { await work(...args); return true; }
-    catch (error) { setState(s => ({ ...s, error: error.message })); return false; }
-    finally { runningRef.current = false; setState(s => ({ ...s, running: false, mode: null, progress: null })); }
+    try { await work(cancelled, ...args); return !cancelled(); }
+    catch (error) { if (!cancelled()) setState(s => ({ ...s, error: error.message })); return false; }
+    finally {
+      if (!cancelled()) {
+        runningRef.current = false;
+        setState(s => ({ ...s, running: false, mode: null, progress: null }));
+      }
+    }
+  };
+
+  /** Close the run at once, even if a request is hung, and keep what already finished. */
+  const stop = async () => {
+    runRef.current += 1;
+    runningRef.current = false;
+    setState(s => ({ ...s, running: false, mode: null, progress: null, error: '' }));
+    try {
+      await commit(2);
+      await commit();
+      await onRunComplete?.();
+    } catch (error) {
+      console.error('Could not copy saved photo results:', error.message);
+    }
+    await refresh();
   };
 
   // One finished Step 1 photo: show it now, before the batch is copied into the sale.
@@ -148,18 +175,20 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
   };
 
   /** Analyze the next batch of photos that still need work, then stop. */
-  const start = guard(async () => {
+  const start = guard(async cancelled => {
     const queue = [...((await commit()).next || [])];
+    if (cancelled()) return;
     // Only part-finished photos remain: the older path resumes them.
-    if (!queue.length) return drain();
+    if (!queue.length) return drain(cancelled);
     // Counted now: the lanes empty the queue before React reads it.
     const total = queue.length;
     setState(s => ({ ...s, progress: { total, done: 0 } }));
     let stopped = '';
     const lanes = await Promise.allSettled(Array.from({ length: LANES }, async () => {
-      while (queue.length && !stopped) {
+      while (queue.length && !stopped && !cancelled()) {
         try {
           const result = await call({ action: 'step1_analyze', ...queue.shift() });
+          if (cancelled()) return;
           if (result.allowance_exhausted) stopped = result.message;
           else showFinished(result);
         } catch (error) {
@@ -168,6 +197,7 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
         }
       }
     }));
+    if (cancelled()) return;
     await commit();
     await onRunComplete?.();
     await refresh();
@@ -177,13 +207,13 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
   }, 'step1');
 
   /** Requeue failed / interrupted / credit-blocked photos, then run them. */
-  const retryFailed = guard(async () => {
+  const retryFailed = guard(async cancelled => {
     await call({ action: 'retry_failed' });
-    await drain();
+    if (!cancelled()) await drain(cancelled);
   }, 'step1');
 
   /** Step 2: the paid web search for one batch of the photos the operator selected. */
-  const startStep2 = guard(async (photoIds, onSearched) => {
+  const startStep2 = guard(async (cancelled, photoIds, onSearched) => {
     const queue = photoIds.slice(0, ANALYSIS_BATCH_SIZE);
     const total = queue.length;
     // Shown at once, so the window never falls back to the Step 1 count while getting ready.
@@ -191,10 +221,11 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     await commit(2);
     let stopped = '';
     await Promise.all(Array.from({ length: LANES }, async () => {
-      while (queue.length && !stopped) {
+      while (queue.length && !stopped && !cancelled()) {
         const photo_id = queue.shift();
         try {
           const result = await call({ action: 'step2_analyze', photo_id });
+          if (cancelled()) return;
           if (result.exhausted) { stopped = result.message; return; }
           if (result.photo) onPhoto?.(result.photo);
           onSearched?.(photo_id);
@@ -204,15 +235,18 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
         }
       }
     }));
+    if (cancelled()) return;
     await commit(2);
     await onRunComplete?.();
     await refresh();
     if (stopped) throw new Error(stopped);
   }, 'step2');
 
-  const single = (photo, body, { follow = true, mode = 'single' } = {}) => guard(async () => {
-    settle(await call({ ...body, ...ref(photo) }));
-    if (follow) await drain();
+  const single = (photo, body, { follow = true, mode = 'single' } = {}) => guard(async cancelled => {
+    const result = await call({ ...body, ...ref(photo) });
+    if (cancelled()) return;
+    settle(result);
+    if (follow) await drain(cancelled);
     else await refresh();
   }, mode)();
 
@@ -221,7 +255,7 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     refresh,
     start,
     startStep2,
-    stop: () => { runningRef.current = false; },
+    stop,
     retryFailed,
     retry: photo => single(photo, { action: 'retry' }),
     /** Re-read one photo. A cropped focus area is the image this run reads; null returns to the whole photo. */

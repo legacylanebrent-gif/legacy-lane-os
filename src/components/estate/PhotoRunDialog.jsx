@@ -18,14 +18,16 @@ const COPY = {
   },
 };
 
-export default function PhotoRunDialog({ open, mode, progress, analyzed, total, pending }) {
+const CONFIRM = 'Are you sure you want to close and cancel? Finished photos are saved. Any photo being worked on right now may still finish and use its credit.';
+
+export default function PhotoRunDialog({ open, mode, progress, analyzed, total, pending, onCancel }) {
   const copy = COPY[mode] || COPY.single;
   const hasBar = progress && progress.total > 0;
 
   return (
-    <Dialog open={open}>
-      {/* No close button: the window stays until the run is done. */}
-      <DialogContent className="max-w-sm [&>button]:hidden" onEscapeKeyDown={e => e.preventDefault()} onInteractOutside={e => e.preventDefault()}>
+    <Dialog open={open} onOpenChange={next => { if (!next && window.confirm(CONFIRM)) onCancel(); }}>
+      {/* Only the X closes it, so a stray tap outside never cancels a run. */}
+      <DialogContent className="max-w-sm" onInteractOutside={e => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <Loader2 className="w-4 h-4 flex-shrink-0 animate-spin text-cyan-600" />

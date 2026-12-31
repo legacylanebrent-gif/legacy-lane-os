@@ -194,6 +194,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         analyzed={analyzed}
         total={total}
         pending={counts?.pending}
+        // A cancelled run must not offer the "batch complete" next step.
+        onCancel={() => { step1RanRef.current = false; analysis.stop(); }}
       />
 
       <BatchCompleteDialog
