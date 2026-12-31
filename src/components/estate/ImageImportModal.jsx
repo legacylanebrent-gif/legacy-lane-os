@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { X, Check, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { createResizedImageDataUrl, createThumbnailDataUrl } from '@/utils/imageOptimizer';
+import HeicNotice from '@/components/estate/HeicNotice';
 
 export default function ImageImportModal({ open, existingImages, onComplete }) {
   const [files, setFiles] = useState([]);
@@ -209,6 +210,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
                   </div>
                 </div>
               )}
+              {files.some(isHeic) && <HeicNotice />}
               <Button
                 onClick={handleStartUpload}
                 disabled={files.length === 0}
