@@ -468,10 +468,8 @@ export default function SaleEditor() {
     setShowImageImportModal(true);
   };
 
-  const handleImageImportComplete = async (newImages) => {
-    setShowImageImportModal(false);
-    if (!newImages) return; // user cancelled
-
+  // Returns false if the photos could not be saved to the sale.
+  const saveImportedImages = async (newImages) => {
     // Update local state
     setFormData(prev => ({ ...prev, images: newImages }));
     setExpandedCards(computeDefaultExpanded(newImages));
@@ -484,8 +482,15 @@ export default function SaleEditor() {
       } catch (dbErr) {
         console.error('DB save after import failed:', dbErr.message);
         alert('Photos uploaded but save to sale failed. Please click Save manually.');
+        return false;
       }
     }
+    return true;
+  };
+
+  const handleImageImportComplete = (newImages) => {
+    setShowImageImportModal(false);
+    if (newImages) saveImportedImages(newImages); // null means the user cancelled
   };
 
   const handlePublish = async () => {
@@ -1340,6 +1345,7 @@ Be practical and realistic for an estate sale context.`,
           open={showImageImportModal}
           existingImages={formData.images}
           onComplete={handleImageImportComplete}
+          onSave={saveImportedImages}
         />
 
         <DeepSearchProgressModal

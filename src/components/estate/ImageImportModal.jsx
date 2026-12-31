@@ -8,13 +8,14 @@ import LastUploadedPhoto from '@/components/estate/LastUploadedPhoto';
 
 const MAX_PER_BATCH = 50;
 
-export default function ImageImportModal({ open, existingImages, onComplete }) {
+export default function ImageImportModal({ open, existingImages, onComplete, onSave }) {
   const [files, setFiles] = useState([]);
   const [step, setStep] = useState('select'); // select | uploading | done
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [errors, setErrors] = useState([]);
   const [isRetrying, setIsRetrying] = useState(false);
   const [leftOut, setLeftOut] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
   const accumulatedRef = useRef([]);
   const abortRef = useRef(false);
 
@@ -158,14 +159,26 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
     }
   };
 
-  const handleDone = () => {
-    onComplete(accumulatedRef.current);
+  const resetBatch = () => {
     setFiles([]);
     setLeftOut(0);
     setStep('select');
     setErrors([]);
     setIsRetrying(false);
     accumulatedRef.current = [];
+  };
+
+  const handleDone = () => {
+    onComplete(accumulatedRef.current);
+    resetBatch();
+  };
+
+  // Save this batch to the sale, then stay open for the next one.
+  const handleAddMore = async () => {
+    setIsSaving(true);
+    const saved = await onSave(accumulatedRef.current);
+    setIsSaving(false);
+    if (saved) resetBatch();
   };
 
   if (!open) return null;
@@ -182,7 +195,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
             </h2>
           </div>
           {step !== 'uploading' && (
-            <button onClick={step === 'done' ? handleDone : handleClose} className="text-slate-400 hover:text-slate-600">
+            <button onClick={step === 'done' ? handleDone : handleClose} disabled={isSaving} className="text-slate-400 hover:text-slate-600">
               <X className="w-5 h-5" />
             </button>
           )}
@@ -276,12 +289,23 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
                 </div>
               )}
               <LastUploadedPhoto images={accumulatedRef.current} />
-              <Button
-                onClick={handleDone}
-                className="w-full bg-orange-600 hover:bg-orange-700 text-white"
-              >
-                Done — Save to Sale
-              </Button>
+              <div className="space-y-2">
+                <Button
+                  onClick={handleAddMore}
+                  disabled={isSaving}
+                  variant="outline"
+                  className="w-full border-orange-600 text-orange-700 hover:bg-orange-50"
+                >
+                  {isSaving ? 'Saving…' : 'Add More Images'}
+                </Button>
+                <Button
+                  onClick={handleDone}
+                  disabled={isSaving}
+                  className="w-full bg-orange-600 hover:bg-orange-700 text-white"
+                >
+                  Done — Save to Sale
+                </Button>
+              </div>
             </div>
           )}
         </div>
