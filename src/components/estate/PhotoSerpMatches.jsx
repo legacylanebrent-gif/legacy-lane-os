@@ -35,19 +35,19 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
           const used = isUsed(match);
           const text = match.title || 'Untitled listing';
           return (
-            <div key={`${match.link || match.title}-${i}`} className="flex items-center gap-2 py-2">
+            <div key={`${match.link || match.title}-${i}`} className="flex flex-wrap sm:flex-nowrap items-center gap-2 py-2">
               <span className={`w-12 flex-shrink-0 text-xs ${match.price > 0 ? 'font-semibold text-slate-800' : 'text-slate-400'}`}>
                 {match.price > 0 ? `$${match.price}` : '—'}
               </span>
               {match.link
-                ? <a href={match.link} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate text-xs text-cyan-700 underline">{text}</a>
-                : <span className="flex-1 min-w-0 truncate text-xs text-slate-700">{text}</span>}
+                ? <a href={match.link} target="_blank" rel="noopener noreferrer" className="order-first w-full break-words sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:truncate text-xs text-cyan-700 underline">{text}</a>
+                : <span className="order-first w-full break-words sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:truncate text-xs text-slate-700">{text}</span>}
               {onUse && (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => onUse(match)}
-                  className={`flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-semibold disabled:opacity-50 ${used ? 'border-green-300 bg-green-50 text-green-700' : 'border-indigo-300 bg-indigo-50 text-indigo-800'}`}
+                  className={`ml-auto sm:ml-0 flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-semibold disabled:opacity-50 ${used ? 'border-green-300 bg-green-50 text-green-700' : 'border-indigo-300 bg-indigo-50 text-indigo-800'}`}
                 >
                   {used ? <><Check className="w-3 h-3" /> Used</> : 'Use'}
                 </button>

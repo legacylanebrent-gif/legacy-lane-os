@@ -60,7 +60,7 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
 
   const tabs = [
     { key: 'details', label: 'Details' },
-    listings > 0 && { key: 'listings', label: `Listings (${listings})` },
+    listings > 0 && { key: 'listings', label: `Search Results (${listings})` },
     !working && { key: 'edit', label: 'Edit' },
     { key: 'more', label: 'More' },
   ].filter(Boolean);
