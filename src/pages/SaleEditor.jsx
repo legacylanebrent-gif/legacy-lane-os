@@ -46,6 +46,7 @@ import PostSaleActionsCard from '@/components/estate/PostSaleActionsCard';
 import SaleEditorFooter from '@/components/estate/SaleEditorFooter';
 import SaleEditorTabs, { SALE_EDITOR_TABS } from '@/components/estate/SaleEditorTabs';
 import SaleEditorWalkthrough from '@/components/estate/SaleEditorWalkthrough';
+import useSaleTabProgress from '@/hooks/useSaleTabProgress';
 import { applyDistanceSnapshot } from '@/components/saleops/distanceSnapshot';
 
 import SaleDatesCard from '@/components/estate/SaleDatesCard';
@@ -187,6 +188,8 @@ export default function SaleEditor() {
       });
     }
   });
+
+  const startedTabs = useSaleTabProgress(saleId, formData, activeTab);
 
   // Keep saleIdRef in sync so auto-save closure has latest value
   useEffect(() => {
@@ -1474,6 +1477,7 @@ Be practical and realistic for an estate sale context.`,
             onValueChange={setActiveTab}
             highlightValue={tourOpen ? SALE_EDITOR_TABS[tourStep]?.value : null}
             raised={tourOpen}
+            startedValues={startedTabs}
           />
 
           <TabsContent value="info" className="space-y-6 mt-0">

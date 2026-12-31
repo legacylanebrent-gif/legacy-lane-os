@@ -56,7 +56,7 @@ export const SALE_EDITOR_TABS = [
   },
 ];
 
-export default function SaleEditorTabs({ value, onValueChange, highlightValue, raised, className }) {
+export default function SaleEditorTabs({ value, onValueChange, highlightValue, raised, className, startedValues = [] }) {
   const listRef = useRef(null);
 
   // Keep the highlighted tab in view while the walkthrough runs.
@@ -79,6 +79,7 @@ export default function SaleEditorTabs({ value, onValueChange, highlightValue, r
         const Icon = tab.icon;
         const active = value === tab.value;
         const highlighted = highlightValue === tab.value;
+        const started = startedValues.includes(tab.value);
         return (
           <button
             key={tab.value}
@@ -89,7 +90,9 @@ export default function SaleEditorTabs({ value, onValueChange, highlightValue, r
               'group relative flex flex-col gap-1 rounded-xl border px-2.5 py-2 text-left transition-all duration-200',
               active
                 ? 'bg-orange-600 border-orange-600 text-white shadow-lg shadow-orange-600/30'
-                : 'bg-white border-slate-200 text-slate-600 hover:border-orange-300 hover:text-orange-700 hover:shadow-md',
+                : started
+                  ? 'bg-green-100 border-green-500 text-green-900 hover:shadow-md'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-orange-300 hover:text-orange-700 hover:shadow-md',
               highlighted && 'ring-4 ring-orange-400 ring-offset-2 animate-pulse'
             )}
           >
@@ -97,15 +100,16 @@ export default function SaleEditorTabs({ value, onValueChange, highlightValue, r
               <span
                 className={cn(
                   'w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0',
-                  active ? 'bg-white text-orange-700' : 'bg-orange-100 text-orange-700'
+                  active ? 'bg-white text-orange-700' : started ? 'bg-green-600 text-white' : 'bg-orange-100 text-orange-700'
                 )}
               >
                 {index + 1}
               </span>
-              <Icon className={cn('w-3.5 h-3.5 flex-shrink-0', active ? 'text-white' : 'text-orange-500')} />
+              <Icon className={cn('w-3.5 h-3.5 flex-shrink-0', active ? 'text-white' : started ? 'text-green-700' : 'text-orange-500')} />
+              {started && <span className="sr-only">In process</span>}
             </span>
             <span className="text-[11px] font-bold leading-tight">{tab.label}</span>
-            <span className={cn('text-[10px] leading-tight', active ? 'text-orange-50' : 'text-slate-400')}>
+            <span className={cn('text-[10px] leading-tight', active ? 'text-orange-50' : started ? 'text-green-800' : 'text-slate-400')}>
               {tab.caption}
             </span>
           </button>
