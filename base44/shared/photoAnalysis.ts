@@ -236,8 +236,9 @@ export async function describeWithBase44(service, photo) {
 }
 
 /** SerpAPI Google Lens search plus a vision synthesis of photo + results. */
-export async function researchWithProviders(service, photo, basic, lens) {
-  const matches = (lens?.matches || []).slice(0, 8).map(m => ({
+export async function researchWithProviders(service, photo, basic, lens, rescan = false) {
+  // Matches past the fifth are usually weak, so only a rescan keeps up to ten.
+  const matches = (lens?.matches || []).slice(0, rescan ? 10 : 5).map(m => ({
     title: m.title || '', source: m.source || '', price: m.price ?? null, link: m.link || '',
     price_kind: m.price ? 'asking' : 'unknown',
   }));
@@ -515,7 +516,7 @@ async function processClaimed(ctx) {
             source: 'serpapi_google_shopping',
           }
         : search;
-      const researched = await research(image(), job.basic, evidence);
+      const researched = await research(image(), job.basic, evidence, !!job.rescan);
       await settle(j => ({ ...j, stage: 'researched', research: researched, review_flags: reviewFlags(j.basic, researched) }));
     }
 
@@ -554,7 +555,7 @@ export async function runPhotoAnalysis(ctx) {
   const now = Date.now();
   // The providers need the service client; the pipeline calls them with the photo only.
   const describe = ctx.describe || (photo => describeWithBase44(service, photo));
-  const research = ctx.research || ((photo, basic, lens) => researchWithProviders(service, photo, basic, lens));
+  const research = ctx.research || ((photo, basic, lens, rescan) => researchWithProviders(service, photo, basic, lens, rescan));
   const shopping = ctx.shopping || (() => { throw photoError('The Step 2 product search is not configured', 503); });
 
   const loadSale = async () => {
@@ -745,6 +746,7 @@ export async function runPhotoAnalysis(ctx) {
             stage: job.basic ? 'described' : 'claimed',
             classification: SINGLE,
             classification_source: 'operator',
+            rescan: !!(job.research || job.rescan),
             research: null,
             research_kind: null,
             use_search: true,
@@ -775,6 +777,7 @@ export async function runPhotoAnalysis(ctx) {
         [JOB_KEY]: {
           ...(fresh ? { id: crypto.randomUUID(), revision: photo.pipeline.revision } : job),
           focus,
+          rescan: action === 'reanalyze' ? !!(job.research || job.rescan) : !!job.rescan,
           // Re-analyzing an already analyzed photo adds the paid web search.
           use_search: action === 'reanalyze' ? !!(job.basic || job.use_search) : !releasing && !!job.use_search,
           state: 'pending',

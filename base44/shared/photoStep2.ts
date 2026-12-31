@@ -73,9 +73,10 @@ async function commit({ service, user, saleId }) {
 }
 
 async function priceFromSearch(service, photo, basic, evidence) {
+  const rescan = !!jobOf(photo).research;
   for (let attempt = 1; ; attempt++) {
     try {
-      return await researchWithProviders(service, photo, basic, evidence);
+      return await researchWithProviders(service, photo, basic, evidence, rescan);
     } catch (error) {
       if (attempt === 3) throw error;
       await new Promise(resolve => setTimeout(resolve, 2500 * attempt));
