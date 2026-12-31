@@ -12,7 +12,7 @@ const LANES = 3;
 // A long run on a phone will lose the connection now and then (screen lock, app
 // switch, weak signal). These two actions are safe to send again: a photo already
 // claimed on the server is never handed out or billed a second time.
-const RESENDABLE = ['next', 'status'];
+const RESENDABLE = ['next', 'status', 'step1_commit', 'step1_analyze'];
 const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 30000];
 const isDropped = error => !error.response || [429, 502, 503, 504].includes(error.response.status);
 
@@ -59,7 +59,27 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     }
   }, [saleId, call]);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  /** Copy saved Step 1 answers into the sale and get the next photos to analyze. */
+  const commit = async () => {
+    const data = await call({ action: 'step1_commit' });
+    (data.photos || []).forEach(photo => onPhoto?.(photo));
+    if (data.counts) setState(s => ({ ...s, counts: data.counts }));
+    return data;
+  };
+
+  // Answers left over from an interrupted batch are picked up when the sale is opened.
+  useEffect(() => {
+    if (!saleId) return;
+    (async () => {
+      try {
+        const data = await commit();
+        if (data.photos?.length) await onRunComplete?.();
+      } catch (error) {
+        console.error('Could not copy saved photo results:', error.message);
+      }
+      await refresh();
+    })();
+  }, [saleId]);
 
   const settle = result => {
     if (result.photo) onPhoto?.(result.photo);
@@ -88,6 +108,8 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     // browser event, which can never be serialized into the request.
     const lane = typeof scope === 'string' ? scope : null;
     let exhausted = false;
+    // Saved answers go in first, so those photos are never analyzed twice.
+    if (lane !== 'step2') await commit();
     // Step 1 stops after one batch; the operator starts the next one.
     const limit = lane === 'step2' ? Infinity : ANALYSIS_BATCH_SIZE;
     let claimed = 0;
@@ -114,11 +136,45 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     finally { runningRef.current = false; setState(s => ({ ...s, running: false, mode: null, progress: null })); }
   };
 
+  // One finished Step 1 photo: show it now, before the batch is copied into the sale.
+  const showFinished = result => {
+    if (result.photo) onPhoto?.(result.photo);
+    setState(s => ({
+      ...s,
+      progress: s.progress && { ...s.progress, done: s.progress.done + 1 },
+      counts: s.counts && result.state ? {
+        ...s.counts,
+        pending: Math.max(0, s.counts.pending - 1),
+        [result.state]: (s.counts[result.state] || 0) + 1,
+      } : s.counts,
+    }));
+  };
+
   /** Analyze the next batch of photos that still need work, then stop. */
   const start = guard(async () => {
-    const total = Math.min(state.counts?.pending || 0, ANALYSIS_BATCH_SIZE);
-    if (total) setState(s => ({ ...s, progress: { total, done: 0 } }));
-    await drain();
+    const queue = [...((await commit()).next || [])];
+    // Only part-finished photos remain: the older path resumes them.
+    if (!queue.length) return drain();
+    setState(s => ({ ...s, progress: { total: queue.length, done: 0 } }));
+    let stopped = '';
+    const lanes = await Promise.allSettled(Array.from({ length: LANES }, async () => {
+      while (queue.length && !stopped) {
+        try {
+          const result = await call({ action: 'step1_analyze', ...queue.shift() });
+          if (result.allowance_exhausted) stopped = result.message;
+          else showFinished(result);
+        } catch (error) {
+          stopped = error.message;
+          throw error;
+        }
+      }
+    }));
+    await commit();
+    await onRunComplete?.();
+    await refresh();
+    const failed = lanes.find(lane => lane.status === 'rejected');
+    if (failed) throw failed.reason;
+    if (stopped) setState(s => ({ ...s, error: stopped }));
   }, 'step1');
 
   /** Requeue failed / interrupted / credit-blocked photos, then run them. */
@@ -131,8 +187,8 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
    * Step 2: the paid web search only, for single-item photos and any photo that
    * still needs review. Keeps the Step 1 copy and never re-runs it.
    */
-  const startStep2 = guard(async () => {
-    const queued = await call({ action: 'step2_queue' });
+  const startStep2 = guard(async includeIds => {
+    const queued = await call({ action: 'step2_queue', include_ids: Array.isArray(includeIds) ? includeIds : [] });
     if (queued.counts) setState(s => ({ ...s, counts: queued.counts, credits: queued.credits ?? s.credits }));
     if (queued.queued > 0) {
       setState(s => ({ ...s, progress: { total: queued.queued, done: 0 } }));

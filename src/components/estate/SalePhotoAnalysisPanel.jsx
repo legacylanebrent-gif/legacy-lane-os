@@ -4,6 +4,7 @@ import PhotoAnalysisCard from '@/components/estate/PhotoAnalysisCard';
 import PhotoRunDialog from '@/components/estate/PhotoRunDialog';
 import Step1TimeEstimate from '@/components/estate/Step1TimeEstimate';
 import BatchCompleteDialog from '@/components/estate/BatchCompleteDialog';
+import Step2PromptDialog from '@/components/estate/Step2PromptDialog';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 import { viewStateOf } from '@/lib/photoAnalysisState';
 import { base44 } from '@/api/base44Client';
@@ -31,6 +32,14 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
     if (running) { step1RanRef.current = mode === 'step1'; setBatchDone(false); return; }
     if (step1RanRef.current) { step1RanRef.current = false; setBatchDone(!error); }
   }, [running]);
+
+  // Once Step 1 has nothing left, offer Step 2.
+  const [step2Open, setStep2Open] = useState(false);
+  useEffect(() => {
+    if (batchDone && counts?.pending === 0) { setBatchDone(false); setStep2Open(true); }
+  }, [batchDone, counts?.pending]);
+  const groupPhotos = photos.filter(photo => photo.pipeline?.jobs?.analysis?.classification === 'group'
+    && ['ready', 'needs_review'].includes(viewStateOf(photo)));
 
   const states = useMemo(() => {
     const map = {};
@@ -196,6 +205,14 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         onClose={() => setBatchDone(false)}
       />
 
+      <Step2PromptDialog
+        open={step2Open && !running}
+        singleCount={counts?.step2 || 0}
+        groupPhotos={groupPhotos}
+        onRun={ids => { setStep2Open(false); analysis.startStep2(ids); }}
+        onClose={() => setStep2Open(false)}
+      />
+
       <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
         <div>
           <h2 className="text-base font-bold text-slate-900">Analyze Sale Photos</h2>
@@ -227,8 +244,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
           <button
             type="button"
-            onClick={analysis.startStep2}
-            disabled={running || !saleId || !(counts?.step2 > 0)}
+            onClick={() => setStep2Open(true)}
+            disabled={running || !saleId || !(counts?.step2 > 0 || groupPhotos.length > 0)}
             className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:bg-white disabled:text-slate-400 transition-colors"
           >
             {step2Running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}

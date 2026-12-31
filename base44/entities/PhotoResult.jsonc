@@ -1,0 +1,52 @@
+{
+  "name": "PhotoResult",
+  "type": "object",
+  "description": "One Step 1 answer for one sale photo, saved the moment it arrives and removed once it has been copied into the sale at the end of the batch. Written and read only by server functions.",
+  "properties": {
+    "sale_id": {
+      "type": "string"
+    },
+    "photo_id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "string",
+      "description": "Image revision the answer belongs to."
+    },
+    "basic": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The AI description; absent when the photo failed."
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "sale_id",
+    "photo_id",
+    "revision"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

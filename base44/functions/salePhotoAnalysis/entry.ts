@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { runPhotoAnalysis } from '../../shared/photoAnalysis.ts';
 import { lensPhoto, shoppingPhoto } from '../../shared/photoProviders.ts';
+import { runStep1 } from '../../shared/photoStep1.ts';
 
 /**
  * The single canonical entry point for photo descriptions, identification and
@@ -14,6 +15,10 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     if (!body.sale_id) return Response.json({ error: 'sale_id is required' }, { status: 400 });
+
+    if (body.action === 'step1_commit' || body.action === 'step1_analyze') {
+      return Response.json(await runStep1({ service: base44.asServiceRole, user, saleId: body.sale_id, body }));
+    }
 
     const result = await runPhotoAnalysis({
       service: base44.asServiceRole,

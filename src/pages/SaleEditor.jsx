@@ -171,7 +171,8 @@ export default function SaleEditor() {
   // Canonical photo analysis. Every photo carries its own saved job, so work
   // survives a reload and a finished search is never paid for twice.
   const analysis = useSalePhotoAnalysis({
-    saleId,
+    // Waits for the sale to load, so copied-in results are not overwritten by the load.
+    saleId: loading ? null : saleId,
     onPhoto: photo => {
       setFormData(prev => {
         const next = { ...prev, images: prev.images.map(p => p.pipeline?.id === photo.pipeline?.id ? p._dirty ? { ...p, pipeline: { ...photo.pipeline, revision: p.pipeline.revision, edit_revision: p.pipeline.edit_revision } } : photo : p) };

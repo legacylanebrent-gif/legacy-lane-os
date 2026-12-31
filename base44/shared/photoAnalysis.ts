@@ -299,7 +299,7 @@ async function patchJob({ service, user, saleId }, ref, jobId, patch) {
 }
 
 /** Apply a finished job to the photo's listing fields. */
-function applyResult(photo, job) {
+export function applyResult(photo, job) {
   const owned = photo.pipeline.operator_fields || [];
   const source = job.research && job.research.identified !== false && job.research.title ? job.research : job.basic;
   const title = String(source?.title || '').trim();
@@ -321,7 +321,7 @@ function applyResult(photo, job) {
   photo.pipeline.review_required = (job.review_flags || []).length > 0;
 }
 
-function reviewFlags(basic, research) {
+export function reviewFlags(basic, research) {
   const flags = [];
   if (basic?.uncertain) flags.push('Classification uncertain — description is basic only');
   if (basic?.confidence === 'low') flags.push('Low confidence in what the photo shows');
@@ -410,7 +410,7 @@ function claimNext(images, now, scope = null) {
  * No brand in the answer means nothing is recorded — absence is never guessed,
  * and an operator's own brand choice is never replaced by an analysis run.
  */
-async function attachBrand(meta, ref, job, photo) {
+export async function attachBrand(meta, ref, job, photo) {
   const name = cleanBrandName(job?.research?.brand || job?.basic?.brand || '');
   if (!name) return;
   if ((photo?.pipeline?.operator_fields || []).includes('brand')) return;
@@ -638,9 +638,14 @@ export async function runPhotoAnalysis(ctx) {
   if (action === 'step2_queue') {
     const result = await mutateSalePhotos(service, saleId, user, images => {
       let queued = 0;
+      // Multiple-item photos the operator ticked by hand are searched as one item.
+      const picked = new Set(Array.isArray(body.include_ids) ? body.include_ids : []);
       for (const photo of images) {
-        if (!step2Candidate(photo)) continue;
-        const previous = jobOf(photo) || {};
+        const chosen = picked.has(photo.pipeline.id) && !holdPhoto(photo) && !!jobOf(photo)?.basic;
+        if (!chosen && !step2Candidate(photo)) continue;
+        const previous = chosen
+          ? { ...jobOf(photo), classification: SINGLE, classification_source: 'operator' }
+          : jobOf(photo) || {};
         photo.pipeline.jobs = {
           ...photo.pipeline.jobs,
           [JOB_KEY]: {
