@@ -5,6 +5,9 @@ import { Progress } from '@/components/ui/progress';
 import { X, Check, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { createResizedImageDataUrl, createThumbnailDataUrl } from '@/utils/imageOptimizer';
 import HeicNotice from '@/components/estate/HeicNotice';
+import LastUploadedPhoto from '@/components/estate/LastUploadedPhoto';
+
+const MAX_PER_BATCH = 50;
 
 export default function ImageImportModal({ open, existingImages, onComplete }) {
   const [files, setFiles] = useState([]);
@@ -12,6 +15,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [errors, setErrors] = useState([]);
   const [isRetrying, setIsRetrying] = useState(false);
+  const [leftOut, setLeftOut] = useState(0);
   const accumulatedRef = useRef([]);
   const abortRef = useRef(false);
 
@@ -24,13 +28,16 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
     const selected = Array.from(e.target.files);
     if (selected.length === 0) return;
     // Each pick adds to the list, so a large set can be chosen in smaller batches.
-    setFiles(prev => [...prev, ...selected]);
+    const combined = [...files, ...selected];
+    setFiles(combined.slice(0, MAX_PER_BATCH));
+    setLeftOut(Math.max(0, combined.length - MAX_PER_BATCH));
     setErrors([]);
     e.target.value = '';
   };
 
   const handleClose = () => {
     setFiles([]);
+    setLeftOut(0);
     onComplete(null);
   };
 
@@ -117,14 +124,12 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
         }
       };
       await Promise.all(Array.from({ length: PARALLEL_UPLOADS }, worker));
-      accumulatedImages.push(...uploaded.filter(Boolean));
 
       // Second pass: retry failed files with longer backoff
       if (failedFiles.length > 0 && !abortRef.current) {
         setIsRetrying(true);
         const retryTotal = failedFiles.length;
         setProgress(prev => ({ ...prev, total: files.length + retryTotal }));
-        let retried = 0;
 
         for (let r = 0; r < failedFiles.length; r++) {
           if (abortRef.current) break;
@@ -137,10 +142,9 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
           try {
             // Backoff before retry
             await new Promise(r => setTimeout(r, 5000));
-            const img = await uploadWithRetry(file, 3);
-            accumulatedImages.push(img);
-            accumulatedRef.current = [...accumulatedImages];
-            retried++;
+            // Back into its picked position, so the last photo shown stays the last one picked
+            uploaded[index] = await uploadWithRetry(file, 3);
+            accumulatedRef.current = [...accumulatedImages, ...uploaded.filter(Boolean)];
           } catch (finalErr) {
             setErrors(prev => [...prev, `${file.name}: ${finalErr.message} (retry failed)`]);
           }
@@ -158,6 +162,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
   const handleDone = () => {
     onComplete(accumulatedRef.current);
     setFiles([]);
+    setLeftOut(0);
     setStep('select');
     setErrors([]);
     setIsRetrying(false);
@@ -191,6 +196,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
               <p className="text-sm text-slate-600">
                 Select photos to add to your sale. They are resized for faster uploading and web display.
               </p>
+              <LastUploadedPhoto images={existingImages} />
               <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-slate-400 transition-colors">
                 <input
                   type="file"
@@ -203,7 +209,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
                 <label htmlFor="modal-file-upload" className="cursor-pointer block">
                   <ImageIcon className="w-12 h-12 text-slate-400 mx-auto mb-3" />
                   <p className="text-sm font-medium text-slate-700">{files.length > 0 ? 'Add More Photos' : 'Choose Files'}</p>
-                  <p className="text-xs text-slate-500 mt-1">On a phone, pick up to 50 at a time, then add more</p>
+                  <p className="text-xs text-slate-500 mt-1">Up to {MAX_PER_BATCH} photos per batch</p>
                 </label>
               </div>
               {files.length > 0 && (
@@ -216,6 +222,11 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
                     {files.length > 10 && <p className="text-xs text-slate-400">...and {files.length - 10} more</p>}
                   </div>
                 </div>
+              )}
+              {leftOut > 0 && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  Only the first {MAX_PER_BATCH} were kept. {leftOut} photo(s) were left out, so add them in your next batch.
+                </p>
               )}
               {files.some(isHeic) && <HeicNotice />}
               <Button
@@ -278,6 +289,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
                   </div>
                 </div>
               )}
+              <LastUploadedPhoto images={accumulatedRef.current} />
               <Button
                 onClick={handleDone}
                 className="w-full bg-orange-600 hover:bg-orange-700 text-white"
