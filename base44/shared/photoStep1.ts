@@ -68,7 +68,8 @@ async function describeWithRetry(describe, photo) {
 
 async function commit({ service, user, saleId }) {
   const Results = service.entities.PhotoResult;
-  const rows = await Results.filter({ sale_id: saleId }, 'created_date', 500);
+  // Step 2 answers live in the same records and are copied in by photoStep2.
+  const rows = (await Results.filter({ sale_id: saleId }, 'created_date', 500)).filter(row => row.step !== 2);
   let applied = [];
   let finished = [];
   const result = await mutateSalePhotos(service, saleId, user, images => {

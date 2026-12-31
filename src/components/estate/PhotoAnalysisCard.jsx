@@ -31,7 +31,7 @@ const LABEL = {
 
 const PRIMARY = 'w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-cyan-300 bg-cyan-50 text-xs font-semibold text-cyan-800 disabled:opacity-50';
 
-export default function PhotoAnalysisCard({ photo, index, state, busy, selected, canSelect = true, inventoryItem, brand, onSelect, onRetry, onReanalyze, onResearch, onClassify, onRelease, onSaveFields, onDelete }) {
+export default function PhotoAnalysisCard({ photo, index, state, busy, selected, canSelect = true, inventoryItem, brand, step2Pick, onSelect, onRetry, onReanalyze, onResearch, onClassify, onRelease, onSaveFields, onDelete }) {
   const [open, setOpen] = useState(null);
   const [cropping, setCropping] = useState(false);
   const job = photo?.pipeline?.jobs?.analysis;
@@ -66,6 +66,18 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      {step2Pick && (
+        <label className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b ${step2Pick.checked ? 'bg-cyan-50 border-cyan-200 text-cyan-800' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+          <input
+            type="checkbox"
+            checked={step2Pick.checked}
+            disabled={busy}
+            onChange={e => step2Pick.onChange(e.target.checked)}
+            className="h-5 w-5 accent-cyan-600"
+          />
+          {step2Pick.checked ? 'Selected for Step 2 search' : 'Tap to include in Step 2 search'}
+        </label>
+      )}
       <div className="flex gap-3 p-3">
         <div className="w-24 h-24 flex-shrink-0 bg-slate-100 rounded-lg overflow-hidden flex items-center justify-center">
           {photo?.url
@@ -75,14 +87,16 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
 
         <div className="flex-1 min-w-0 space-y-1.5">
           <div className="flex items-start gap-2">
-            <input
-              type="checkbox"
-              checked={!!selected}
-              disabled={!canSelect}
-              onChange={e => onSelect?.(e.target.checked)}
-              className="mt-0.5 h-4 w-4 flex-shrink-0 accent-cyan-600 disabled:opacity-40"
-              aria-label={`Select photo ${index + 1} for inventory`}
-            />
+            {!step2Pick && (
+              <input
+                type="checkbox"
+                checked={!!selected}
+                disabled={!canSelect}
+                onChange={e => onSelect?.(e.target.checked)}
+                className="mt-0.5 h-4 w-4 flex-shrink-0 accent-cyan-600 disabled:opacity-40"
+                aria-label={`Select photo ${index + 1} for inventory`}
+              />
+            )}
             <p className="text-sm font-semibold text-slate-800 leading-snug break-words">
               {photo?.name || <span className="text-slate-400 font-normal">Photo {index + 1} — no title yet</span>}
             </p>

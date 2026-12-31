@@ -1,7 +1,7 @@
 {
   "name": "PhotoResult",
   "type": "object",
-  "description": "One Step 1 answer for one sale photo, saved the moment it arrives and removed once it has been copied into the sale at the end of the batch. Written and read only by server functions.",
+  "description": "One Step 1 or Step 2 answer for one sale photo, saved the moment it arrives and removed once it has been copied into the sale at the end of the batch. Written and read only by server functions.",
   "properties": {
     "sale_id": {
       "type": "string"
@@ -13,10 +13,19 @@
       "type": "string",
       "description": "Image revision the answer belongs to."
     },
+    "step": {
+      "type": "number",
+      "description": "2 for a paid web search answer; absent for Step 1."
+    },
     "basic": {
       "type": "object",
       "additionalProperties": true,
-      "description": "The AI description; absent when the photo failed."
+      "description": "The Step 1 AI description; absent when the photo failed."
+    },
+    "research": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The Step 2 search result and pricing. With neither this nor an error, the paid search is still running or was interrupted."
     },
     "error": {
       "type": "string"

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { CheckCircle2 } from 'lucide-react';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 
-export default function BatchCompleteDialog({ open, pending, onNext, onClose }) {
+export default function BatchCompleteDialog({ open, pending, action = 'analyze', onNext, onClose }) {
   return (
     <Dialog open={open} onOpenChange={value => { if (!value) onClose(); }}>
       <DialogContent className="max-w-sm">
@@ -14,11 +14,11 @@ export default function BatchCompleteDialog({ open, pending, onNext, onClose }) 
             Batch complete
           </DialogTitle>
           <DialogDescription className="text-xs">
-            {pending} photo{pending === 1 ? '' : 's'} still to analyze.
+            {pending} photo{pending === 1 ? '' : 's'} still to {action}.
           </DialogDescription>
         </DialogHeader>
         <Button onClick={onNext} className="w-full bg-cyan-600 hover:bg-cyan-700 text-white">
-          Analyze next {Math.min(pending || 0, ANALYSIS_BATCH_SIZE)} photos
+          {action === 'search' ? 'Search' : 'Analyze'} next {Math.min(pending || 0, ANALYSIS_BATCH_SIZE)} photos
         </Button>
         <Button variant="outline" onClick={onClose} className="w-full">Not now</Button>
       </DialogContent>

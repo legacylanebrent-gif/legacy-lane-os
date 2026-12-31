@@ -5,6 +5,8 @@ import PhotoRunDialog from '@/components/estate/PhotoRunDialog';
 import Step1TimeEstimate from '@/components/estate/Step1TimeEstimate';
 import BatchCompleteDialog from '@/components/estate/BatchCompleteDialog';
 import Step1CompleteDialog from '@/components/estate/Step1CompleteDialog';
+import Step2SearchBar from '@/components/estate/Step2SearchBar';
+import useStep2Selection from '@/hooks/useStep2Selection';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 import { viewStateOf } from '@/lib/photoAnalysisState';
 import { base44 } from '@/api/base44Client';
@@ -29,6 +31,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
     if (step1RanRef.current) { step1RanRef.current = false; setBatchDone(!error); }
   }, [running]);
 
+  const step2 = useStep2Selection(photos, analysis.startStep2);
+  const beginStep2 = () => { setFilter('all'); step2.begin(); };
   const step2Ref = useRef(null);
   const goToStep2 = () => {
     setBatchDone(false);
@@ -204,6 +208,24 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         onContinue={goToStep2}
         onClose={() => setBatchDone(false)}
       />
+
+      <BatchCompleteDialog
+        open={step2.batchDone && !running && step2.selectedIds.length > 0}
+        pending={step2.selectedIds.length}
+        action="search"
+        onNext={step2.search}
+        onClose={step2.closeBatchDialog}
+      />
+
+      {step2.picking && (
+        <Step2SearchBar
+          count={step2.selectedIds.length}
+          creditText={creditText}
+          busy={running}
+          onSearch={step2.search}
+          onCancel={step2.cancel}
+        />
+      )}
 
       <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
         <div>

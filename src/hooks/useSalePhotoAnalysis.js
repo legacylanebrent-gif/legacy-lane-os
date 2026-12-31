@@ -12,7 +12,7 @@ const LANES = 3;
 // A long run on a phone will lose the connection now and then (screen lock, app
 // switch, weak signal). These two actions are safe to send again: a photo already
 // claimed on the server is never handed out or billed a second time.
-const RESENDABLE = ['next', 'status', 'step1_commit', 'step1_analyze'];
+const RESENDABLE = ['next', 'status', 'step1_commit', 'step1_analyze', 'step2_commit', 'step2_analyze'];
 const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 30000];
 const isDropped = error => !error.response || [429, 502, 503, 504].includes(error.response.status);
 
@@ -59,9 +59,9 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     }
   }, [saleId, call]);
 
-  /** Copy saved Step 1 answers into the sale and get the next photos to analyze. */
-  const commit = async () => {
-    const data = await call({ action: 'step1_commit' });
+  /** Copy saved answers into the sale. Step 1 also returns the next photos to analyze. */
+  const commit = async (step = 1) => {
+    const data = await call({ action: `step${step}_commit` });
     (data.photos || []).forEach(photo => onPhoto?.(photo));
     if (data.counts) setState(s => ({ ...s, counts: data.counts }));
     return data;
@@ -72,8 +72,9 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     if (!saleId) return;
     (async () => {
       try {
+        const searched = await commit(2);
         const data = await commit();
-        if (data.photos?.length) await onRunComplete?.();
+        if (data.photos?.length || searched.photos?.length) await onRunComplete?.();
       } catch (error) {
         console.error('Could not copy saved photo results:', error.message);
       }
@@ -103,20 +104,16 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     }));
   };
 
-  const drain = async scope => {
-    // Only a plain lane name may travel to the server. A click handler hands us the
-    // browser event, which can never be serialized into the request.
-    const lane = typeof scope === 'string' ? scope : null;
+  const drain = async () => {
     let exhausted = false;
     // Saved answers go in first, so those photos are never analyzed twice.
-    if (lane !== 'step2') await commit();
-    // Step 1 stops after one batch; the operator starts the next one.
-    const limit = lane === 'step2' ? Infinity : ANALYSIS_BATCH_SIZE;
+    await commit();
+    // A run stops after one batch; the operator starts the next one.
     let claimed = 0;
     await Promise.all(Array.from({ length: LANES }, async () => {
-      while (claimed < limit) {
+      while (claimed < ANALYSIS_BATCH_SIZE) {
         claimed += 1;
-        const result = await call({ action: 'next', credits_exhausted: exhausted, ...(lane ? { scope: lane } : {}) });
+        const result = await call({ action: 'next', credits_exhausted: exhausted });
         if (result.exhausted) exhausted = true;
         settle(result);
         if (result.done) return;
@@ -185,17 +182,31 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     await drain();
   }, 'step1');
 
-  /**
-   * Step 2: the paid web search only, for single-item photos and any photo that
-   * still needs review. Keeps the Step 1 copy and never re-runs it.
-   */
-  const startStep2 = guard(async () => {
-    const queued = await call({ action: 'step2_queue' });
-    if (queued.counts) setState(s => ({ ...s, counts: queued.counts, credits: queued.credits ?? s.credits }));
-    if (queued.queued > 0) {
-      setState(s => ({ ...s, progress: { total: queued.queued, done: 0 } }));
-      await drain('step2');
-    } else await refresh();
+  /** Step 2: the paid web search for one batch of the photos the operator selected. */
+  const startStep2 = guard(async (photoIds, onSearched) => {
+    await commit(2);
+    const queue = photoIds.slice(0, ANALYSIS_BATCH_SIZE);
+    const total = queue.length;
+    setState(s => ({ ...s, progress: { total, done: 0 } }));
+    let stopped = '';
+    await Promise.all(Array.from({ length: LANES }, async () => {
+      while (queue.length && !stopped) {
+        const photo_id = queue.shift();
+        try {
+          const result = await call({ action: 'step2_analyze', photo_id });
+          if (result.exhausted) { stopped = result.message; return; }
+          if (result.photo) onPhoto?.(result.photo);
+          onSearched?.(photo_id);
+          setState(s => ({ ...s, progress: s.progress && { ...s.progress, done: s.progress.done + 1 } }));
+        } catch (error) {
+          stopped = error.message;
+        }
+      }
+    }));
+    await commit(2);
+    await onRunComplete?.();
+    await refresh();
+    if (stopped) throw new Error(stopped);
   }, 'step2');
 
   const single = (photo, body, { follow = true, mode = 'single' } = {}) => guard(async () => {

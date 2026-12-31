@@ -6,7 +6,7 @@ import Step1TimeEstimate from '@/components/estate/Step1TimeEstimate';
 const COPY = {
   step2: {
     title: 'Searching the web for these items',
-    body: 'The paid product search is running on the single-item photos, and each item is then priced from the comparable asking prices it finds.',
+    body: 'The paid product search is running on the photos you selected, and each item is then priced from the comparable asking prices it finds.',
   },
   step1: {
     title: 'Analyzing your photos',

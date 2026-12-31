@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { runPhotoAnalysis } from '../../shared/photoAnalysis.ts';
 import { lensPhoto, shoppingPhoto } from '../../shared/photoProviders.ts';
 import { runStep1 } from '../../shared/photoStep1.ts';
+import { runStep2 } from '../../shared/photoStep2.ts';
 
 /**
  * The single canonical entry point for photo descriptions, identification and
@@ -20,13 +21,23 @@ export default async function (req) {
       return Response.json(await runStep1({ service: base44.asServiceRole, user, saleId: body.sale_id, body }));
     }
 
+    const credits = async () => (await base44.functions.invoke('checkGoogleLensCredits', { check_only: true })).data;
+    const spendCredit = async () => (await base44.functions.invoke('checkGoogleLensCredits', {})).data;
+
+    if (body.action === 'step2_commit' || body.action === 'step2_analyze') {
+      return Response.json(await runStep2({
+        service: base44.asServiceRole, user, saleId: body.sale_id, body,
+        credits, spendCredit, shopping: shoppingPhoto,
+      }));
+    }
+
     const result = await runPhotoAnalysis({
       service: base44.asServiceRole,
       user,
       saleId: body.sale_id,
       body,
-      credits: async () => (await base44.functions.invoke('checkGoogleLensCredits', { check_only: true })).data,
-      spendCredit: async () => (await base44.functions.invoke('checkGoogleLensCredits', {})).data,
+      credits,
+      spendCredit,
       lens: photo => lensPhoto(photo, crypto.randomUUID()),
       shopping: (photo, basic) => shoppingPhoto(photo, basic),
     });
