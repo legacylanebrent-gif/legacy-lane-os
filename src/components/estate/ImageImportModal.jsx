@@ -196,6 +196,9 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
               <p className="text-sm text-slate-600">
                 Select photos to add to your sale. They are resized for faster uploading and web display.
               </p>
+              <p className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm font-bold text-slate-900">
+                To optimize the photo import process, we limit import to the first {MAX_PER_BATCH} photos you select. If you have more than {MAX_PER_BATCH} to upload, you will be asked to create multiple batches in order to import all photos.
+              </p>
               <LastUploadedPhoto images={existingImages} />
               <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-slate-400 transition-colors">
                 <input
