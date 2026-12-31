@@ -182,6 +182,9 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           <h2 className="text-base font-bold text-slate-900">Analyze Sale Photos</h2>
           <p className="text-xs text-slate-600 mt-1">
             <span className="font-semibold">Step 1</span> writes titles and descriptions, and estimates a price for single items.{' '}
+            <strong className="font-bold text-slate-900">Basic titles and descriptions may not pick up the actual brand, fine details or exact matches.</strong>
+          </p>
+          <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
             <span className="font-semibold">Step 2</span> (optional) searches the web for comparable asking prices, using one
             search credit per photo, as does Re-analyze. You can edit anything afterward.
           </p>
