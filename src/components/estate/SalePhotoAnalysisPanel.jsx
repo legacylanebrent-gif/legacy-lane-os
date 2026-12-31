@@ -7,6 +7,7 @@ import BatchCompleteDialog from '@/components/estate/BatchCompleteDialog';
 import Step1CompleteDialog from '@/components/estate/Step1CompleteDialog';
 import Step2SearchBar from '@/components/estate/Step2SearchBar';
 import Step3PostPrices from '@/components/estate/Step3PostPrices';
+import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 import { viewStateOf } from '@/lib/photoAnalysisState';
@@ -392,6 +393,13 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           Select all photos
           <span className="ml-auto text-[11px] font-normal text-slate-500">{selectedKeys.length} selected</span>
         </label>
+
+        <SelectMarketplaceItems
+          photos={eligible}
+          selectedCount={selectedKeys.length}
+          disabled={creating}
+          onSelect={matches => setSelected(new Set(matches.map(keyOf)))}
+        />
 
         <button
           type="button"
