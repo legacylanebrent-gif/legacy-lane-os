@@ -40,7 +40,7 @@ export async function openAIPhoto(photo, type, requestId) {
  */
 export async function shoppingPhoto(photo, basic) {
   const key = secrets.get('SERPAPI_KEY');
-  if (!key) throw photoError('SerpAPI is not configured', 503);
+  if (!key) throw photoError('Web search is not configured', 503);
   const query = [basic?.title, ...(basic?.subject_keywords || []).slice(0, 3)]
     .map(value => String(value || '').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
@@ -51,7 +51,7 @@ export async function shoppingPhoto(photo, basic) {
   const response = await fetch(`https://serpapi.com/search?${params}`, { signal: AbortSignal.timeout(55000) });
   const data = await response.json();
   if (!response.ok || data.error) {
-    const error = photoError(data.error || 'SerpAPI product search failed', response.status === 200 ? 402 : response.status);
+    const error = photoError(data.error || 'Web product search failed', response.status === 200 ? 402 : response.status);
     error.definite_rejection = true; throw error;
   }
   const matches = (data.shopping_results || [])
@@ -72,12 +72,12 @@ export async function shoppingPhoto(photo, basic) {
 
 export async function lensPhoto(photo, requestId) {
   const key = secrets.get('SERPAPI_KEY');
-  if (!key) throw photoError('SerpAPI is not configured', 503);
+  if (!key) throw photoError('Web search is not configured', 503);
   const params = new URLSearchParams({ engine: 'google_lens', url: photo.url, api_key: key });
   const response = await fetch(`https://serpapi.com/search?${params}`, { signal: AbortSignal.timeout(55000) });
   const data = await response.json();
   if (!response.ok || data.error) {
-    const error = photoError(data.error || 'SerpAPI request failed', response.status === 200 ? 402 : response.status);
+    const error = photoError(data.error || 'Web search request failed', response.status === 200 ? 402 : response.status);
     error.definite_rejection = true; throw error;
   }
   const matches = (data.visual_matches || []).filter(m => !`${m.link || ''} ${m.source || ''}`.toLowerCase().includes('estatesales.net')).slice(0, 10).map(m => {

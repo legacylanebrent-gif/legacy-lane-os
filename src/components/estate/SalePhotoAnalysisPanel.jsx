@@ -181,19 +181,9 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         <div>
           <h2 className="text-base font-bold text-slate-900">Analyze Sale Photos</h2>
           <p className="text-xs text-slate-600 mt-1">
-            Uses the built-in AI only, with no search credits. Room views, shelves, tables and piles get a title and short
-            description. A single item also gets an estimated local estate-sale price.
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1.5">
-            <span className="font-medium">Re-analyze</span> on a single item runs a paid SERPAPI web search and prices it from comparable
-            asking prices, not sold prices. Suggestions are never written into your listing price unless you apply them.
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Every photo saves the moment it finishes, so you can leave this page and come back. A finished search is never charged twice.
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Once an item is analyzed, open <span className="font-semibold">Google Lens</span> to check it yourself, edit its title,
-            description and price, or delete it. Your edits are never overwritten by a later analysis.
+            <span className="font-semibold">Step 1</span> writes titles and descriptions, and estimates a price for single items.{' '}
+            <span className="font-semibold">Step 2</span> (optional) searches the web for comparable asking prices, using one
+            search credit per photo, as does Re-analyze. You can edit anything afterward.
           </p>
         </div>
 
@@ -227,11 +217,6 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
                 style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
             </div>
           )}
-          <p className="text-[11px] text-slate-600">
-            Step 2 runs the paid SERPAPI product search on single-item photos and on every single item still flagged for
-            review. It keeps the Step 1 copy, reuses the image matches already paid for, and skips photos a web search already
-            identified and priced — one search credit per photo, and never on room views or piles.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">

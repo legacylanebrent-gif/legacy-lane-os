@@ -17,7 +17,7 @@ export default function PhotoPipelineControls({ pipeline, onSkip }) {
       <Button type="button" variant="outline" onClick={() => run('deep')} disabled={state.running}>Explicit Deep Scan</Button>
       {state.running ? <Button type="button" variant="outline" onClick={pause}>Pause after active photos</Button> : state.type && <Button type="button" variant="outline" onClick={() => run(state.type)}>Resume / retry {TYPE_LABELS[state.type] || state.type}</Button>}
     </div>
-    <p className="text-xs text-muted-foreground">Classification is saved once per image revision. Standard uses OpenAI model estimates, not web research. Only Deep Scan calls SerpAPI.</p>
+    <p className="text-xs text-muted-foreground">Classification is saved once per image revision. Standard gives AI estimates, not web research. Only Deep Scan searches the web.</p>
 
     {state.type && !state.cleared && <p className="text-xs" role="status">
       {state.running ? 'Scanning' : 'Last run'}: {done} of {state.total || 0} processed — {counts.completed || 0} complete, {counts.needs_review || 0} needs review, {counts.failed || 0} failed, {counts.save_failed || 0} saving.

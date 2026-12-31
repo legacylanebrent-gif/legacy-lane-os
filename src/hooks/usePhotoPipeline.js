@@ -16,7 +16,7 @@ export default function usePhotoPipeline({ saleId, userId, imagesRef, onPhoto, o
   async function run(type, selected = null, options = {}) {
     if (!saleId) { setState(s => ({ ...s, error: 'Save the sale before scanning.' })); return; }
     if (running.current) return;
-    if (type === 'deep' && !window.confirm('Run explicit SerpAPI Deep Scan? This uses Deep Scan credits. Results are comparable asking prices, not sold prices.')) return;
+    if (type === 'deep' && !window.confirm('Run a Deep Scan web search? This uses Deep Scan credits. Results are comparable asking prices, not sold prices.')) return;
     localStorage.setItem(`photoLastType:${userId}:${saleId}`, type);
     running.current = true; paused.current = false;
     setState({ running: true, total: 0, counts: {}, type, error: '', cleared: false });
