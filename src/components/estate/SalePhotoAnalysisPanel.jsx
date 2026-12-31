@@ -3,6 +3,8 @@ import { Sparkles, Loader2, RotateCcw, AlertTriangle, Wallet, Info, Search, Pack
 import PhotoAnalysisCard from '@/components/estate/PhotoAnalysisCard';
 import PhotoRunDialog from '@/components/estate/PhotoRunDialog';
 import Step1TimeEstimate from '@/components/estate/Step1TimeEstimate';
+import BatchCompleteDialog from '@/components/estate/BatchCompleteDialog';
+import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 import { viewStateOf } from '@/lib/photoAnalysisState';
 import { base44 } from '@/api/base44Client';
 
@@ -21,6 +23,14 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
 
   // Every new run announces itself again, even after the last one was hidden.
   useEffect(() => { if (running) setRunDialogHidden(false); }, [running]);
+
+  // When a Step 1 batch ends with photos left over, offer the next one.
+  const [batchDone, setBatchDone] = useState(false);
+  const step1RanRef = useRef(false);
+  useEffect(() => {
+    if (running) { step1RanRef.current = mode === 'step1'; setBatchDone(false); return; }
+    if (step1RanRef.current) { step1RanRef.current = false; setBatchDone(!error); }
+  }, [running]);
 
   const states = useMemo(() => {
     const map = {};
@@ -179,6 +189,13 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         onHide={() => setRunDialogHidden(true)}
       />
 
+      <BatchCompleteDialog
+        open={batchDone && !running && counts?.pending > 0}
+        pending={counts?.pending}
+        onNext={() => { setBatchDone(false); analysis.start(); }}
+        onClose={() => setBatchDone(false)}
+      />
+
       <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
         <div>
           <h2 className="text-base font-bold text-slate-900">Analyze Sale Photos</h2>
@@ -202,6 +219,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           {running && mode !== 'step2' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
           {step2Running ? 'Step 1 is idle — Step 2 is running below'
             : running ? 'Analyzing photos…'
+            : counts?.pending > 0 && analyzed > 0 ? `Analyze next ${Math.min(counts.pending, ANALYSIS_BATCH_SIZE)} photos`
+            : counts?.pending > ANALYSIS_BATCH_SIZE ? `Analyze first ${ANALYSIS_BATCH_SIZE} photos`
             : counts && counts.ready + counts.needs_review + counts.awaiting_credits === total && total > 0 ? 'Re-check all photos' : 'Analyze Sale Photos'}
         </button>
 

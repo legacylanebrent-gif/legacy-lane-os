@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 
 /**
  * Front-end transport for the canonical photo analysis pipeline.
@@ -87,8 +88,12 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     // browser event, which can never be serialized into the request.
     const lane = typeof scope === 'string' ? scope : null;
     let exhausted = false;
+    // Step 1 stops after one batch; the operator starts the next one.
+    const limit = lane === 'step2' ? Infinity : ANALYSIS_BATCH_SIZE;
+    let claimed = 0;
     await Promise.all(Array.from({ length: LANES }, async () => {
-      for (;;) {
+      while (claimed < limit) {
+        claimed += 1;
         const result = await call({ action: 'next', credits_exhausted: exhausted, ...(lane ? { scope: lane } : {}) });
         if (result.exhausted) exhausted = true;
         settle(result);
@@ -109,8 +114,12 @@ export default function useSalePhotoAnalysis({ saleId, onPhoto, onRunComplete })
     finally { runningRef.current = false; setState(s => ({ ...s, running: false, mode: null, progress: null })); }
   };
 
-  /** Analyze every photo that still needs work, then stop. */
-  const start = guard(() => drain(), 'step1');
+  /** Analyze the next batch of photos that still need work, then stop. */
+  const start = guard(async () => {
+    const total = Math.min(state.counts?.pending || 0, ANALYSIS_BATCH_SIZE);
+    if (total) setState(s => ({ ...s, progress: { total, done: 0 } }));
+    await drain();
+  }, 'step1');
 
   /** Requeue failed / interrupted / credit-blocked photos, then run them. */
   const retryFailed = guard(async () => {
