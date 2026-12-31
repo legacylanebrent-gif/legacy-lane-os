@@ -23,8 +23,15 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
   const handleFileSelect = (e) => {
     const selected = Array.from(e.target.files);
     if (selected.length === 0) return;
-    setFiles(selected);
+    // Each pick adds to the list, so a large set can be chosen in smaller batches.
+    setFiles(prev => [...prev, ...selected]);
     setErrors([]);
+    e.target.value = '';
+  };
+
+  const handleClose = () => {
+    setFiles([]);
+    onComplete(null);
   };
 
   const uploadSingleImage = async (file) => {
@@ -171,7 +178,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
             </h2>
           </div>
           {step !== 'uploading' && (
-            <button onClick={step === 'done' ? handleDone : () => onComplete(null)} className="text-slate-400 hover:text-slate-600">
+            <button onClick={step === 'done' ? handleDone : handleClose} className="text-slate-400 hover:text-slate-600">
               <X className="w-5 h-5" />
             </button>
           )}
@@ -195,8 +202,8 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
                 />
                 <label htmlFor="modal-file-upload" className="cursor-pointer block">
                   <ImageIcon className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-                  <p className="text-sm font-medium text-slate-700">Choose Files</p>
-                  <p className="text-xs text-slate-500 mt-1">or drag and drop</p>
+                  <p className="text-sm font-medium text-slate-700">{files.length > 0 ? 'Add More Photos' : 'Choose Files'}</p>
+                  <p className="text-xs text-slate-500 mt-1">On a phone, pick up to 50 at a time, then add more</p>
                 </label>
               </div>
               {files.length > 0 && (
