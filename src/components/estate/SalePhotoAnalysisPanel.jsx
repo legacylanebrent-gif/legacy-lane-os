@@ -5,6 +5,9 @@ import PhotoRunDialog from '@/components/estate/PhotoRunDialog';
 import { viewStateOf } from '@/lib/photoAnalysisState';
 import { base44 } from '@/api/base44Client';
 
+// Typical Step 1 pace seen on past runs, with photos processed a few at a time.
+const SECONDS_PER_PHOTO = 3;
+
 const FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'ready', label: 'Ready' },
@@ -184,6 +187,11 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             <span className="font-semibold">Step 1</span> writes titles and descriptions, and estimates a price for single items.{' '}
             <strong className="font-bold text-slate-900">Basic titles and descriptions may not pick up the actual brand, fine details or exact matches.</strong>
           </p>
+          {counts?.pending > 0 && (
+            <p className="text-xs font-bold text-slate-900 mt-1.5">
+              Estimated Step 1 time: about {Math.ceil((counts.pending * SECONDS_PER_PHOTO) / 60)} min for {counts.pending} photo{counts.pending === 1 ? '' : 's'}. Keep this page open while it runs.
+            </p>
+          )}
           <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
             <span className="font-semibold">Step 2</span> (optional) searches the web for comparable asking prices, using one
             search credit per photo, as does Re-analyze. You can edit anything afterward.
