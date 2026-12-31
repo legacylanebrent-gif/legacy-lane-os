@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Check } from 'lucide-react';
 import MatchBadge, { rankOf } from '@/components/estate/MatchBadge';
+import UseMatchButtons from '@/components/estate/UseMatchButtons';
 
 /**
  * The search results the paid lookup actually returned and saved with this item.
@@ -34,7 +34,6 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
       </p>
       <div className="divide-y divide-slate-100">
         {(showAll ? saved : saved.slice(0, 3)).map((match, i) => {
-          const used = isUsed(match);
           const text = match.title || 'Untitled listing';
           return (
             <div key={`${match.link || match.title}-${i}`} className="flex flex-wrap sm:flex-nowrap items-center gap-2 py-2">
@@ -45,16 +44,7 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
                 ? <a href={match.link} target="_blank" rel="noopener noreferrer" className="order-first w-full break-words sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:truncate text-xs text-cyan-700 underline">{text}</a>
                 : <span className="order-first w-full break-words sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:truncate text-xs text-slate-700">{text}</span>}
               <MatchBadge match={match.match} />
-              {onUse && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onUse(match)}
-                  className={`ml-auto sm:ml-0 flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-semibold disabled:opacity-50 ${used ? 'border-green-300 bg-green-50 text-green-700' : 'border-indigo-300 bg-indigo-50 text-indigo-800'}`}
-                >
-                  {used ? <><Check className="w-3 h-3" /> Used</> : 'Use'}
-                </button>
-              )}
+              {onUse && <UseMatchButtons match={match} busy={busy} isUsed={isUsed} onUse={onUse} />}
             </div>
           );
         })}
