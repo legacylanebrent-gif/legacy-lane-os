@@ -32,8 +32,9 @@ function apply(photo, row) {
     classification_source: previous.classification === SINGLE ? previous.classification_source : 'operator',
     // A failed repeat search keeps the earlier answer, so the photo stays tagged as searched.
     research: research || previous.research || null,
-    research_kind: 'keyword',
-    use_search: false,
+    research_kind: null,
+    // A retry of a failed search must search by picture again.
+    use_search: !research,
     review_flags: flags,
     error: research ? null : row.error || INTERRUPTED,
     retryable: false,
@@ -82,7 +83,7 @@ async function priceFromSearch(service, photo, basic, evidence) {
   }
 }
 
-async function analyze({ service, user, saleId, body, credits, spendCredit, shopping }) {
+async function analyze({ service, user, saleId, body, credits, spendCredit, lens }) {
   const sale = await service.entities.EstateSale.get(saleId);
   authorizePhotoSale(sale, user);
   const photo = locatePhoto((sale.images || []).map(initializePhoto), { photo_id: body.photo_id });
@@ -103,15 +104,9 @@ async function analyze({ service, user, saleId, body, credits, spendCredit, shop
     }
     let answer;
     try {
-      const job = jobOf(photo);
-      const search = await shopping(photo, job.basic);
-      const evidence = {
-        matches: [...(search.matches || []), ...(job.research?.evidence?.matches || job.lens_cache || [])],
-        price_note: search.price_note,
-        query: search.query || null,
-        source: 'serpapi_google_shopping',
-      };
-      answer = { research: await priceFromSearch(service, photo, job.basic, evidence) };
+      // Searched by the picture itself, never by the AI's written title.
+      const evidence = await lens(photo);
+      answer = { research: await priceFromSearch(service, photo, jobOf(photo).basic, evidence) };
     } catch (error) {
       answer = { error: String(error.message || 'Web search failed').slice(0, 300) };
     }

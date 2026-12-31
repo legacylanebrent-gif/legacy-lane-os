@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { viewStateOf } from '@/lib/photoAnalysisState';
+import { viewStateOf, pictureSearched } from '@/lib/photoAnalysisState';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 
 const jobFor = photo => photo.pipeline?.jobs?.analysis;
@@ -14,8 +14,8 @@ export default function useStep2Selection(photos, startStep2) {
   const [batchDone, setBatchDone] = useState(false);
 
   const searchable = photos.filter(canSearch);
-  // Ticked to begin with: every single item that has not been searched yet.
-  const suggested = searchable.filter(p => jobFor(p).classification === 'single' && !jobFor(p).research);
+  // Ticked to begin with: every single item not yet searched by its picture.
+  const suggested = searchable.filter(p => jobFor(p).classification === 'single' && !pictureSearched(jobFor(p)));
   const selectedIds = searchable.map(p => p.pipeline.id).filter(id => picks.has(id));
 
   const begin = () => {

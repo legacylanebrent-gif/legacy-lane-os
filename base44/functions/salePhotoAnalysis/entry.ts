@@ -27,7 +27,7 @@ export default async function (req) {
     if (body.action === 'step2_commit' || body.action === 'step2_analyze') {
       return Response.json(await runStep2({
         service: base44.asServiceRole, user, saleId: body.sale_id, body,
-        credits, spendCredit, shopping: shoppingPhoto,
+        credits, spendCredit, lens: photo => lensPhoto(photo, crypto.randomUUID()),
       }));
     }
 

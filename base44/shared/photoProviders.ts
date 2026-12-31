@@ -59,7 +59,7 @@ export async function shoppingPhoto(photo, basic) {
     .slice(0, 10)
     .map(m => {
       const price = typeof m.extracted_price === 'number' ? m.extracted_price : Number(String(m.price || '').replace(/[^0-9.]/g, ''));
-      return { title: m.title || '', source: m.source || '', link: m.link || '', price: Number.isFinite(price) && price > 0 ? price : null, evidence: 'asking', match_quality: 'name_match' };
+      return { title: m.title || '', source: m.source || '', link: m.link || m.product_link || '', price: Number.isFinite(price) && price > 0 ? price : null, evidence: 'asking', match_quality: 'name_match' };
     });
   return {
     matches,

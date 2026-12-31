@@ -11,6 +11,11 @@ export function jobOf(photo) {
   return job;
 }
 
+/** Searched by the picture. A title-only shopping search does not count. */
+export function pictureSearched(job) {
+  return !!job?.research && job.research.evidence?.source !== 'serpapi_google_shopping';
+}
+
 export function viewStateOf(photo, now = Date.now()) {
   if (photo?.skip_item || photo?.serp_search_status === 'do_not_search') return 'blocked';
   const job = jobOf(photo);
