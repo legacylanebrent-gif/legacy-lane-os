@@ -1,6 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
+import Step1TimeEstimate from '@/components/estate/Step1TimeEstimate';
 
 const COPY = {
   step2: {
@@ -9,7 +10,7 @@ const COPY = {
   },
   step1: {
     title: 'Analyzing your photos',
-    body: 'Each photo gets a title and a short description from the photo itself. Single items then get a web search and a suggested price.',
+    body: 'Each photo gets a title and a short description from the photo itself. Single items also get an estimated price.',
   },
   single: {
     title: 'Working on this item',
@@ -17,7 +18,7 @@ const COPY = {
   },
 };
 
-export default function PhotoRunDialog({ open, mode, progress, analyzed, total, onHide }) {
+export default function PhotoRunDialog({ open, mode, progress, analyzed, total, pending, onHide }) {
   const copy = COPY[mode] || COPY.single;
   const hasBar = progress && progress.total > 0;
 
@@ -57,8 +58,10 @@ export default function PhotoRunDialog({ open, mode, progress, analyzed, total, 
             </p>
           )}
 
+          {mode === 'step1' && <Step1TimeEstimate pending={pending} />}
+
           <p className="text-[11px] text-slate-500">
-            Every photo saves the moment it finishes, so you can hide this and keep working, or leave the page and come back.
+            Every photo saves the moment it finishes. You can hide this, but keep this page open until the run is done.
           </p>
         </div>
 
