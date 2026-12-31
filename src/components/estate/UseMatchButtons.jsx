@@ -1,14 +1,9 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 
-/** Sites whose asking prices run well above what an estate sale can get. */
-const HIGH_PRICE_SITES = /chairish|1st\s?dibs/i;
-
-/** Use a search result as is or, for high-priced sites, with its price cut by 25%. */
+/** Use a search result as is, or with its asking price cut by 25% for estate-sale pricing. */
 export default function UseMatchButtons({ match, busy, isUsed, onUse }) {
-  const reduced = match.price > 0 && HIGH_PRICE_SITES.test(`${match.source} ${match.link}`)
-    ? { ...match, price: Math.round(match.price * 0.75) }
-    : null;
+  const reduced = match.price > 0 ? { ...match, price: Math.round(match.price * 0.75) } : null;
 
   const button = (choice, label) => {
     const used = isUsed(choice);
