@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { X, Check, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { createResizedImageDataUrl, createThumbnailDataUrl } from '@/utils/imageOptimizer';
-import HeicNotice from '@/components/estate/HeicNotice';
 import LastUploadedPhoto from '@/components/estate/LastUploadedPhoto';
 
 const MAX_PER_BATCH = 50;
@@ -175,7 +174,7 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-slate-200">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
           <div className="flex items-center gap-2">
             <ImageIcon className="w-5 h-5 text-slate-700" />
             <h2 className="text-lg font-semibold text-slate-900">
@@ -190,17 +189,14 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-auto p-5">
+        <div className="flex-1 overflow-auto p-4">
           {step === 'select' && (
-            <div className="space-y-4">
-              <p className="text-sm text-slate-600">
-                Select photos to add to your sale. They are resized for faster uploading and web display.
-              </p>
-              <p className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm font-bold text-slate-900">
+            <div className="space-y-3">
+              <p className="rounded-lg border border-orange-300 bg-orange-50 p-2.5 text-xs font-bold text-slate-900">
                 To optimize the photo import process, we limit import to the first {MAX_PER_BATCH} photos you select. If you have more than {MAX_PER_BATCH} to upload, you will be asked to create multiple batches in order to import all photos.
               </p>
               <LastUploadedPhoto images={existingImages} />
-              <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-slate-400 transition-colors">
+              <div className="border-2 border-dashed border-slate-300 rounded-xl hover:border-slate-400 transition-colors">
                 <input
                   type="file"
                   multiple
@@ -209,29 +205,16 @@ export default function ImageImportModal({ open, existingImages, onComplete }) {
                   className="hidden"
                   id="modal-file-upload"
                 />
-                <label htmlFor="modal-file-upload" className="cursor-pointer block">
-                  <ImageIcon className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-                  <p className="text-sm font-medium text-slate-700">{files.length > 0 ? 'Add More Photos' : 'Choose Files'}</p>
-                  <p className="text-xs text-slate-500 mt-1">Up to {MAX_PER_BATCH} photos per batch</p>
+                <label htmlFor="modal-file-upload" className="cursor-pointer flex items-center justify-center gap-2 py-6">
+                  <ImageIcon className="w-7 h-7 text-slate-400" />
+                  <span className="text-sm font-medium text-slate-700">{files.length > 0 ? 'Add More Photos' : 'Choose Files'}</span>
                 </label>
               </div>
-              {files.length > 0 && (
-                <div className="bg-slate-50 rounded-lg p-3">
-                  <p className="text-sm font-medium text-slate-700">{files.length} file(s) selected</p>
-                  <div className="mt-1 max-h-32 overflow-auto">
-                    {files.slice(0, 10).map((f, i) => (
-                      <p key={i} className="text-xs text-slate-500 truncate">{f.name}</p>
-                    ))}
-                    {files.length > 10 && <p className="text-xs text-slate-400">...and {files.length - 10} more</p>}
-                  </div>
-                </div>
-              )}
               {leftOut > 0 && (
                 <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                   Only the first {MAX_PER_BATCH} were kept. {leftOut} photo(s) were left out, so add them in your next batch.
                 </p>
               )}
-              {files.some(isHeic) && <HeicNotice />}
               <Button
                 onClick={handleStartUpload}
                 disabled={files.length === 0}

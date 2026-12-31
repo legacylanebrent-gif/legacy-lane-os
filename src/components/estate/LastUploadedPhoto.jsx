@@ -5,11 +5,11 @@ export default function LastUploadedPhoto({ images }) {
   const last = images?.[images.length - 1];
   if (!last) return null;
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-left">
+    <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2 text-left">
       <img
         src={last.thumbnail_url || last.url}
         alt="Last uploaded"
-        className="w-20 h-20 flex-shrink-0 rounded-md bg-white object-contain"
+        className="w-14 h-14 flex-shrink-0 rounded-md bg-white object-contain"
       />
       <div>
         <p className="text-sm font-semibold text-slate-900">Last uploaded photo ({images.length} on this sale)</p>
