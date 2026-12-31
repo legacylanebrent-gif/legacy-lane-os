@@ -1784,7 +1784,13 @@ Return ONLY the description text, no extra commentary.`
                 {formData.images.length > 0 && (
                   
                   <div className="space-y-4">
-                    <h3 className="font-medium text-slate-900">Photos ({formData.images.length})</h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-medium text-slate-900">Photos ({formData.images.length})</h3>
+                      <Button type="button" size="sm" onClick={handleOpenImageImport} className="bg-orange-600 hover:bg-orange-700 text-white font-semibold">
+                        <Plus className="w-4 h-4 mr-1" />
+                        ADD MORE IMAGES
+                      </Button>
+                    </div>
                     <div className="flex flex-wrap gap-3" ref={gridRef}>
                       {formData.images.map((image, index) => (
                         <div
