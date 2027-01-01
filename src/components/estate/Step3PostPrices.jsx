@@ -20,7 +20,7 @@ export default function Step3PostPrices({ photos, disabled, onPost }) {
         className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:text-slate-400 transition-colors"
       >
         <DollarSign className="w-4 h-4" />
-        Step 3 — post suggested prices ({count})
+        Step 4 — post suggested prices ({count})
       </button>
       <p className="text-xs text-slate-600">
         Fills empty Price fields only. Prices you chose with Use or typed yourself are not changed. No search credits used.

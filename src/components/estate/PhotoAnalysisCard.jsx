@@ -85,7 +85,7 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
           />
           {pictureSearched(job)
             ? (step2Pick.checked ? 'Selected to search again (uses another credit)' : 'Already deep searched — tap only to search again')
-            : (step2Pick.checked ? 'Selected for Step 2 search' : 'Tap to include in Step 2 search')}
+            : (step2Pick.checked ? 'Selected for Step 3 search' : 'Tap to include in Step 3 search')}
         </label>
       )}
       <div className="flex gap-3 p-3">

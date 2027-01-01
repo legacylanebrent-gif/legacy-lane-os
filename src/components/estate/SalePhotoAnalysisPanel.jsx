@@ -7,6 +7,7 @@ import BatchCompleteDialog from '@/components/estate/BatchCompleteDialog';
 import Step1CompleteDialog from '@/components/estate/Step1CompleteDialog';
 import Step2SearchBar from '@/components/estate/Step2SearchBar';
 import Step3PostPrices from '@/components/estate/Step3PostPrices';
+import Step2SplitPhotos from '@/components/estate/Step2SplitPhotos';
 import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
 import usePhotoCardTools from '@/hooks/usePhotoCardTools';
@@ -246,7 +247,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           </p>
           <Step1TimeEstimate pending={counts?.pending} className="mt-1.5" />
           <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
-            <span className="font-semibold">Step 2</span> (optional) searches the web for comparable asking prices, using one
+            <span className="font-semibold">Step 2</span> splits multi-item photos into single items.{' '}
+            <span className="font-semibold">Step 3</span> (optional) searches the web for comparable asking prices, using one
             search credit per photo, as does Re-analyze. You can edit anything afterward.
           </p>
         </div>
@@ -258,14 +260,16 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-cyan-600 text-white font-semibold text-sm hover:bg-cyan-700 disabled:bg-slate-300 disabled:text-slate-500 transition-colors"
         >
           {running && mode !== 'step2' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-          {step2Running ? 'Step 1 is idle — Step 2 is running below'
+          {step2Running ? 'Step 1 is idle — Step 3 is running below'
             : running ? 'Analyzing photos…'
             : counts?.pending > 0 && analyzed > 0 ? `Analyze next ${Math.min(counts.pending, ANALYSIS_BATCH_SIZE)} photos`
             : counts?.pending > ANALYSIS_BATCH_SIZE ? `Analyze first ${ANALYSIS_BATCH_SIZE} photos`
             : counts && counts.ready + counts.needs_review + counts.awaiting_credits === total && total > 0 ? 'Re-check all photos' : 'Analyze Sale Photos'}
         </button>
 
-        <div ref={step2Ref} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+        <Step2SplitPhotos ref={step2Ref} photos={photos} subItems={tools.subItems} disabled={running || !saleId} />
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
           <button
             type="button"
             onClick={beginStep2}
@@ -275,7 +279,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             {step2Running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             {step2Running
               ? (progress ? `Searching the web — ${progress.done} of ${progress.total} done` : 'Starting the web search…')
-              : step2.picking ? 'Reset to all single items' : `Step 2 — select photos (${step2.suggestedCount})`}
+              : step2.picking ? 'Reset to all single items' : `Step 3 — select photos (${step2.suggestedCount})`}
           </button>
           {step2.picking && !step2Running && (
             <p className="text-xs font-semibold text-slate-900" role="status">

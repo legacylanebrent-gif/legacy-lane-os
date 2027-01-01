@@ -9,6 +9,7 @@ export default function usePhotoSubItems(saleId, onCreated) {
   const [rows, setRows] = useState([]);
   const [pending, setPending] = useState({});
   const [errors, setErrors] = useState({});
+  const [loaded, setLoaded] = useState(false);
 
   const call = async body => {
     try {
@@ -20,7 +21,7 @@ export default function usePhotoSubItems(saleId, onCreated) {
   };
 
   useEffect(() => {
-    if (saleId) call({ action: 'list' }).then(data => setRows(data.rows));
+    if (saleId) call({ action: 'list' }).then(data => { setRows(data.rows); setLoaded(true); });
   }, [saleId]);
 
   const replace = row => setRows(prev => prev.map(r => (r.id === row.id ? row : r)));
@@ -90,7 +91,7 @@ export default function usePhotoSubItems(saleId, onCreated) {
   });
 
   return {
-    detect, search, searchMany, update, createSingles, useMatch, describe,
+    detect, search, searchMany, update, createSingles, useMatch, describe, loaded,
     suggestCrop: async photo => (await call({ action: 'detect', single: true, photo_id: photoKeyOf(photo) })).box,
     rowsOf: photo => rows.filter(r => r.photo_id === photoKeyOf(photo)),
     isBusy: key => !!pending[key],
