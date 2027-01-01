@@ -33,7 +33,7 @@ export default function UseMatchButtons({ match, busy, isUsed, onUse }) {
   return (
     <div className="ml-auto sm:ml-0 flex flex-shrink-0 flex-wrap items-center justify-end gap-1.5">
       {status?.state === 'failed' && <span className="text-xs text-red-600" role="alert">Not saved, tap again</span>}
-      {button(match, isUsed(match) ? 'Used' : 'Use')}
+      {button(match, isUsed(match) ? 'Used' : match.price > 0 ? 'Use' : 'Use + AI price')}
       {reduced && button(reduced, `−25% $${reduced.price}`)}
     </div>
   );

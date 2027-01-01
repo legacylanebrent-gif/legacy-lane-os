@@ -74,8 +74,8 @@ export default function usePhotoSubItems(saleId, onCreated) {
     return true;
   })) === true;
 
-  const describe = async (photo, title) =>
-    (await call({ action: 'describe', photo_id: photoKeyOf(photo), title })).description;
+  const describe = (photo, title, findPrice) =>
+    call({ action: 'describe', photo_id: photoKeyOf(photo), title, find_price: findPrice });
 
   /** Saves any missing crops, then adds each kept item to the sale as its own photo. */
   const createSingles = (photo, list) => run(photoKeyOf(photo), async () => {

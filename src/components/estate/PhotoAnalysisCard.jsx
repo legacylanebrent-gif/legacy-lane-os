@@ -56,7 +56,9 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
     if (title) {
       fields.name = title;
       try {
-        fields.description = await tools.subItems.describe(photo, title);
+        const found = await tools.subItems.describe(photo, title, !(price > 0));
+        fields.description = found.description;
+        if (found.price > 0) fields.price = found.price;
       } catch {
         return false;
       }

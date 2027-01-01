@@ -80,10 +80,14 @@ export async function lensPhoto(photo, requestId) {
     const error = photoError(data.error || 'Web search request failed', response.status === 200 ? 402 : response.status);
     error.definite_rejection = true; throw error;
   }
-  const matches = (data.visual_matches || []).filter(m => !`${m.link || ''} ${m.source || ''}`.toLowerCase().includes('estatesales.net')).slice(0, 10).map(m => {
+  const found = (data.visual_matches || []).filter(m => !`${m.link || ''} ${m.source || ''}`.toLowerCase().includes('estatesales.net')).slice(0, 30).map(m => {
     const price = typeof m.price === 'object' ? m.price?.extracted_value : typeof m.price === 'number' ? m.price : Number(String(m.price || '').replace(/[^0-9.]/g, ''));
     return { title: m.title || '', source: m.source || '', link: m.link || '', price: Number.isFinite(price) && price > 0 ? price : null, evidence: 'asking', match_quality: 'unverified' };
   });
+  // The two closest look-alikes stay even without a price; after them, priced results go first
+  // so the short list the operator sees does not throw away the prices further down.
+  const rest = found.slice(2);
+  const matches = [...found.slice(0, 2), ...rest.filter(m => m.price !== null), ...rest.filter(m => m.price === null)].slice(0, 10);
   const prices = matches.map(m => m.price).filter(p => p !== null);
   return { classification: 'single', identified: true, item_title: '', matches, price_range: { min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null, avg: prices.length ? Math.round(prices.reduce((a,b) => a+b,0)/prices.length) : null }, price_note: 'Comparable asking prices, not verified sold prices or a local estate-sale estimate. Visual similarity is unverified.', provider: 'serpapi', provider_request_id: data.search_metadata?.id || requestId };
 }

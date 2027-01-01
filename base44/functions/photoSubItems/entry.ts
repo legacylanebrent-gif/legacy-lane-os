@@ -3,6 +3,7 @@ import { authorizePhotoSale, photoError } from '../../shared/photoStore.ts';
 import { researchWithProviders } from '../../shared/photoAnalysis.ts';
 import { lensPhoto } from '../../shared/photoProviders.ts';
 import { createSingles, singlePhotoId } from '../../shared/photoSingles.ts';
+import { priceFromTitle } from '../../shared/titlePrice.ts';
 
 const SEARCH_LEASE_MS = 3 * 60 * 1000;
 
@@ -123,7 +124,13 @@ export default async function (req) {
 
     if (body.action === 'describe') {
       if (!body.title) throw photoError('A title is required', 400);
-      return Response.json({ description: await describe(findPhoto(sale, body.photo_id).url, String(body.title)) });
+      const url = findPhoto(sale, body.photo_id).url;
+      const title = String(body.title);
+      const [description, price] = await Promise.all([
+        describe(url, title),
+        body.find_price ? priceFromTitle(service, title, url) : null,
+      ]);
+      return Response.json({ description, price });
     }
 
     const row = await Rows.get(body.id);
@@ -133,8 +140,12 @@ export default async function (req) {
       const title = String(body.title || '').trim();
       if (!title) throw photoError('This result has no title', 422);
       const image = row.crop_url || findPhoto(sale, row.photo_id).url;
-      const patch = { label: title, description: await describe(image, title) };
-      if (body.price > 0) patch.price = Number(body.price);
+      const [description, price] = await Promise.all([
+        describe(image, title),
+        body.price > 0 ? Number(body.price) : priceFromTitle(service, title, image),
+      ]);
+      const patch = { label: title, description };
+      if (price > 0) patch.price = price;
       return Response.json({ row: await Rows.update(row.id, patch) });
     }
 
