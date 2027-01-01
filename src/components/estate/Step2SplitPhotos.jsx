@@ -2,6 +2,7 @@ import React, { forwardRef, useState } from 'react';
 import { Scissors } from 'lucide-react';
 import SplitPhotosDialog from '@/components/estate/SplitPhotosDialog';
 import SplitProgress from '@/components/estate/SplitProgress';
+import SplitCreatingDialog from '@/components/estate/SplitCreatingDialog';
 import useBatchSplit from '@/hooks/useBatchSplit';
 
 const Step2SplitPhotos = forwardRef(function Step2SplitPhotos({ photos, subItems, disabled }, ref) {
@@ -27,7 +28,9 @@ const Step2SplitPhotos = forwardRef(function Step2SplitPhotos({ photos, subItems
       >
         Open split window
       </button>
-      <SplitPhotosDialog open={open} onOpenChange={setOpen} split={split} subItems={subItems} disabled={disabled} />
+      {/* The split window is hidden while creating, so nothing in it can be changed. */}
+      <SplitPhotosDialog open={open && !progress} onOpenChange={setOpen} split={split} subItems={subItems} disabled={disabled} />
+      <SplitCreatingDialog progress={progress} onStop={stop} />
     </div>
   );
 });
