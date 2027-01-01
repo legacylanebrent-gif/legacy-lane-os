@@ -21,6 +21,7 @@ import { cleanBrandName, linkPhotoBrand } from './brandRegistry.ts';
 import { saleAiAllowance, consumeDescriptionAllowance } from './saleEntitlement.ts';
 import { requireBasic } from './searchCredits.ts';
 import { stripSiteNames } from './siteNames.ts';
+import { roundPrice } from './roundPrice.ts';
 import { MATCH_RATINGS_SCHEMA, MATCH_RATINGS_PROMPT, rankMatches, comparablePrices } from './matchRanking.ts';
 
 export const JOB_KEY = 'analysis';
@@ -224,7 +225,7 @@ export async function describeWithBase44(service, photo) {
   const single = raw.photo_type === SINGLE;
   return {
     photo_type: pick(raw.photo_type, [GROUP, SINGLE], GROUP),
-    suggested_price: single ? clampPrice(raw.suggested_price) : null,
+    suggested_price: single ? roundPrice(clampPrice(raw.suggested_price)) : null,
     price_low: single ? clampPrice(raw.price_low) : null,
     price_high: single ? clampPrice(raw.price_high) : null,
     price_basis: single ? stripSiteNames(raw.price_basis) : '',
@@ -272,7 +273,7 @@ export async function researchWithProviders(service, photo, basic, lens, rescan 
     title: title || basic?.title || '',
     description: description || basic?.description || '',
     brand: cleanBrandName(raw.brand) || cleanBrandName(basic?.brand),
-    suggested_price: clampPrice(priced.suggested_price),
+    suggested_price: roundPrice(clampPrice(priced.suggested_price)),
     price_low: clampPrice(priced.price_low),
     price_high: clampPrice(priced.price_high),
     price_basis: stripSiteNames(priced.price_basis),
@@ -839,6 +840,8 @@ export async function runPhotoAnalysis(ctx) {
       if (body.edit_revision && photo.pipeline.edit_revision !== body.edit_revision) {
         throw photoError('Someone saved this photo more recently. Reload before saving your edit.', 409);
       }
+      // A new price is rounded; an unchanged one resent with other edits is left as it is.
+      if (fields.price != null && fields.price !== photo.price) fields.price = roundPrice(fields.price);
       for (const key of Object.keys(fields)) photo[key] = fields[key];
       photo.pipeline.edit_revision = crypto.randomUUID();
       photo.pipeline.operator_fields = [...new Set([
@@ -874,7 +877,7 @@ export async function runPhotoAnalysis(ctx) {
       if (body.edit_revision && photo.pipeline.edit_revision !== body.edit_revision) {
         throw photoError('Someone saved this photo more recently. Reload before applying the price.', 409);
       }
-      photo.price = suggested;
+      photo.price = roundPrice(suggested);
       photo.pipeline.edit_revision = crypto.randomUUID();
       photo.pipeline.operator_fields = [...new Set([...(photo.pipeline.operator_fields || []), 'price'])];
       return structuredClone(photo);

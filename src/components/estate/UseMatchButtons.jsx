@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
+import { roundPrice } from '@/lib/roundPrice';
 
 /** Use a search result as is, or with its asking price cut by 25% for estate-sale pricing. */
 export default function UseMatchButtons({ match, busy, isUsed, onUse }) {
-  const reduced = match.price > 0 ? { ...match, price: Math.round(match.price * 0.75) } : null;
+  const reduced = match.price > 0 ? { ...match, price: roundPrice(Math.round(match.price * 0.75)) } : null;
 
   // Saving takes a few seconds on a large sale, so the tapped button says so.
   const [status, setStatus] = useState(null);

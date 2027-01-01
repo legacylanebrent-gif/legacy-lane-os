@@ -1,3 +1,5 @@
+import { roundPrice } from './roundPrice.ts';
+
 /** Web-searching AI price lookup for a chosen listing title that came without a price. */
 export async function priceFromTitle(service, title, imageUrl) {
   const found = await service.integrations.Core.InvokeLLM({
@@ -7,5 +9,5 @@ export async function priceFromTitle(service, title, imageUrl) {
     file_urls: [imageUrl],
     response_json_schema: { type: 'object', properties: { price: { type: 'number' } }, required: ['price'] },
   });
-  return found?.price > 0 ? Math.round(found.price) : null;
+  return found?.price > 0 ? roundPrice(Math.round(found.price)) : null;
 }

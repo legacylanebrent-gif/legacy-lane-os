@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import MatchBadge, { rankOf } from '@/components/estate/MatchBadge';
+import { roundPrice } from '@/lib/roundPrice';
 import UseMatchButtons from '@/components/estate/UseMatchButtons';
 
 /**
@@ -21,7 +22,7 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
     const title = String(match?.title || '').trim();
     if (!title || title !== String(photo?.name || '').trim()) return false;
     const price = Number(match?.price);
-    return price > 0 ? Number(photo?.price) === price : true;
+    return price > 0 ? Number(photo?.price) === roundPrice(price) : true;
   };
 
   return (

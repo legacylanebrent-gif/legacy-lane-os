@@ -5,6 +5,7 @@
  */
 import { jobOf, holdPhoto } from './photoAnalysis.ts';
 import { mutateSalePhotos } from './photoStore.ts';
+import { roundPrice } from './roundPrice.ts';
 
 export async function runStep3({ service, user, saleId }) {
   let posted = [];
@@ -16,7 +17,7 @@ export async function runStep3({ service, user, saleId }) {
       // The same suggestion the photo card shows.
       const suggested = job?.research?.suggested_price ?? job?.basic?.suggested_price;
       if (!(suggested > 0)) continue;
-      photo.price = suggested;
+      photo.price = roundPrice(suggested);
       photo.pipeline.edit_revision = crypto.randomUUID();
       posted.push(structuredClone(photo));
     }

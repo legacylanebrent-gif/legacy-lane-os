@@ -1,8 +1,9 @@
 import React from 'react';
+import { roundPrice } from '@/lib/roundPrice';
 
 /** The one price line shown on a photo card. */
 export default function PhotoCardPrice({ price, pricing, compsAvg }) {
-  const suggested = pricing?.suggested_price;
+  const suggested = pricing?.suggested_price != null ? roundPrice(pricing.suggested_price) : null;
   const hasRange = pricing?.price_low != null && pricing?.price_high != null;
 
   if (price > 0) {

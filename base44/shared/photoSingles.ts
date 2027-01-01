@@ -1,4 +1,5 @@
 import { mutateSalePhotos, photoError } from './photoStore.ts';
+import { roundPrice } from './roundPrice.ts';
 
 export const singlePhotoId = row => `sub-${row.id}`;
 
@@ -10,7 +11,7 @@ function singlePhoto(row) {
     url: row.crop_url,
     name: row.label,
     description,
-    price: row.price > 0 ? row.price : null,
+    price: row.price > 0 ? roundPrice(row.price) : null,
     pipeline: {
       id: singlePhotoId(row),
       revision,

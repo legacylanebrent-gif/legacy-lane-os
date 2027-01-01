@@ -4,6 +4,7 @@ import { researchWithProviders } from '../../shared/photoAnalysis.ts';
 import { lensPhoto } from '../../shared/photoProviders.ts';
 import { createSingles, singlePhotoId } from '../../shared/photoSingles.ts';
 import { priceFromTitle } from '../../shared/titlePrice.ts';
+import { roundPrice } from '../../shared/roundPrice.ts';
 import { requireBasic } from '../../shared/searchCredits.ts';
 
 const SEARCH_LEASE_MS = 3 * 60 * 1000;
@@ -107,8 +108,8 @@ export default async function (req) {
           sale_id: sale.id,
           photo_id: body.photo_id,
           label: i.label,
-          price: i.price > 0 ? Math.round(i.price) : 0,
-          lot_price: found.lot_price > 0 ? Math.round(found.lot_price) : 0,
+          price: i.price > 0 ? roundPrice(Math.round(i.price)) : 0,
+          lot_price: found.lot_price > 0 ? roundPrice(Math.round(found.lot_price)) : 0,
           box: toBox(i.box_2d),
         })));
       }
@@ -160,7 +161,7 @@ export default async function (req) {
       const image = row.crop_url || findPhoto(sale, row.photo_id).url;
       const [description, price] = await Promise.all([
         describe(image, title),
-        body.price > 0 ? Number(body.price) : lookUpPrice(image, title),
+        body.price > 0 ? roundPrice(Number(body.price)) : lookUpPrice(image, title),
       ]);
       const patch = { label: title, description };
       if (price > 0) patch.price = price;
@@ -181,7 +182,7 @@ export default async function (req) {
 
     if (body.action === 'update') {
       const patch = {};
-      if (body.price >= 0) patch.price = Number(body.price);
+      if (body.price >= 0) patch.price = roundPrice(Number(body.price));
       if (typeof body.removed === 'boolean') patch.removed = body.removed;
       if (body.box) Object.assign(patch, { box: body.box, crop_url: String(body.crop_url || '') });
       return Response.json({ row: await Rows.update(row.id, patch) });

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import PhotoSubItemRow from '@/components/estate/PhotoSubItemRow';
+import { roundPrice } from '@/lib/roundPrice';
 
 const BUTTON = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded border text-xs font-semibold disabled:opacity-40';
 
@@ -17,7 +18,7 @@ export default function PhotoSubItems({ photo, tools, busy }) {
   const picked = open.filter(r => selected[r.id]);
   const creating = subItems.isBusy(key);
   const working = creating || rows.some(r => subItems.isBusy(r.id));
-  const lotPrice = rows.find(r => r.lot_price > 0)?.lot_price;
+  const lotPrice = roundPrice(rows.find(r => r.lot_price > 0)?.lot_price);
 
   return (
     <div className="space-y-2 rounded-lg border border-teal-200 bg-teal-50 p-2">
