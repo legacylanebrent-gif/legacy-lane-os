@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeft, QrCode } from 'lucide-react';
 import { asList } from '@/components/equipment/equipmentModel';
 import BulkPriceChange from '@/components/inventory/BulkPriceChange';
+import LaptopPrintTip from '@/components/inventory/LaptopPrintTip';
 
 // Chapter 8 P1 — ITEM QR LABEL GENERATOR. Closes the loop the scanners already
 // support: the QR payload is the SAME format Scan & Cart / signs already use
@@ -77,6 +78,8 @@ export default function ItemLabels() {
           />
         </div>
       </div>
+
+      <LaptopPrintTip />
 
       <Card>
         <CardContent className="p-4 space-y-2">

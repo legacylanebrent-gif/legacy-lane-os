@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { QrCode, Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { jobOf, viewStateOf } from '@/lib/photoAnalysisState';
+import LaptopPrintTip from '@/components/inventory/LaptopPrintTip';
 
 const BATCH = 25;
 const keyOf = photo => photo.pipeline?.id || photo.url;
@@ -51,6 +52,7 @@ export default function PrintQrTags({ saleId, photos, promoted, disabled, onCrea
         {unpriced > 0 ? ` ${unpriced} item${unpriced === 1 ? ' needs' : 's need'} a price first.` : ''}
       </p>
       {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
+      <LaptopPrintTip />
       {ready > 0 && (
         <Link to={`/ItemLabels?saleId=${saleId}`} className="block text-center text-sm font-semibold text-cyan-800 underline">
           Print QR tags and change prices ({ready})
