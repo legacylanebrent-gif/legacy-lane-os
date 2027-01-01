@@ -1,5 +1,6 @@
 import { applyPhotoFields, photoUrl } from './photoFields.ts';
 import { roundPrice } from './roundPrice.ts';
+import { galleryJobs, setGalleryChoice } from './galleryVisibility.ts';
 import { blockedPhoto, initializePhoto, locatePhoto, photoError } from './photoStore.ts';
 
 const STRUCTURAL = ['rotation', 'skip_item', 'skip_serp_search', 'serp_search_status', 'skip_updated_at', 'excluded_from_public', 'thumbnail_url'];
@@ -45,10 +46,11 @@ export function structuralPhotoEdit(images, body) {
   for (const change of body.updates || []) {
     const photo = locatePhoto(images, change);
     for (const key of STRUCTURAL) if (Object.hasOwn(change.fields || {}, key)) photo[key] = change.fields[key];
+    setGalleryChoice(photo, change.gallery);
     if (change.clear_data === true) {
       for (const key of ['name', 'description', 'synopsis']) photo[key] = '';
       for (const key of ['price', 'ai_first_search_price', 'ai_deep_search_price']) photo[key] = null;
-      photo.pipeline = { ...photo.pipeline, revision: crypto.randomUUID(), edit_revision: crypto.randomUUID(), jobs: {}, classification: null, review_required: true, operator_fields: [] };
+      photo.pipeline = { ...photo.pipeline, revision: crypto.randomUUID(), edit_revision: crypto.randomUUID(), jobs: galleryJobs(photo), classification: null, review_required: true, operator_fields: [] };
     }
     if (blockedPhoto(photo)) photo.pipeline.edit_revision = crypto.randomUUID();
     // A retake swaps only the picture; title, price, description and search results stay.
@@ -59,7 +61,7 @@ export function structuralPhotoEdit(images, body) {
     }
     if (change.replace_url) {
       photo.url = change.replace_url;
-      photo.pipeline = { id: photo.pipeline.id, revision: crypto.randomUUID(), edit_revision: crypto.randomUUID(), jobs: {}, review_required: true };
+      photo.pipeline = { id: photo.pipeline.id, revision: crypto.randomUUID(), edit_revision: crypto.randomUUID(), jobs: galleryJobs(photo), review_required: true };
       photo.name = ''; photo.description = ''; photo.ai_first_search_price = null; photo.ai_deep_search_price = null;
     }
   }

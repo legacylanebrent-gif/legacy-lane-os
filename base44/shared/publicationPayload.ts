@@ -3,6 +3,8 @@
 // to any destination. Privacy filtering lives here — destination adapters never build
 // payloads from raw database records.
 
+import { hiddenFromGallery } from './galleryVisibility.ts';
+
 export const PUBLICATION_SCHEMA_VERSION = 'estatesalen.publication.v1';
 
 // Deterministic currentness marker: sale update time + inventory signature.
@@ -140,7 +142,7 @@ export function publicSale(sale) {
     // the client kept that merchandise, so the photo stays out of the public gallery,
     // operator websites, and marketing surfaces.
     images: (sale.images || [])
-      .filter(img => !img || typeof img === 'string' || img.excluded_from_public !== true)
+      .filter(img => !img || typeof img === 'string' || (img.excluded_from_public !== true && !hiddenFromGallery(img)))
       .map(publicImage)
   };
 }

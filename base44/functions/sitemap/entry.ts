@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { hiddenFromGallery } from '../../shared/galleryVisibility.ts';
 
 const BASE_URL = 'https://estatesalen.com';
 
@@ -98,7 +99,7 @@ async function optional(label, load) {
  */
 function publicGalleryImages(sale, location) {
   const gallery = (sale.images || []).filter(
-    img => !img || typeof img === 'string' || img.excluded_from_public !== true
+    img => !img || typeof img === 'string' || (img.excluded_from_public !== true && !hiddenFromGallery(img))
   );
 
   return gallery

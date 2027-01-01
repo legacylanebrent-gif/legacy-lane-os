@@ -9,6 +9,7 @@
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import { resolveCredentialCompany } from '../../shared/legacyFeedScope.ts';
+import { hiddenFromGallery } from '../../shared/galleryVisibility.ts';
 
 Deno.serve(async (req) => {
   // Allow CORS so external websites can call this
@@ -87,7 +88,7 @@ Deno.serve(async (req) => {
       sale_dates: sale.sale_dates || [],
       address: sale.property_address,
       location: sale.location,
-      images: sale.images || [],
+      images: (sale.images || []).filter(img => !hiddenFromGallery(img)),
       categories: sale.categories || [],
       payment_methods: sale.payment_methods || [],
       special_notes: sale.special_notes,

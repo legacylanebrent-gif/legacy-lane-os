@@ -42,6 +42,8 @@ import SiteAssessmentSection from '@/components/saleops/SiteAssessmentSection';
 import AccessPlanSection from '@/components/saleops/AccessPlanSection';
 import PostSaleActionsCard from '@/components/estate/PostSaleActionsCard';
 import SaleEditorFooter from '@/components/estate/SaleEditorFooter';
+import PublishGalleryDialog from '@/components/estate/PublishGalleryDialog';
+import usePublishGalleryPrompt from '@/hooks/usePublishGalleryPrompt';
 import SaleEditorTabs, { SALE_EDITOR_TABS } from '@/components/estate/SaleEditorTabs';
 import SaleEditorWalkthrough from '@/components/estate/SaleEditorWalkthrough';
 import useSaleTabProgress from '@/hooks/useSaleTabProgress';
@@ -159,6 +161,12 @@ export default function SaleEditor() {
       return next;
     });
   };
+  const galleryPrompt = usePublishGalleryPrompt({
+    saleId,
+    photos: formData.images,
+    onStoredPhotos: mergeStoredPhotos,
+    publish: () => handlePublish(),
+  });
   // Canonical photo analysis. Every photo carries its own saved job, so work
   // survives a reload and a finished search is never paid for twice.
   const analysis = useSalePhotoAnalysis({
@@ -1051,7 +1059,7 @@ export default function SaleEditor() {
             <Button onClick={() => handleSave(true)} disabled={saving} size="sm" className="bg-orange-600 hover:bg-orange-700 text-xs">
               {saving ? 'Saving...' : 'Save & Close'}
             </Button>
-            <Button onClick={handlePublish} disabled={saving} size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs">
+            <Button onClick={galleryPrompt.ask} disabled={saving} size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs">
               <Rocket className="w-3 h-3 mr-1" />
               {saving ? '...' : publishLabel}
             </Button>
@@ -1544,7 +1552,7 @@ Return ONLY the description text, no extra commentary.`
         <SaleNotesPanel saleId={saleId} />
 
         {/* Footer */}
-        <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} published={saleIsPublished} />
+        <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={galleryPrompt.ask} published={saleIsPublished} />
           </TabsContent>
 
           <TabsContent value="images" className="space-y-6 mt-0">
@@ -1700,7 +1708,7 @@ Return ONLY the description text, no extra commentary.`
               value={formData.site_assessment}
               onChange={(v) => setFormData(p => ({ ...p, site_assessment: v }))}
             />
-            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} published={saleIsPublished} />
+            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={galleryPrompt.ask} published={saleIsPublished} />
           </TabsContent>
 
           {/* Chapter 9 P1 — private property access plan (operator-only) */}
@@ -1709,7 +1717,7 @@ Return ONLY the description text, no extra commentary.`
               value={formData.site_assessment?.access_details || {}}
               onChange={(v) => setFormData(p => ({ ...p, site_assessment: { ...(p.site_assessment || {}), access_details: v } }))}
             />
-            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={handlePublish} published={saleIsPublished} />
+            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={galleryPrompt.ask} published={saleIsPublished} />
           </TabsContent>
 
           {/* Post-Sale */}
@@ -1718,6 +1726,8 @@ Return ONLY the description text, no extra commentary.`
           </TabsContent>
         </Tabs>
       </div>
+
+      <PublishGalleryDialog {...galleryPrompt.dialog} />
 
       <SaleEditorWalkthrough
         open={tourOpen}

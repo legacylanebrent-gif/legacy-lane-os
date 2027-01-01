@@ -6,6 +6,7 @@ import { createPageUrl } from '@/utils';
 import { getImageSrc } from '@/utils/imageOptimizer';
 import { formatPhone } from '@/utils/formatPhone';
 import { labelForMethod } from '@/lib/salePaymentMethods';
+import { hiddenFromGallery } from '@/lib/galleryVisibility';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -137,7 +138,7 @@ export default function EstateSaleDetail() {
       // the client kept that merchandise. Public listing, search, and SEO all read
       // this filtered list; the operator still sees them in the Retained Register.
       foundSale.images = (foundSale.images || []).filter(
-        img => !img || typeof img === 'string' || img.excluded_from_public !== true
+        img => !img || typeof img === 'string' || (img.excluded_from_public !== true && !hiddenFromGallery(img))
       );
 
       setSale(foundSale);

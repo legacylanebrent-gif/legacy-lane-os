@@ -14,6 +14,8 @@ import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
 import SplitSinglesCollapse from '@/components/estate/SplitSinglesCollapse';
 import { childrenOf } from '@/lib/saleLists';
+import GalleryToggle from '@/components/estate/GalleryToggle';
+import { isSplitSingle } from '@/lib/galleryVisibility';
 import usePhotoCardTools from '@/hooks/usePhotoCardTools';
 import PhotoSearchBox, { matchesPhotoSearch } from '@/components/estate/PhotoSearchBox';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
@@ -208,8 +210,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
     : null;
 
   const renderCard = photo => (
+    <div key={keyOf(photo)}>
     <PhotoAnalysisCard
-      key={keyOf(photo)}
       photo={photo}
       index={photos.indexOf(photo)}
       state={stateOf(photo)}
@@ -231,6 +233,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
       onDelete={removePhoto}
       tools={tools}
     />
+    {isSplitSingle(photo) && <GalleryToggle saleId={saleId} photo={photo} onStoredPhotos={onStoredPhotos} />}
+    </div>
   );
 
   return (

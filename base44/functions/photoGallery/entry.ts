@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { authorizePhotoSale, locatePhoto, mutateSalePhotos, photoError } from '../../shared/photoStore.ts';
+import { hiddenFromGallery } from '../../shared/galleryVisibility.ts';
 import { readDimensions, withDimensions } from '../../shared/photoDimensions.ts';
 import { useBasic, NO_BASIC_MESSAGE } from '../../shared/searchCredits.ts';
 
@@ -20,7 +21,7 @@ export default async function(req) {
     if (action === 'list') {
       const team = user && (user.role === 'admin' || sale.operator_id === user.id || (sale.sale_team || []).includes(user.id));
       if (!team && !PUBLIC_STATUSES.includes(sale.status)) throw photoError('Forbidden', 403);
-      const hidden = new Set((sale.images || []).filter(p => p.excluded_from_public).map(p => p.pipeline?.id));
+      const hidden = new Set((sale.images || []).filter(p => p.excluded_from_public || hiddenFromGallery(p)).map(p => p.pipeline?.id));
       const rows = await Galleries.filter({ sale_id: saleId }, 'created_date', 1000);
       return Response.json({ galleries: team ? rows : rows.filter(r => !hidden.has(r.photo_id)) });
     }
