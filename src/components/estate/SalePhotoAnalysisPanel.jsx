@@ -323,8 +323,14 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             {step2Running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             {step2Running
               ? (progress ? `Searching the web — ${progress.done} of ${progress.total} done` : 'Starting the web search…')
-              : step2.picking ? 'Reset to all single items' : `Step 3 — select photos (${step2.suggestedCount})`}
+              : step2.picking ? 'Reset to all single items' : `Step 3 — choose photos for web price search (${step2.suggestedCount})`}
           </button>
+          {!step2.picking && !step2Running && (
+            <p className="text-xs text-slate-600">
+              Optional. Searches the web by picture for similar items and their asking prices. Choose the photos first, then
+              tap Search. Uses one search credit per photo.
+            </p>
+          )}
           {step2.picking && !step2Running && (
             <p className="text-xs font-semibold text-slate-900" role="status">
               All single items not yet searched are selected. Scroll down through your photos and select or deselect the ones
