@@ -323,7 +323,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             {step2Running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             {step2Running
               ? (progress ? `Searching the web — ${progress.done} of ${progress.total} done` : 'Starting the web search…')
-              : step2.picking ? 'Reset to all single items' : `Step 3 — choose photos for web price search (${step2.suggestedCount})`}
+              : step2.picking ? 'Reset to all single items' : `Step 3 — choose photos for deep web price search (${step2.suggestedCount})`}
           </button>
           {!step2.picking && !step2Running && (
             <p className="text-xs text-slate-600">
