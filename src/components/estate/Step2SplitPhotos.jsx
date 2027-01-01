@@ -10,6 +10,10 @@ const Step2SplitPhotos = forwardRef(function Step2SplitPhotos({ photos, subItems
   const split = useBatchSplit(photos, subItems);
   const [open, setOpen] = useState(false);
   const { waiting, splitting, items, progress, failed, stop } = split;
+  const createAndClose = async () => {
+    await split.create();
+    setOpen(false);
+  };
 
   return (
     <div ref={ref} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
@@ -29,7 +33,7 @@ const Step2SplitPhotos = forwardRef(function Step2SplitPhotos({ photos, subItems
         Open split window
       </button>
       {/* The split window is hidden while creating, so nothing in it can be changed. */}
-      <SplitPhotosDialog open={open && !progress} onOpenChange={setOpen} split={split} subItems={subItems} disabled={disabled} />
+      <SplitPhotosDialog open={open && !progress} onOpenChange={setOpen} split={{ ...split, create: createAndClose }} subItems={subItems} disabled={disabled} />
       <SplitCreatingDialog progress={progress} onStop={stop} />
     </div>
   );
