@@ -12,6 +12,8 @@ import Step5PriceList from '@/components/estate/Step5PriceList';
 import Step6MarketList from '@/components/estate/Step6MarketList';
 import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
+import SplitSinglesCollapse from '@/components/estate/SplitSinglesCollapse';
+import { childrenOf } from '@/lib/saleLists';
 import usePhotoCardTools from '@/hooks/usePhotoCardTools';
 import PhotoSearchBox, { matchesPhotoSearch } from '@/components/estate/PhotoSearchBox';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
@@ -63,6 +65,16 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
     if (filter === 'failed') return state === 'failed';
     return state === filter;
   });
+
+  // Single items split from a group photo are listed under it, not on their own.
+  const childMap = new Map(photos.map(photo => [photo, childrenOf(photo, photos, tools.subItems)]));
+  const nested = new Set([...childMap.values()].flat());
+  const groups = photos
+    .filter(photo => !nested.has(photo))
+    .map(photo => ({ photo, singles: childMap.get(photo).filter(child => visible.includes(child)) }))
+    .filter(group => group.singles.length || visible.includes(group.photo));
+  // A search, filter or Step 3 selection opens the groups so nothing stays hidden.
+  const openAll = !!search || filter !== 'all' || step2.picking;
 
   // The brand each photo carries, read from the shared brands list. One read per
   // sale, refreshed when a run or the operator changes a brand.
@@ -194,6 +206,32 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
   const creditText = typeof remaining === 'number'
     ? (remaining >= 999999 ? 'Unlimited searches available' : `${remaining} search${remaining === 1 ? '' : 'es'} remaining this month`)
     : null;
+
+  const renderCard = photo => (
+    <PhotoAnalysisCard
+      key={keyOf(photo)}
+      photo={photo}
+      index={photos.indexOf(photo)}
+      state={stateOf(photo)}
+      busy={running}
+      selected={selected.has(keyOf(photo))}
+      canSelect={!promoted[keyOf(photo)] && !photo.excluded_from_public}
+      inventoryItem={promoted[keyOf(photo)] || null}
+      brand={brandByPhoto[keyOf(photo)] || null}
+      step2Pick={step2.picking && step2.canPick(photo)
+        ? { checked: step2.isPicked(photo.pipeline.id), onChange: on => step2.toggle(photo.pipeline.id, on) }
+        : null}
+      onSelect={on => toggleSelect(photo, on)}
+      onRetry={analysis.retry}
+      onReanalyze={analysis.reanalyze}
+      onResearch={analysis.research}
+      onClassify={analysis.classify}
+      onRelease={analysis.releaseHold}
+      onSaveFields={saveFieldsAndBrands}
+      onDelete={removePhoto}
+      tools={tools}
+    />
+  );
 
   return (
     <div className={step2.picking ? 'space-y-3 pb-32' : 'space-y-3'}>
@@ -371,30 +409,15 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         </p>
       ) : (
         <div className="space-y-2">
-          {visible.map(photo => (
-            <PhotoAnalysisCard
-              key={photo.pipeline?.id || photo.url}
-              photo={photo}
-              index={photos.indexOf(photo)}
-              state={stateOf(photo)}
-              busy={running}
-              selected={selected.has(keyOf(photo))}
-              canSelect={!promoted[keyOf(photo)] && !photo.excluded_from_public}
-              inventoryItem={promoted[keyOf(photo)] || null}
-              brand={brandByPhoto[keyOf(photo)] || null}
-              step2Pick={step2.picking && step2.canPick(photo)
-                ? { checked: step2.isPicked(photo.pipeline.id), onChange: on => step2.toggle(photo.pipeline.id, on) }
-                : null}
-              onSelect={on => toggleSelect(photo, on)}
-              onRetry={analysis.retry}
-              onReanalyze={analysis.reanalyze}
-              onResearch={analysis.research}
-              onClassify={analysis.classify}
-              onRelease={analysis.releaseHold}
-              onSaveFields={saveFieldsAndBrands}
-              onDelete={removePhoto}
-              tools={tools}
-            />
+          {groups.map(({ photo, singles }) => (
+            <div key={keyOf(photo)}>
+              {renderCard(photo)}
+              {singles.length > 0 && (
+                <SplitSinglesCollapse count={singles.length} forceOpen={openAll}>
+                  {singles.map(renderCard)}
+                </SplitSinglesCollapse>
+              )}
+            </div>
           ))}
         </div>
       )}

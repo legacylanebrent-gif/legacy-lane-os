@@ -6,7 +6,7 @@ export const MARKET_MIN_PRICE = 50;
 const onSale = photos => photos.filter(p => !p.excluded_from_public && !p.skip_item);
 
 /** The single-item photos that were split out of this photo. */
-function childrenOf(photo, photos, subItems) {
+export function childrenOf(photo, photos, subItems) {
   const ids = new Set(subItems.rowsOf(photo).map(row => `sub-${row.id}`));
   return ids.size ? photos.filter(p => ids.has(p.pipeline?.id)) : [];
 }
