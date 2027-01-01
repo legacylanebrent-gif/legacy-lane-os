@@ -1,13 +1,13 @@
 import React from 'react';
 import { Search, RefreshCw, Check, ExternalLink, Trash2, Brain, Loader2 } from 'lucide-react';
 import ClearPhotoButton from '@/components/estate/ClearPhotoButton';
-import PhotoMultiItemPrices from '@/components/estate/PhotoMultiItemPrices';
+import PhotoSubItems from '@/components/estate/PhotoSubItems';
 
 const BUTTON = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-medium disabled:opacity-50';
 
 /** The less frequent actions for one photo. */
 export default function PhotoCardMore({ photo, state, classification, hasSuggestion, busy, onCrop, onClassify, onResearch, onDelete, tools }) {
-  const multi = tools.multiOf(photo);
+  const detecting = tools.subItems.isBusy(photo.pipeline?.id || photo.url);
   const working = state === 'inflight';
   const active = !working && state !== 'blocked';
   const lensUrl = photo?.url ? `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(photo.url)}` : null;
@@ -48,15 +48,15 @@ export default function PhotoCardMore({ photo, state, classification, hasSuggest
         </span>
       )}
       {active && (
-        <button type="button" disabled={busy || multi?.loading} onClick={() => tools.priceItems(photo)} className={`${BUTTON} border-teal-500 bg-white text-teal-700`}>
-          {multi?.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Brain className="w-3.5 h-3.5" />} AI Pricing Multi-Items
+        <button type="button" disabled={busy || detecting} onClick={() => tools.priceItems(photo)} className={`${BUTTON} border-teal-500 bg-white text-teal-700`}>
+          {detecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Brain className="w-3.5 h-3.5" />} AI Pricing Multi-Items
         </button>
       )}
       {!working && (
         <ClearPhotoButton disabled={busy} onConfirm={() => tools.clear(photo)} className={`${BUTTON} border-slate-300 bg-white text-slate-600`} />
       )}
       <div className="w-full empty:hidden">
-        <PhotoMultiItemPrices entry={multi} price={photo?.price} busy={busy} onUse={value => tools.usePrice(photo, value)} />
+        <PhotoSubItems photo={photo} tools={tools} busy={busy} />
       </div>
       {!working && (
         <button type="button" disabled={busy} onClick={() => onDelete(photo)} className={`${BUTTON} border-red-300 bg-white text-red-700`}>

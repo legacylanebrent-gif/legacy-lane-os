@@ -1,0 +1,49 @@
+import React, { useState } from 'react';
+import PhotoSubItemRow from '@/components/estate/PhotoSubItemRow';
+
+const BUTTON = 'px-2.5 py-1.5 rounded border text-xs font-semibold disabled:opacity-40';
+
+/** The items inside one photo. Nothing is searched or added until it is ticked or tapped. */
+export default function PhotoSubItems({ photo, tools, busy }) {
+  const [selected, setSelected] = useState({});
+  const { subItems } = tools;
+  const rows = subItems.rowsOf(photo);
+  const error = subItems.errorOf(photo.pipeline?.id || photo.url);
+  if (!rows.length) return error ? <p className="text-xs text-red-600" role="alert">{error}</p> : null;
+
+  const picked = rows.filter(r => selected[r.id]);
+  const forInventory = picked.filter(r => !r.item_id);
+  const working = rows.some(r => subItems.isBusy(r.id));
+  const lotPrice = rows.find(r => r.lot_price > 0)?.lot_price;
+
+  return (
+    <div className="space-y-2 rounded-lg border border-teal-200 bg-teal-50 p-2">
+      {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
+      {rows.map(row => (
+        <PhotoSubItemRow
+          key={row.id}
+          photo={photo}
+          row={row}
+          subItems={subItems}
+          busy={busy}
+          checked={!!selected[row.id]}
+          onCheck={value => setSelected(prev => ({ ...prev, [row.id]: value === true }))}
+        />
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy || working || !picked.length} onClick={() => subItems.searchMany(photo, picked)} className={`${BUTTON} border-indigo-600 bg-indigo-600 text-white`}>
+          Deep scan selected ({picked.length})
+        </button>
+        <button type="button" disabled={busy || working || !forInventory.length} onClick={() => subItems.createItems(forInventory)} className={`${BUTTON} border-teal-600 bg-white text-teal-800`}>
+          Add to inventory ({forInventory.length})
+        </button>
+        {lotPrice && (
+          <button type="button" disabled={busy} onClick={() => tools.usePrice(photo, lotPrice)} className={`${BUTTON} border-slate-300 bg-white text-slate-700`}>
+            {photo.price === lotPrice ? '✓ ' : 'Use '}whole lot ${lotPrice}
+          </button>
+        )}
+      </div>
+      <p className="text-[11px] text-slate-500">Each deep scan uses one search credit.</p>
+    </div>
+  );
+}

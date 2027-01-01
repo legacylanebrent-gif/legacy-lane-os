@@ -1,0 +1,89 @@
+{
+  "name": "PhotoSubItem",
+  "type": "object",
+  "description": "One item the AI found inside a multi-item sale photo, with its crop box, price and deep scan results. Written and read only by server functions.",
+  "properties": {
+    "sale_id": {
+      "type": "string"
+    },
+    "photo_id": {
+      "type": "string",
+      "description": "Sale photo the item was found in."
+    },
+    "label": {
+      "type": "string"
+    },
+    "price": {
+      "type": "number"
+    },
+    "lot_price": {
+      "type": "number",
+      "description": "Suggested price for everything in the photo together."
+    },
+    "box": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        }
+      },
+      "description": "Crop area as fractions of the whole photo."
+    },
+    "crop_url": {
+      "type": "string"
+    },
+    "research": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Deep scan results and comparable asking prices."
+    },
+    "searching_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Set while a paid search is running."
+    },
+    "error": {
+      "type": "string"
+    },
+    "item_id": {
+      "type": "string",
+      "description": "Inventory item created from this line."
+    }
+  },
+  "required": [
+    "sale_id",
+    "photo_id",
+    "label"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

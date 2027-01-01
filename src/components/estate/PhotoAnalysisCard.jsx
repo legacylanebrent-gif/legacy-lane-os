@@ -204,6 +204,7 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
         photo={photo}
         busy={busy}
         onClose={() => setCropping(false)}
+        suggest={job?.classification === 'single' ? () => tools.subItems.suggestCrop(photo) : undefined}
         onConfirm={focus => { setCropping(false); onReanalyze(photo, focus); }}
       />
     </div>
