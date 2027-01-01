@@ -57,6 +57,15 @@
     "item_id": {
       "type": "string",
       "description": "Inventory item created from this line."
+    },
+    "removed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Operator chose not to make this a single item."
+    },
+    "single_photo_id": {
+      "type": "string",
+      "description": "Sale photo created for this line as its own single item."
     }
   },
   "required": [

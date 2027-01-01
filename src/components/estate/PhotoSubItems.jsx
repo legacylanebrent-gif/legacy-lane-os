@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import PhotoSubItemRow from '@/components/estate/PhotoSubItemRow';
 
-const BUTTON = 'px-2.5 py-1.5 rounded border text-xs font-semibold disabled:opacity-40';
+const BUTTON = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded border text-xs font-semibold disabled:opacity-40';
 
-/** The items inside one photo. Nothing is searched or added until it is ticked or tapped. */
+/** The items inside one photo. Nothing is searched or created until it is tapped. */
 export default function PhotoSubItems({ photo, tools, busy }) {
   const [selected, setSelected] = useState({});
   const { subItems } = tools;
   const rows = subItems.rowsOf(photo);
-  const error = subItems.errorOf(photo.pipeline?.id || photo.url);
+  const key = photo.pipeline?.id || photo.url;
+  const error = subItems.errorOf(key);
   if (!rows.length) return error ? <p className="text-xs text-red-600" role="alert">{error}</p> : null;
 
-  const picked = rows.filter(r => selected[r.id]);
-  const forInventory = picked.filter(r => !r.item_id);
-  const working = rows.some(r => subItems.isBusy(r.id));
+  const open = rows.filter(r => !r.removed && !r.single_photo_id && !r.item_id);
+  const picked = open.filter(r => selected[r.id]);
+  const creating = subItems.isBusy(key);
+  const working = creating || rows.some(r => subItems.isBusy(r.id));
   const lotPrice = rows.find(r => r.lot_price > 0)?.lot_price;
 
   return (
@@ -25,17 +28,18 @@ export default function PhotoSubItems({ photo, tools, busy }) {
           photo={photo}
           row={row}
           subItems={subItems}
-          busy={busy}
+          busy={busy || creating}
           checked={!!selected[row.id]}
           onCheck={value => setSelected(prev => ({ ...prev, [row.id]: value === true }))}
         />
       ))}
+      <button type="button" disabled={busy || working || !open.length} onClick={() => subItems.createSingles(photo, open)} className={`${BUTTON} w-full justify-center border-teal-700 bg-teal-700 text-white`}>
+        {creating && <Loader2 className="w-3 h-3 animate-spin" />}
+        {creating ? 'Working…' : `Create single items (${open.length})`}
+      </button>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy || working || !picked.length} onClick={() => subItems.searchMany(photo, picked)} className={`${BUTTON} border-indigo-600 bg-indigo-600 text-white`}>
           Deep scan selected ({picked.length})
-        </button>
-        <button type="button" disabled={busy || working || !forInventory.length} onClick={() => subItems.createItems(forInventory)} className={`${BUTTON} border-teal-600 bg-white text-teal-800`}>
-          Add to inventory ({forInventory.length})
         </button>
         {lotPrice && (
           <button type="button" disabled={busy} onClick={() => tools.usePrice(photo, lotPrice)} className={`${BUTTON} border-slate-300 bg-white text-slate-700`}>

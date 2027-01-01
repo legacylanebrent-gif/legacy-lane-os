@@ -3,7 +3,10 @@ import usePhotoSubItems from '@/hooks/usePhotoSubItems';
 
 /** Clear, multi-item pricing and crop suggestions for sale photos. */
 export default function usePhotoCardTools({ saleId, analysis, onStoredPhotos }) {
-  const subItems = usePhotoSubItems(saleId);
+  const subItems = usePhotoSubItems(saleId, async images => {
+    onStoredPhotos(images);
+    await analysis.refresh();
+  });
 
   const clear = async photo => {
     try {

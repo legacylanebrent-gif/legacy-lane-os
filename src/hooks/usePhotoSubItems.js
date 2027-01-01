@@ -5,7 +5,7 @@ import { cropToUrl } from '@/lib/cropPhoto';
 export const photoKeyOf = photo => photo.pipeline?.id || photo.url;
 
 /** The separate items found in each sale photo, with their deep scans. */
-export default function usePhotoSubItems(saleId) {
+export default function usePhotoSubItems(saleId, onCreated) {
   const [rows, setRows] = useState([]);
   const [pending, setPending] = useState({});
   const [errors, setErrors] = useState({});
@@ -67,14 +67,21 @@ export default function usePhotoSubItems(saleId) {
     return true;
   })) === true;
 
-  const createItems = async list => {
+  /** Saves any missing crops, then adds each kept item to the sale as its own photo. */
+  const createSingles = (photo, list) => run(photoKeyOf(photo), async () => {
+    const key = photoKeyOf(photo);
     for (const row of list) {
-      await run(row.id, async () => replace((await call({ action: 'create_item', id: row.id })).row));
+      if (row.crop_url || !row.box) continue;
+      const cropUrl = await cropToUrl(photo.url, row.box);
+      await call({ action: 'update', id: row.id, box: row.box, crop_url: cropUrl });
     }
-  };
+    const data = await call({ action: 'create_singles', photo_id: key });
+    setRows(prev => [...prev.filter(r => r.photo_id !== key), ...data.rows]);
+    await onCreated(data.images);
+  });
 
   return {
-    detect, search, searchMany, update, createItems,
+    detect, search, searchMany, update, createSingles,
     suggestCrop: async photo => (await call({ action: 'detect', single: true, photo_id: photoKeyOf(photo) })).box,
     rowsOf: photo => rows.filter(r => r.photo_id === photoKeyOf(photo)),
     isBusy: key => !!pending[key],

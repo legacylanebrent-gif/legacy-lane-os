@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, Search, Check } from 'lucide-react';
+import { Loader2, Search, Check, X } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import CropThumb from '@/components/estate/CropThumb';
 import PhotoFocusCropDialog from '@/components/estate/PhotoFocusCropDialog';
@@ -10,29 +10,58 @@ export default function PhotoSubItemRow({ photo, row, subItems, checked, onCheck
   const [cropping, setCropping] = useState(false);
   const searching = subItems.isBusy(row.id);
   const error = subItems.errorOf(row.id) || row.error;
+  const created = !!(row.single_photo_id || row.item_id);
+
+  if (row.removed) {
+    return (
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2 text-xs text-slate-500">
+        <span className="min-w-0 break-words">{row.label} (not a single item)</span>
+        <button type="button" disabled={busy} onClick={() => subItems.update(row, { removed: false })} className="font-semibold text-cyan-700 underline">
+          Undo
+        </button>
+        {error && <span className="text-red-600" role="alert">{error}</span>}
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-2 space-y-2">
       <div className="flex items-center gap-2">
-        <Checkbox checked={checked} onCheckedChange={onCheck} aria-label={`Select ${row.label}`} />
-        <button type="button" onClick={() => setCropping(true)} className="flex-shrink-0 text-center">
+        <Checkbox checked={checked && !created} disabled={created} onCheckedChange={onCheck} aria-label={`Select ${row.label} for deep scan`} />
+        <button type="button" disabled={created} onClick={() => setCropping(true)} className="flex-shrink-0 text-center">
           <CropThumb url={photo.url} box={row.box} />
           <span className="block text-[10px] text-cyan-700 underline">Fix crop</span>
         </button>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-slate-800 break-words">{row.label}</p>
           <p className="text-sm font-bold text-slate-900">${row.price || 0}</p>
-          {row.item_id && <p className="flex items-center gap-1 text-[11px] text-green-700"><Check className="w-3 h-3" /> In inventory</p>}
+          {created && (
+            <p className="flex items-center gap-1 text-[11px] text-green-700">
+              <Check className="w-3 h-3" /> {row.single_photo_id ? 'Single item created' : 'In inventory'}
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          disabled={busy || searching}
-          onClick={() => subItems.search(photo, row)}
-          className="inline-flex items-center gap-1 px-2 py-1.5 rounded border border-indigo-300 bg-indigo-50 text-xs font-semibold text-indigo-800 disabled:opacity-50"
-        >
-          {searching ? <Loader2 className="w-3 h-3 animate-spin" /> : <Search className="w-3 h-3" />}
-          {row.research ? 'Rescan' : 'Deep scan'}
-        </button>
+        {!created && (
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              disabled={busy || searching}
+              onClick={() => subItems.search(photo, row)}
+              className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded border border-indigo-300 bg-indigo-50 text-xs font-semibold text-indigo-800 disabled:opacity-50"
+            >
+              {searching ? <Loader2 className="w-3 h-3 animate-spin" /> : <Search className="w-3 h-3" />}
+              {row.research ? 'Rescan' : 'Deep scan'}
+            </button>
+            <button
+              type="button"
+              disabled={busy || searching}
+              onClick={() => subItems.update(row, { removed: true })}
+              className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded border border-red-200 bg-white text-xs font-semibold text-red-700 disabled:opacity-50"
+            >
+              <X className="w-3 h-3" /> Remove
+            </button>
+          </div>
+        )}
       </div>
       {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
       <PhotoSerpMatches
@@ -40,7 +69,7 @@ export default function PhotoSubItemRow({ photo, row, subItems, checked, onCheck
         photo={{ price: row.price }}
         busy={busy}
         isUsed={match => match.price > 0 && match.price === row.price}
-        onUse={match => (match.price > 0 ? subItems.update(row, { price: match.price }) : false)}
+        onUse={created ? null : match => (match.price > 0 ? subItems.update(row, { price: match.price }) : false)}
       />
       <PhotoFocusCropDialog
         open={cropping}

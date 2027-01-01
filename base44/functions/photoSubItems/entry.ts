@@ -2,8 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { authorizePhotoSale, photoError } from '../../shared/photoStore.ts';
 import { researchWithProviders } from '../../shared/photoAnalysis.ts';
 import { lensPhoto } from '../../shared/photoProviders.ts';
-import { buildPhotoItemPayload } from '../../shared/photoItemPromotion.ts';
-import { createDraftListing } from '../../shared/marketplaceListing.ts';
+import { createSingles, singlePhotoId } from '../../shared/photoSingles.ts';
 
 const SEARCH_LEASE_MS = 3 * 60 * 1000;
 
@@ -57,7 +56,21 @@ export default async function (req) {
     const Rows = service.entities.PhotoSubItem;
 
     if (body.action === 'list') {
-      return Response.json({ rows: await Rows.filter({ sale_id: sale.id }, 'created_date', 2000) });
+      const rows = await Rows.filter({ sale_id: sale.id }, 'created_date', 2000);
+      // A single item whose card was deleted can be created again.
+      const onSale = new Set((sale.images || []).map(p => p?.pipeline?.id));
+      return Response.json({
+        rows: rows.map(r => (r.single_photo_id && !onSale.has(singlePhotoId(r)) ? { ...r, single_photo_id: '' } : r)),
+      });
+    }
+
+    if (body.action === 'create_singles') {
+      const parent = findPhoto(sale, body.photo_id);
+      const onSale = new Set((sale.images || []).map(p => p?.pipeline?.id));
+      const rows = (await Rows.filter({ sale_id: sale.id, photo_id: body.photo_id }, 'created_date', 200))
+        .map(r => (r.single_photo_id && !onSale.has(singlePhotoId(r)) ? { ...r, single_photo_id: '' } : r));
+      const images = await createSingles({ service, user, sale, photoKey: parent.pipeline?.id || parent.url, rows });
+      return Response.json({ images, rows: await Rows.filter({ sale_id: sale.id, photo_id: body.photo_id }, 'created_date', 200) });
     }
 
     if (body.action === 'detect') {
@@ -74,7 +87,7 @@ export default async function (req) {
       if (!items.length) throw photoError('No separate items were found in this photo.', 422);
       // Searched or inventoried lines were paid for or used, so they are kept.
       const old = await Rows.filter({ sale_id: sale.id, photo_id: body.photo_id }, 'created_date', 200);
-      const kept = old.filter(r => r.research || r.item_id || r.searching_at);
+      const kept = old.filter(r => r.research || r.item_id || r.searching_at || r.removed || r.single_photo_id);
       const stale = old.filter(r => !kept.includes(r)).map(r => r.id);
       if (stale.length) await Rows.deleteMany({ id: { $in: stale } });
       const names = new Set(kept.map(r => r.label.toLowerCase()));
@@ -101,6 +114,7 @@ export default async function (req) {
     if (body.action === 'update') {
       const patch = {};
       if (body.price >= 0) patch.price = Number(body.price);
+      if (typeof body.removed === 'boolean') patch.removed = body.removed;
       if (body.box) Object.assign(patch, { box: body.box, crop_url: String(body.crop_url || '') });
       return Response.json({ row: await Rows.update(row.id, patch) });
     }
@@ -128,24 +142,6 @@ export default async function (req) {
         patch = { error: String(error.message || 'Web search failed').slice(0, 300), searching_at: null };
       }
       return Response.json({ row: await Rows.update(row.id, patch) });
-    }
-
-    if (body.action === 'create_item') {
-      if (row.item_id) return Response.json({ row });
-      const parent = findPhoto(sale, row.photo_id);
-      const photo = {
-        url: row.crop_url || parent.url,
-        name: row.label,
-        price: row.price,
-        pipeline: { id: `${row.photo_id}:${row.id}` },
-      };
-      const item = await service.entities.Item.create(buildPhotoItemPayload({ sale, photo, user, index: 0 }));
-      const saved = await Rows.update(row.id, { item_id: item.id });
-      await base44.functions.invoke('assignItemNumber', { item_id: item.id })
-        .catch(error => console.error('Item number assignment failed', item.id, error.message));
-      await createDraftListing(service, { item, sale })
-        .catch(error => console.error('Draft listing failed', item.id, error.message));
-      return Response.json({ row: saved });
     }
 
     return Response.json({ error: 'Unknown action' }, { status: 400 });
