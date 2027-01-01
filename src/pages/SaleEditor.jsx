@@ -47,6 +47,7 @@ import SaleEditorFooter from '@/components/estate/SaleEditorFooter';
 import SaleEditorTabs, { SALE_EDITOR_TABS } from '@/components/estate/SaleEditorTabs';
 import SaleEditorWalkthrough from '@/components/estate/SaleEditorWalkthrough';
 import useSaleTabProgress from '@/hooks/useSaleTabProgress';
+import PhotoViewTabs from '@/components/estate/PhotoViewTabs';
 import { applyDistanceSnapshot } from '@/components/saleops/distanceSnapshot';
 
 import SaleDatesCard from '@/components/estate/SaleDatesCard';
@@ -1786,10 +1787,7 @@ Return ONLY the description text, no extra commentary.`
               />
             )}
             <Tabs value={photoTab} onValueChange={setPhotoTab}>
-              <TabsList className="w-full">
-                <TabsTrigger value="thumbnails" className="flex-1 text-xs sm:text-sm">Thumbnails</TabsTrigger>
-                <TabsTrigger value="descriptions" className="flex-1 text-xs sm:text-sm">Descriptions & Pricing</TabsTrigger>
-              </TabsList>
+              <PhotoViewTabs />
               <TabsContent value="thumbnails" className="space-y-4">
 
                 {formData.images.length > 0 && (
