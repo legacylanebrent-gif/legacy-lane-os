@@ -65,6 +65,8 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
     return onSaveFields(photo, fields);
   };
 
+  const singlesCreated = tools.subItems.rowsOf(photo).filter(row => row.single_photo_id).length;
+
   const tabs = [
     { key: 'details', label: 'Details' },
     listings > 0 && { key: 'listings', label: `Search Results (${listings})` },
@@ -122,6 +124,11 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
             {job?.classification && (
               <span className="border border-slate-200 rounded-full px-2 py-0.5 text-slate-600">
                 {job.classification === 'single' ? 'Single item' : 'Multiple items'}
+              </span>
+            )}
+            {singlesCreated > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-teal-700">
+                <Check className="w-3 h-3" /> {singlesCreated} single item{singlesCreated === 1 ? '' : 's'} created
               </span>
             )}
             {pictureSearched(job) && (
