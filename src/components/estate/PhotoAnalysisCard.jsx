@@ -9,6 +9,7 @@ import PhotoCardMore from '@/components/estate/PhotoCardMore';
 import PhotoCardPrice from '@/components/estate/PhotoCardPrice';
 import PhotoExtras from '@/components/estate/PhotoExtras';
 import SuggestedMatch from '@/components/estate/SuggestedMatch';
+import ItemQrCode from '@/components/estate/ItemQrCode';
 import { applyMatch, pendingSuggestion } from '@/lib/suggestedMatch';
 
 const TONE = {
@@ -138,6 +139,8 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
           </div>
         </div>
       </div>
+
+      {inventoryItem && <ItemQrCode itemId={inventoryItem.id} />}
 
       {suggestion && <SuggestedMatch match={suggestion} busy={busy} onUse={useMatch} />}
 
