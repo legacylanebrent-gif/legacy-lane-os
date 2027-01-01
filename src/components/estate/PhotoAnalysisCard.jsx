@@ -7,6 +7,7 @@ import PhotoFocusCropDialog from '@/components/estate/PhotoFocusCropDialog';
 import PhotoCardDetails from '@/components/estate/PhotoCardDetails';
 import PhotoCardMore from '@/components/estate/PhotoCardMore';
 import PhotoCardPrice from '@/components/estate/PhotoCardPrice';
+import PhotoExtras from '@/components/estate/PhotoExtras';
 
 const TONE = {
   ready: 'bg-green-50 border-green-200 text-green-700',
@@ -151,6 +152,10 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
           </div>
         </div>
       </div>
+
+      {job?.classification === 'single' && !working && (
+        <PhotoExtras photo={photo} gallery={tools.gallery} disabled={busy} />
+      )}
 
       {(held || state === 'failed' || state === 'awaiting_credits' || state === 'pending') && (
         <div className="px-3 pb-3">

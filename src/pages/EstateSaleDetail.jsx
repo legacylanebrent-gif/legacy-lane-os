@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import PublicExtraPhotos from '@/components/estate/PublicExtraPhotos';
 import MessageModal from '@/components/messaging/MessageModal';
 
 import SharedFooter from '@/components/layout/SharedFooter';
@@ -687,6 +688,7 @@ export default function EstateSaleDetail() {
 
                     </div>
                     <div className="p-4">
+                      <PublicExtraPhotos saleId={sale.id} photo={sale.images[selectedImage]} />
                       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
                         {sale.images.slice(0, visibleThumbnails).map((image, index) => {
                           const imageUrl = typeof image === 'string' ? image : image?.url;

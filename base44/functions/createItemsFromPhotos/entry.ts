@@ -95,6 +95,17 @@ export default async function (req: Request): Promise<Response> {
 
       try {
         const payload = buildPhotoItemPayload({ sale, photo, user, index, brand: brandByPhoto[photoId] || null });
+        // Extra views and measured size travel with the item.
+        const [gallery] = await service.entities.PhotoGallery.filter({ sale_id: sale.id, photo_id: photoId }, 'created_date', 1);
+        if (gallery) {
+          const now = new Date().toISOString();
+          payload.photo_library = [...(payload.photo_library || []), ...(gallery.photos || []).map((p: any) => ({
+            url: p.url, purpose: 'MARKETING', approved_public: false, screen_status: 'not_run', note: 'Extra view', added_at: now,
+          }))];
+          const size = Object.fromEntries(['width', 'depth', 'height'].filter(k => gallery[k] > 0).map(k => [k, gallery[k]]));
+          if (Object.keys(size).length) payload.dimensions = { ...size, unit: gallery.unit || 'in' };
+        }
+
         const item = await service.entities.Item.create(payload);
 
         // Canonical sale-scoped item number, through the one function that owns it.

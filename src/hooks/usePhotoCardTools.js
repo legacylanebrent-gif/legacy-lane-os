@@ -1,10 +1,16 @@
 import { base44 } from '@/api/base44Client';
 import usePhotoSubItems from '@/hooks/usePhotoSubItems';
+import usePhotoGallery from '@/hooks/usePhotoGallery';
 import uploadSalePhoto from '@/lib/uploadSalePhoto';
 
 /** Clear, multi-item pricing and crop suggestions for sale photos. */
 export default function usePhotoCardTools({ saleId, analysis, onStoredPhotos }) {
   const subItems = usePhotoSubItems(saleId, async images => {
+    onStoredPhotos(images);
+    await analysis.refresh();
+  });
+
+  const gallery = usePhotoGallery(saleId, async images => {
     onStoredPhotos(images);
     await analysis.refresh();
   });
@@ -48,6 +54,7 @@ export default function usePhotoCardTools({ saleId, analysis, onStoredPhotos }) 
 
   return {
     subItems,
+    gallery,
     clear,
     retake,
     priceItems,

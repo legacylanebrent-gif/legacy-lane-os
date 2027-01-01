@@ -12,7 +12,7 @@ export default function PhotoCardDetails({ photo, job, pricing }) {
 
   return (
     <div className="space-y-2 text-xs leading-relaxed text-slate-600">
-      {photo?.description ? <p>{photo.description}</p> : <p className="text-slate-400">No description yet.</p>}
+      {photo?.description ? <p className="whitespace-pre-line">{photo.description}</p> : <p className="text-slate-400">No description yet.</p>}
       {hasMatchReason && (
         <p><span className="font-semibold text-slate-800">Search match: </span>{research.match_strength_reason}</p>
       )}
