@@ -90,10 +90,19 @@ export default function usePhotoSubItems(saleId, onCreated) {
     await onCreated(data.images);
   });
 
+  /** Leaves a multi-item photo as one, without using any AI credits. */
+  const skip = photo => run(photoKeyOf(photo), async () => {
+    const { row } = await call({ action: 'skip', photo_id: photoKeyOf(photo) });
+    setRows(prev => [...prev, row]);
+    return true;
+  });
+
   return {
+    skip,
+    wasSkipped: photo => rows.some(r => r.photo_id === photoKeyOf(photo) && r.split_skipped),
     detect, search, searchMany, update, createSingles, useMatch, describe, loaded,
     suggestCrop: async photo => (await call({ action: 'detect', single: true, photo_id: photoKeyOf(photo) })).box,
-    rowsOf: photo => rows.filter(r => r.photo_id === photoKeyOf(photo)),
+    rowsOf: photo => rows.filter(r => r.photo_id === photoKeyOf(photo) && !r.split_skipped),
     isBusy: key => !!pending[key],
     errorOf: key => errors[key] || '',
   };

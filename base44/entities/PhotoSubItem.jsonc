@@ -70,6 +70,11 @@
     "single_photo_id": {
       "type": "string",
       "description": "Sale photo created for this line as its own single item."
+    },
+    "split_skipped": {
+      "type": "boolean",
+      "default": false,
+      "description": "Marker row, not an item: the operator chose to keep this photo as one."
     }
   },
   "required": [

@@ -73,6 +73,13 @@ export default async function (req) {
       return Response.json({ images, rows: await Rows.filter({ sale_id: sale.id, photo_id: body.photo_id }, 'created_date', 200) });
     }
 
+    // Remembers that the operator chose to keep this photo as one, so it is not offered again.
+    if (body.action === 'skip') {
+      findPhoto(sale, body.photo_id);
+      const row = await Rows.create({ sale_id: sale.id, photo_id: body.photo_id, label: 'Kept as one photo', split_skipped: true });
+      return Response.json({ row });
+    }
+
     if (body.action === 'detect') {
       const photo = findPhoto(sale, body.photo_id);
       const single = body.single === true;
