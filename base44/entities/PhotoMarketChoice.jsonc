@@ -1,0 +1,51 @@
+{
+  "name": "PhotoMarketChoice",
+  "type": "object",
+  "description": "The operator's Skip or Add to List answer for one sale photo. Written and read only by server functions.",
+  "properties": {
+    "sale_id": {
+      "type": "string"
+    },
+    "photo_id": {
+      "type": "string"
+    },
+    "choice": {
+      "type": "string",
+      "enum": [
+        "list",
+        "skip"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ]
+    }
+  },
+  "required": [
+    "sale_id",
+    "photo_id",
+    "choice"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

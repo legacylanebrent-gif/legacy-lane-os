@@ -8,6 +8,8 @@ import Step1CompleteDialog from '@/components/estate/Step1CompleteDialog';
 import Step2SearchBar from '@/components/estate/Step2SearchBar';
 import Step3PostPrices from '@/components/estate/Step3PostPrices';
 import Step2SplitPhotos from '@/components/estate/Step2SplitPhotos';
+import Step5PriceList from '@/components/estate/Step5PriceList';
+import Step6MarketList from '@/components/estate/Step6MarketList';
 import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
 import usePhotoCardTools from '@/hooks/usePhotoCardTools';
@@ -296,6 +298,10 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         </div>
 
         <Step3PostPrices photos={photos} disabled={running || !saleId} onPost={analysis.postPrices} />
+
+        <Step5PriceList photos={photos} subItems={tools.subItems} />
+
+        <Step6MarketList saleId={saleId} photos={photos} subItems={tools.subItems} disabled={running} onPosted={loadPromoted} />
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
           {creditText && <span className="inline-flex items-center gap-1"><Wallet className="w-3 h-3" />{creditText}</span>}
