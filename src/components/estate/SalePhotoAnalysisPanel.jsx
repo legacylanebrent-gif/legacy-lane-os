@@ -132,12 +132,15 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
     try {
       const page = await base44.entities.Item.filter(
         { estate_sale_id: saleId },
-        { limit: 2000, fields: ['id', 'item_number', 'specs'] },
+        { limit: 2000, fields: ['id', 'item_number', 'specs', 'title', 'price', 'original_price'] },
       );
       const map = {};
       (page.items || []).forEach(item => {
         const source = item.specs?.photo_source;
-        if (source?.photo_id) map[source.photo_id] = { id: item.id, item_number: item.item_number };
+        if (source?.photo_id) {
+          const { id, item_number, title, price, original_price } = item;
+          map[source.photo_id] = { id, item_number, title, price, original_price };
+        }
       });
       setPromoted(map);
     } catch (error) {

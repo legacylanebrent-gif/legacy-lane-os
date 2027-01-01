@@ -140,7 +140,7 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
         </div>
       </div>
 
-      {inventoryItem && <ItemQrCode itemId={inventoryItem.id} />}
+      {inventoryItem && <ItemQrCode item={inventoryItem} />}
 
       {suggestion && <SuggestedMatch match={suggestion} busy={busy} onUse={useMatch} />}
 
