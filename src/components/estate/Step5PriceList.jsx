@@ -3,7 +3,7 @@ import { ListOrdered, Printer } from 'lucide-react';
 import { priceListRows, keyOfPhoto } from '@/lib/saleLists';
 import { printPriceList } from '@/lib/printPriceList';
 
-export default function Step5PriceList({ photos, subItems }) {
+export default function Step5PriceList({ photos, subItems, onGenerated }) {
   const [generated, setGenerated] = useState(false);
   const rows = generated ? priceListRows(photos, subItems) : [];
 
@@ -11,7 +11,7 @@ export default function Step5PriceList({ photos, subItems }) {
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
       <button
         type="button"
-        onClick={() => setGenerated(true)}
+        onClick={() => { setGenerated(true); onGenerated?.(); }}
         disabled={!photos.length || !subItems.loaded}
         className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:text-slate-400"
       >

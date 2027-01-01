@@ -12,6 +12,9 @@ import Step5PriceList from '@/components/estate/Step5PriceList';
 import Step6MarketList from '@/components/estate/Step6MarketList';
 import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
+import useStepFlow from '@/hooks/useStepFlow';
+import StepGate from '@/components/estate/StepGate';
+import StepFlowToggle from '@/components/estate/StepFlowToggle';
 import SplitSinglesCollapse from '@/components/estate/SplitSinglesCollapse';
 import { childrenOf } from '@/lib/saleLists';
 import GalleryToggle from '@/components/estate/GalleryToggle';
@@ -35,6 +38,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
   const tools = usePhotoCardTools({ saleId, analysis, onStoredPhotos });
   const { counts, credits, running, mode, progress, error } = analysis.state;
   const step2Running = running && mode === 'step2';
+  const flow = useStepFlow(saleId, photos, tools.subItems);
 
   // When a Step 1 batch ends with photos left over, offer the next one.
   const [batchDone, setBatchDone] = useState(false);
@@ -311,8 +315,13 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             : counts && counts.ready + counts.needs_review + counts.awaiting_credits === total && total > 0 ? 'Re-check all photos' : 'Analyze Sale Photos'}
         </button>
 
-        <Step2SplitPhotos ref={step2Ref} photos={photos} subItems={tools.subItems} disabled={running || !saleId} />
+        <StepFlowToggle ignore={flow.ignore} onChange={flow.setIgnore} />
 
+        <StepGate lock={flow.locks[2]}>
+          <Step2SplitPhotos ref={step2Ref} photos={photos} subItems={tools.subItems} disabled={running || !saleId} />
+        </StepGate>
+
+        <StepGate lock={step2Running ? null : flow.locks[3]}>
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
           <button
             type="button"
@@ -344,12 +353,19 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             </div>
           )}
         </div>
+        </StepGate>
 
-        <Step3PostPrices photos={photos} disabled={running || !saleId} onPost={analysis.postPrices} />
+        <StepGate lock={flow.locks[4]}>
+          <Step3PostPrices photos={photos} disabled={running || !saleId} onPost={analysis.postPrices} />
+        </StepGate>
 
-        <Step5PriceList photos={photos} subItems={tools.subItems} />
+        <StepGate lock={flow.locks[5]}>
+          <Step5PriceList photos={photos} subItems={tools.subItems} onGenerated={flow.markListGenerated} />
+        </StepGate>
 
-        <Step6MarketList saleId={saleId} photos={photos} subItems={tools.subItems} disabled={running} onPosted={loadPromoted} />
+        <StepGate lock={flow.locks[6]}>
+          <Step6MarketList saleId={saleId} photos={photos} subItems={tools.subItems} disabled={running} onPosted={loadPromoted} />
+        </StepGate>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
           {creditText && <span className="inline-flex items-center gap-1"><Wallet className="w-3 h-3" />{creditText}</span>}
