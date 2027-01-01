@@ -15,6 +15,7 @@ import useStep2Selection from '@/hooks/useStep2Selection';
 import useStepFlow from '@/hooks/useStepFlow';
 import StepGate from '@/components/estate/StepGate';
 import StepFlowToggle from '@/components/estate/StepFlowToggle';
+import UseAllSuggestions from '@/components/estate/UseAllSuggestions';
 import SplitSinglesCollapse from '@/components/estate/SplitSinglesCollapse';
 import { childrenOf } from '@/lib/saleLists';
 import GalleryToggle from '@/components/estate/GalleryToggle';
@@ -354,6 +355,13 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           )}
         </div>
         </StepGate>
+
+        <UseAllSuggestions
+          photos={photos}
+          disabled={running || !saleId}
+          describe={tools.subItems.describe}
+          onSave={saveFieldsAndBrands}
+        />
 
         <StepGate lock={flow.locks[4]}>
           <Step3PostPrices photos={photos} disabled={running || !saleId} onPost={analysis.postPrices} />

@@ -8,6 +8,8 @@ import PhotoCardDetails from '@/components/estate/PhotoCardDetails';
 import PhotoCardMore from '@/components/estate/PhotoCardMore';
 import PhotoCardPrice from '@/components/estate/PhotoCardPrice';
 import PhotoExtras from '@/components/estate/PhotoExtras';
+import SuggestedMatch from '@/components/estate/SuggestedMatch';
+import { applyMatch, pendingSuggestion } from '@/lib/suggestedMatch';
 
 const TONE = {
   ready: 'bg-green-50 border-green-200 text-green-700',
@@ -49,24 +51,8 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
     ? 'weak' : (LABEL[state] ? state : 'pending');
 
   // Adopt one saved search result's title and asking price, with a matching description.
-  const useMatch = async match => {
-    const fields = {};
-    const title = String(match?.title || '').trim();
-    const price = Number(match?.price);
-    if (price > 0) fields.price = price;
-    if (title) {
-      fields.name = title;
-      try {
-        const found = await tools.subItems.describe(photo, title, !(price > 0));
-        fields.description = found.description;
-        if (found.price > 0) fields.price = found.price;
-      } catch {
-        return false;
-      }
-    }
-    if (!Object.keys(fields).length) return false;
-    return onSaveFields(photo, fields);
-  };
+  const useMatch = match => applyMatch(photo, match, tools.subItems.describe, onSaveFields);
+  const suggestion = !working && !held ? pendingSuggestion(photo) : null;
 
   const singlesCreated = tools.subItems.rowsOf(photo).filter(row => row.single_photo_id).length;
 
@@ -152,6 +138,8 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
           </div>
         </div>
       </div>
+
+      {suggestion && <SuggestedMatch match={suggestion} busy={busy} onUse={useMatch} />}
 
       {job?.classification === 'single' && !working && (
         <PhotoExtras photo={photo} gallery={tools.gallery} disabled={busy} />
