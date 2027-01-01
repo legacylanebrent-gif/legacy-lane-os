@@ -16,6 +16,7 @@ export default function Step3PostPrices({ photos, disabled, onPost }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-1.5">
       <button
+        data-step-button
         type="button"
         onClick={() => { onPost(); setShowNote(true); }}
         disabled={disabled || count === 0}

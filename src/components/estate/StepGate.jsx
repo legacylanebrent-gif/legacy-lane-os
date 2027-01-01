@@ -2,9 +2,9 @@ import React from 'react';
 import { Lock } from 'lucide-react';
 
 /** Disables a step's controls and says what opens it. */
-export default function StepGate({ lock, children }) {
+export default function StepGate({ lock, status, children }) {
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" data-step-status={status}>
       <fieldset disabled={!!lock} className={`min-w-0 ${lock ? 'opacity-50' : ''}`}>
         {children}
       </fieldset>

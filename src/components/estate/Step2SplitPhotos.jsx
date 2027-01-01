@@ -25,6 +25,7 @@ const Step2SplitPhotos = forwardRef(function Step2SplitPhotos({ photos, subItems
       </p>
       <SplitProgress splitting={splitting} progress={progress} failed={failed} onStop={stop} />
       <button
+        data-step-button
         type="button"
         onClick={() => setOpen(true)}
         disabled={!waiting.length && !items.length && !splitting}

@@ -10,6 +10,7 @@ export default function Step5PriceList({ photos, subItems, onGenerated }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
       <button
+        data-step-button
         type="button"
         onClick={() => { setGenerated(true); onGenerated?.(); }}
         disabled={!photos.length || !subItems.loaded}

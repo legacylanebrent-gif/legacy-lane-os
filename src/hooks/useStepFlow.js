@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { stepLocks } from '@/lib/stepFlow';
+import { stepProgress } from '@/lib/stepFlow';
 
 const listKey = saleId => `priceListGenerated:${saleId}`;
 
@@ -27,7 +27,7 @@ export default function useStepFlow(saleId, photos, subItems) {
     setListGenerated(true);
   };
 
-  const locks = ignore ? {} : stepLocks(photos, subItems, listGenerated);
+  const { status, locks } = stepProgress(photos, subItems, listGenerated);
 
-  return { ignore, setIgnore, locks, markListGenerated };
+  return { ignore, setIgnore, status, locks: ignore ? {} : locks, markListGenerated };
 }

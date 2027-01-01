@@ -302,11 +302,13 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           </p>
         </div>
 
+        <div data-step-status={running && mode !== 'step2' && flow.status[1] === 'red' ? 'yellow' : flow.status[1]}>
         <button
+          data-step-button
           type="button"
           onClick={analysis.start}
           disabled={running || !saleId || photos.length === 0}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-cyan-600 text-white font-semibold text-sm hover:bg-cyan-700 disabled:bg-slate-300 disabled:text-slate-500 transition-colors"
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border font-semibold text-sm transition hover:brightness-95 disabled:cursor-not-allowed"
         >
           {running && mode !== 'step2' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
           {step2Running ? 'Step 1 is idle — Step 3 is running below'
@@ -315,16 +317,21 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
             : counts?.pending > ANALYSIS_BATCH_SIZE ? `Analyze first ${ANALYSIS_BATCH_SIZE} photos`
             : counts && counts.ready + counts.needs_review + counts.awaiting_credits === total && total > 0 ? 'Re-check all photos' : 'Analyze Sale Photos'}
         </button>
+        </div>
 
         <StepFlowToggle ignore={flow.ignore} onChange={flow.setIgnore} />
 
-        <StepGate lock={flow.locks[2]}>
+        <StepGate lock={flow.locks[2]} status={flow.status[2]}>
           <Step2SplitPhotos ref={step2Ref} photos={photos} subItems={tools.subItems} disabled={running || !saleId} />
         </StepGate>
 
-        <StepGate lock={step2Running ? null : flow.locks[3]}>
+        <StepGate
+          lock={step2Running ? null : flow.locks[3]}
+          status={(step2Running || step2.picking) && flow.status[3] === 'red' ? 'yellow' : flow.status[3]}
+        >
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
           <button
+            data-step-button
             type="button"
             onClick={beginStep2}
             disabled={running || !saleId || !step2.available}
@@ -363,11 +370,11 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
           onSave={saveFieldsAndBrands}
         />
 
-        <StepGate lock={flow.locks[4]}>
+        <StepGate lock={flow.locks[4]} status={flow.status[4]}>
           <Step3PostPrices photos={photos} disabled={running || !saleId} onPost={analysis.postPrices} />
         </StepGate>
 
-        <StepGate lock={flow.locks[5]}>
+        <StepGate lock={flow.locks[5]} status={flow.status[5]}>
           <Step5PriceList photos={photos} subItems={tools.subItems} onGenerated={flow.markListGenerated} />
         </StepGate>
 

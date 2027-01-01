@@ -106,6 +106,19 @@
   text-decoration: none;
 }
 
+/* Stoplight tint on the photo step buttons: not started, under way, finished. */
+[data-step-status="red"] [data-step-button] {
+  @apply border-red-300 bg-red-50 text-red-800;
+}
+
+[data-step-status="yellow"] [data-step-button] {
+  @apply border-yellow-400 bg-yellow-50 text-yellow-800;
+}
+
+[data-step-status="green"] [data-step-button] {
+  @apply border-green-400 bg-green-50 text-green-800;
+}
+
 /* Floating helpers (AI Coach, voice) step aside while a guided tour is on screen. */
 body.tour-active [data-floating-control],
 body.step2-picking [data-floating-control],
