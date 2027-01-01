@@ -67,6 +67,15 @@ export default function usePhotoSubItems(saleId, onCreated) {
     return true;
   })) === true;
 
+  /** Takes a search result's title (and price, when it has one) for this line. */
+  const useMatch = async (row, match) => (await run(row.id, async () => {
+    replace((await call({ action: 'use_match', id: row.id, title: match.title, price: match.price })).row);
+    return true;
+  })) === true;
+
+  const describe = async (photo, title) =>
+    (await call({ action: 'describe', photo_id: photoKeyOf(photo), title })).description;
+
   /** Saves any missing crops, then adds each kept item to the sale as its own photo. */
   const createSingles = (photo, list) => run(photoKeyOf(photo), async () => {
     const key = photoKeyOf(photo);
@@ -81,7 +90,7 @@ export default function usePhotoSubItems(saleId, onCreated) {
   });
 
   return {
-    detect, search, searchMany, update, createSingles,
+    detect, search, searchMany, update, createSingles, useMatch, describe,
     suggestCrop: async photo => (await call({ action: 'detect', single: true, photo_id: photoKeyOf(photo) })).box,
     rowsOf: photo => rows.filter(r => r.photo_id === photoKeyOf(photo)),
     isBusy: key => !!pending[key],

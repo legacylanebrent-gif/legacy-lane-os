@@ -108,8 +108,28 @@ export default async function (req) {
       });
     }
 
+    // A short description of the item, worded for the search result the operator chose.
+    const describe = async (imageUrl, title) => String(await service.integrations.Core.InvokeLLM({
+      prompt: `Write a two sentence estate sale description of the item in this photo. The operator identified it as "${title}" from a web listing. Describe only what is visible plus that name; do not claim authenticity, age or condition you cannot see, and do not mention websites, sellers or prices. Reply with the description only.`,
+      file_urls: [imageUrl],
+    })).trim();
+
+    if (body.action === 'describe') {
+      if (!body.title) throw photoError('A title is required', 400);
+      return Response.json({ description: await describe(findPhoto(sale, body.photo_id).url, String(body.title)) });
+    }
+
     const row = await Rows.get(body.id);
     if (!row || row.sale_id !== sale.id) throw photoError('Item not found', 404);
+
+    if (body.action === 'use_match') {
+      const title = String(body.title || '').trim();
+      if (!title) throw photoError('This result has no title', 422);
+      const image = row.crop_url || findPhoto(sale, row.photo_id).url;
+      const patch = { label: title, description: await describe(image, title) };
+      if (body.price > 0) patch.price = Number(body.price);
+      return Response.json({ row: await Rows.update(row.id, patch) });
+    }
 
     if (body.action === 'update') {
       const patch = {};

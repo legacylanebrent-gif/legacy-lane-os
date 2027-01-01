@@ -13,6 +13,10 @@
     "label": {
       "type": "string"
     },
+    "description": {
+      "type": "string",
+      "description": "Written when the operator uses a search result."
+    },
     "price": {
       "type": "number"
     },

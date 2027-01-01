@@ -7,7 +7,7 @@ import UseMatchButtons from '@/components/estate/UseMatchButtons';
  * These are comparable ASKING prices, not sold prices, and never the listing price.
  * Priced results come first and only three show until asked for more.
  */
-export default function PhotoSerpMatches({ research, photo, busy, onUse, isUsed: usedCheck }) {
+export default function PhotoSerpMatches({ research, photo, busy, onUse }) {
   const [showAll, setShowAll] = useState(false);
   const evidence = research?.evidence;
   const saved = (evidence?.matches || [])
@@ -44,7 +44,7 @@ export default function PhotoSerpMatches({ research, photo, busy, onUse, isUsed:
                 ? <a href={match.link} target="_blank" rel="noopener noreferrer" className="order-first w-full break-words sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:truncate text-xs text-cyan-700 underline">{text}</a>
                 : <span className="order-first w-full break-words sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:truncate text-xs text-slate-700">{text}</span>}
               <MatchBadge match={match.match} />
-              {onUse && <UseMatchButtons match={match} busy={busy} isUsed={usedCheck || isUsed} onUse={onUse} />}
+              {onUse && <UseMatchButtons match={match} busy={busy} isUsed={isUsed} onUse={onUse} />}
             </div>
           );
         })}

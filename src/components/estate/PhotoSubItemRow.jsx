@@ -66,10 +66,9 @@ export default function PhotoSubItemRow({ photo, row, subItems, checked, onCheck
       {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
       <PhotoSerpMatches
         research={row.research}
-        photo={{ price: row.price }}
-        busy={busy}
-        isUsed={match => match.price > 0 && match.price === row.price}
-        onUse={created ? null : match => (match.price > 0 ? subItems.update(row, { price: match.price }) : false)}
+        photo={{ name: row.label, price: row.price }}
+        busy={busy || searching}
+        onUse={created ? null : match => subItems.useMatch(row, match)}
       />
       <PhotoFocusCropDialog
         open={cropping}

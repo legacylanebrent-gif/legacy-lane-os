@@ -47,14 +47,21 @@ export default function PhotoAnalysisCard({ photo, index, state, busy, selected,
   const status = research?.match_strength === 'weak' && (state === 'ready' || state === 'needs_review')
     ? 'weak' : (LABEL[state] ? state : 'pending');
 
-  // Adopt one saved search result's title and asking price as this item's own.
-  const useMatch = match => {
+  // Adopt one saved search result's title and asking price, with a matching description.
+  const useMatch = async match => {
     const fields = {};
     const title = String(match?.title || '').trim();
     const price = Number(match?.price);
-    if (title) fields.name = title;
     if (price > 0) fields.price = price;
-    if (!Object.keys(fields).length) return;
+    if (title) {
+      fields.name = title;
+      try {
+        fields.description = await tools.subItems.describe(photo, title);
+      } catch {
+        return false;
+      }
+    }
+    if (!Object.keys(fields).length) return false;
     return onSaveFields(photo, fields);
   };
 

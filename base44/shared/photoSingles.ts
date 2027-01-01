@@ -4,7 +4,7 @@ export const singlePhotoId = row => `sub-${row.id}`;
 
 function singlePhoto(row) {
   const revision = crypto.randomUUID();
-  const description = row.research?.description || row.label;
+  const description = row.description || row.research?.description || row.label;
   const now = new Date().toISOString();
   return {
     url: row.crop_url,
