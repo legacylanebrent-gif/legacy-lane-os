@@ -9,7 +9,7 @@ export default function ItemQrCode({ item }) {
   const [src, setSrc] = useState('');
 
   useEffect(() => {
-    QRCode.toDataURL(`${window.location.origin}/ItemDetail?itemId=${item.id}`, { width: 240, margin: 1 }).then(setSrc);
+    QRCode.toDataURL(`${window.location.origin}/ItemDetail?itemId=${item.id}`, { width: 680, margin: 1 }).then(setSrc);
   }, [item.id]);
 
   if (!src) return null;
