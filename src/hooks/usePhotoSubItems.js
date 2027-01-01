@@ -70,9 +70,18 @@ export default function usePhotoSubItems(saleId, onCreated) {
 
   /** Takes a search result's title (and price, when it has one) for this line. */
   const useMatch = async (row, match) => (await run(row.id, async () => {
-    replace((await call({ action: 'use_match', id: row.id, title: match.title, price: match.price })).row);
+    const data = await call({ action: 'use_match', id: row.id, title: match.title, price: match.price });
+    replace(data.row);
+    if (data.images) await onCreated(data.images);
     return true;
   })) === true;
+
+  /** Deletes the single item card made from this line. */
+  const removeSingle = row => run(row.id, async () => {
+    const data = await call({ action: 'remove_single', id: row.id });
+    replace(data.row);
+    await onCreated(data.images);
+  });
 
   const describe = (photo, title, findPrice) =>
     call({ action: 'describe', photo_id: photoKeyOf(photo), title, find_price: findPrice });
@@ -100,7 +109,7 @@ export default function usePhotoSubItems(saleId, onCreated) {
   return {
     skip,
     wasSkipped: photo => rows.some(r => r.photo_id === photoKeyOf(photo) && r.split_skipped),
-    detect, search, searchMany, update, createSingles, useMatch, describe, loaded,
+    detect, search, searchMany, update, createSingles, useMatch, removeSingle, describe, loaded,
     suggestCrop: async photo => (await call({ action: 'detect', single: true, photo_id: photoKeyOf(photo) })).box,
     rowsOf: photo => rows.filter(r => r.photo_id === photoKeyOf(photo) && !r.split_skipped),
     isBusy: key => !!pending[key],

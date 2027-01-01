@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { authorizePhotoSale, photoError } from '../../shared/photoStore.ts';
+import { authorizePhotoSale, mutateSalePhotos, photoError } from '../../shared/photoStore.ts';
 import { researchWithProviders } from '../../shared/photoAnalysis.ts';
 import { lensPhoto } from '../../shared/photoProviders.ts';
 import { createSingles, singlePhotoId } from '../../shared/photoSingles.ts';
@@ -145,6 +145,15 @@ export default async function (req) {
     const row = await Rows.get(body.id);
     if (!row || row.sale_id !== sale.id) throw photoError('Item not found', 404);
 
+    // Takes back a created single item: its card leaves the sale and the line is marked removed.
+    if (body.action === 'remove_single') {
+      const { images } = await mutateSalePhotos(service, sale.id, user, photos => {
+        const index = photos.findIndex(p => p.pipeline.id === singlePhotoId(row));
+        if (index !== -1) photos.splice(index, 1);
+      });
+      return Response.json({ images, row: await Rows.update(row.id, { removed: true, single_photo_id: '' }) });
+    }
+
     if (body.action === 'use_match') {
       const title = String(body.title || '').trim();
       if (!title) throw photoError('This result has no title', 422);
@@ -155,7 +164,19 @@ export default async function (req) {
       ]);
       const patch = { label: title, description };
       if (price > 0) patch.price = price;
-      return Response.json({ row: await Rows.update(row.id, patch) });
+      let images = null;
+      // Once this line has its own card, the card takes the same title, description and price.
+      if (row.single_photo_id && (sale.images || []).some(p => p?.pipeline?.id === singlePhotoId(row))) {
+        const fields = { name: title, description, ...(price > 0 ? { price } : {}) };
+        ({ images } = await mutateSalePhotos(service, sale.id, user, photos => {
+          const single = photos.find(p => p.pipeline.id === singlePhotoId(row));
+          if (!single) return;
+          Object.assign(single, fields);
+          single.pipeline.operator_fields = [...new Set([...(single.pipeline.operator_fields || []), ...Object.keys(fields)])];
+          single.pipeline.edit_revision = crypto.randomUUID();
+        }));
+      }
+      return Response.json({ images, row: await Rows.update(row.id, patch) });
     }
 
     if (body.action === 'update') {

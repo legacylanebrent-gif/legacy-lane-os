@@ -41,6 +41,16 @@ export default function PhotoSubItemRow({ photo, row, subItems, checked, onCheck
             </p>
           )}
         </div>
+        {row.single_photo_id && !row.item_id && (
+          <button
+            type="button"
+            disabled={busy || searching}
+            onClick={() => window.confirm(`Remove "${row.label}"? Its single item card will be deleted.`) && subItems.removeSingle(row)}
+            className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded border border-red-200 bg-white text-xs font-semibold text-red-700 disabled:opacity-50"
+          >
+            <X className="w-3 h-3" /> Remove
+          </button>
+        )}
         {!created && (
           <div className="flex flex-col gap-1">
             <button
@@ -68,7 +78,7 @@ export default function PhotoSubItemRow({ photo, row, subItems, checked, onCheck
         research={row.research}
         photo={{ name: row.label, price: row.price }}
         busy={busy || searching}
-        onUse={created ? null : match => subItems.useMatch(row, match)}
+        onUse={row.item_id ? null : match => subItems.useMatch(row, match)}
       />
       <PhotoFocusCropDialog
         open={cropping}
