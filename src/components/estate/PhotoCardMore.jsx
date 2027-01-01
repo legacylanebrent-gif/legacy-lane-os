@@ -1,5 +1,6 @@
 import React from 'react';
-import { Search, RefreshCw, Check, ExternalLink, Trash2, Ban, Eraser, Brain, Loader2 } from 'lucide-react';
+import { Search, RefreshCw, Check, ExternalLink, Trash2, Brain, Loader2 } from 'lucide-react';
+import ClearPhotoButton from '@/components/estate/ClearPhotoButton';
 import PhotoMultiItemPrices from '@/components/estate/PhotoMultiItemPrices';
 
 const BUTTON = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-medium disabled:opacity-50';
@@ -51,15 +52,8 @@ export default function PhotoCardMore({ photo, state, classification, hasSuggest
           {multi?.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Brain className="w-3.5 h-3.5" />} AI Pricing Multi-Items
         </button>
       )}
-      {active && (
-        <button type="button" disabled={busy} onClick={() => tools.skip(photo)} className={`${BUTTON} border-slate-300 bg-white text-slate-600`}>
-          <Ban className="w-3.5 h-3.5" /> Skip
-        </button>
-      )}
       {!working && (
-        <button type="button" disabled={busy} onClick={() => tools.clear(photo)} className={`${BUTTON} border-slate-300 bg-white text-slate-600`}>
-          <Eraser className="w-3.5 h-3.5" /> Clear
-        </button>
+        <ClearPhotoButton disabled={busy} onConfirm={() => tools.clear(photo)} className={`${BUTTON} border-slate-300 bg-white text-slate-600`} />
       )}
       <div className="w-full empty:hidden">
         <PhotoMultiItemPrices entry={multi} price={photo?.price} busy={busy} onUse={value => tools.usePrice(photo, value)} />

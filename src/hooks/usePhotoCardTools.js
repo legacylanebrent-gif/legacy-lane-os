@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { multiItemRequest } from '@/lib/multiItemPricing';
 
-/** Skip, Clear and multi-item pricing for one sale photo. */
+/** Clear and multi-item pricing for one sale photo. */
 export default function usePhotoCardTools({ saleId, analysis, onStoredPhotos }) {
   const [multi, setMulti] = useState({});
   const keyOf = photo => photo.pipeline?.id || photo.url;
@@ -25,10 +25,7 @@ export default function usePhotoCardTools({ saleId, analysis, onStoredPhotos }) 
     }
   };
 
-  const skip = photo => changeHold(photo, { skip_item: true });
-
   const clear = async photo => {
-    if (!window.confirm("Clear this photo's title, description and price?")) return;
     const cleared = await changeHold(photo, { skip_item: false, clear_data: true });
     if (cleared) setMulti(prev => ({ ...prev, [keyOf(photo)]: null }));
   };
@@ -53,7 +50,6 @@ export default function usePhotoCardTools({ saleId, analysis, onStoredPhotos }) 
   };
 
   return {
-    skip,
     clear,
     priceItems,
     usePrice: (photo, price) => analysis.saveFields(photo, { price }),
