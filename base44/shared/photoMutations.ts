@@ -49,6 +49,12 @@ export function structuralPhotoEdit(images, body) {
       photo.pipeline = { ...photo.pipeline, revision: crypto.randomUUID(), edit_revision: crypto.randomUUID(), jobs: {}, classification: null, review_required: true, operator_fields: [] };
     }
     if (blockedPhoto(photo)) photo.pipeline.edit_revision = crypto.randomUUID();
+    // A retake swaps only the picture; title, price, description and search results stay.
+    if (change.retake?.url) {
+      photo.url = change.retake.url;
+      photo.thumbnail_url = change.retake.thumbnail_url || '';
+      photo.rotation = 0;
+    }
     if (change.replace_url) {
       photo.url = change.replace_url;
       photo.pipeline = { id: photo.pipeline.id, revision: crypto.randomUUID(), edit_revision: crypto.randomUUID(), jobs: {}, review_required: true };

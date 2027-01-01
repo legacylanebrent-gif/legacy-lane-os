@@ -1,9 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
+import uploadSalePhoto from '@/lib/uploadSalePhoto';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { X, Check, AlertCircle, Image as ImageIcon } from 'lucide-react';
-import { createResizedImageDataUrl, createThumbnailDataUrl } from '@/utils/imageOptimizer';
 import LastUploadedPhoto from '@/components/estate/LastUploadedPhoto';
 
 const MAX_PER_BATCH = 50;
@@ -18,11 +17,6 @@ export default function ImageImportModal({ open, existingImages, onComplete, onS
   const [isSaving, setIsSaving] = useState(false);
   const accumulatedRef = useRef([]);
   const abortRef = useRef(false);
-
-  const isHeic = (file) => {
-    const ext = (file.name || '').split('.').pop().toLowerCase();
-    return ext === 'heic' || ext === 'heif' || file.type === 'image/heic' || file.type === 'image/heif';
-  };
 
   const handleFileSelect = (e) => {
     const selected = Array.from(e.target.files);
@@ -41,39 +35,7 @@ export default function ImageImportModal({ open, existingImages, onComplete, onS
     onComplete(null);
   };
 
-  const uploadSingleImage = async (file) => {
-    let resizedDataUrl, thumbDataUrl;
-    try {
-      [resizedDataUrl, thumbDataUrl] = await Promise.all([
-        createResizedImageDataUrl(file, 800),
-        createThumbnailDataUrl(file)
-      ]);
-    } catch (error) {
-      // Only some browsers (Safari) can open HEIC to resize it; elsewhere it goes up as-is.
-      if (!isHeic(file)) throw error;
-      const result = await base44.integrations.Core.UploadFile({ file });
-      return { url: result.file_url, thumbnail_url: result.file_url, name: '', description: '' };
-    }
-    const [resizedBlob, thumbBlob] = await Promise.all([
-      (await fetch(resizedDataUrl)).blob(),
-      (await fetch(thumbDataUrl)).blob()
-    ]);
-    const jpegName = file.name.replace(/\.hei[cf]$/i, '.jpg');
-    const resizedFile = new File([resizedBlob], jpegName, { type: 'image/jpeg' });
-    const thumbFile = new File([thumbBlob], `thumb_${jpegName}`, { type: 'image/jpeg' });
-
-    const [originalResult, thumbResult] = await Promise.all([
-      base44.integrations.Core.UploadFile({ file: resizedFile }),
-      base44.integrations.Core.UploadFile({ file: thumbFile })
-    ]);
-
-    return {
-      url: originalResult.file_url,
-      thumbnail_url: thumbResult.file_url,
-      name: '',
-      description: ''
-    };
-  };
+  const uploadSingleImage = async (file) => ({ ...(await uploadSalePhoto(file)), name: '', description: '' });
 
   const uploadWithRetry = async (file, maxRetries = 3) => {
     let lastError = null;

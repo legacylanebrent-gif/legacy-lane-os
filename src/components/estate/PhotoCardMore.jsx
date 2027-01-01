@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, RefreshCw, Check, ExternalLink, Trash2, Brain, Loader2 } from 'lucide-react';
 import ClearPhotoButton from '@/components/estate/ClearPhotoButton';
 import PhotoSubItems from '@/components/estate/PhotoSubItems';
+import RetakePhotoButton from '@/components/estate/RetakePhotoButton';
 
 const BUTTON = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-medium disabled:opacity-50';
 
@@ -18,6 +19,9 @@ export default function PhotoCardMore({ photo, state, classification, hasSuggest
         <p className="w-full text-xs text-slate-500">
           Analysis is running on another photo, so these buttons stay locked until it finishes.
         </p>
+      )}
+      {!working && (
+        <RetakePhotoButton disabled={busy} onRetake={file => tools.retake(photo, file)} className={`${BUTTON} border-slate-300 bg-white text-slate-700`} />
       )}
       {active && state !== 'pending' && (
         <button type="button" disabled={busy} onClick={onCrop} className={`${BUTTON} border-slate-300 bg-white text-slate-700`}>
