@@ -13,7 +13,6 @@ import LaborEntriesPanel from '@/components/saleops/LaborEntriesPanel';
 import SaleSkipGuideModal from '@/components/estate/SaleSkipGuideModal';
 import useSalePhotoAnalysis from '@/hooks/useSalePhotoAnalysis';
 import SalePhotoAnalysisPanel from '@/components/estate/SalePhotoAnalysisPanel';
-import { SOURCE_EXCLUSION_RULE, filterAllowedSources } from '@/lib/excludedSources';
 import SaleNotesPanel from '@/components/saleops/SaleNotesPanel';
 import ReferralSourceCard from '@/components/saleops/ReferralSourceCard';
 import { Badge } from '@/components/ui/badge';
@@ -21,14 +20,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import GuestPaymentSettingsCard from '@/components/estate/GuestPaymentSettingsCard';
 import { isGuestSeller, guestPaymentMethods, labelForMethod } from '@/lib/salePaymentMethods';
 
-import { ArrowLeft, Plus, X, Camera, Sparkles, Brain, Wand2, FileDown, Printer, ChevronsDownUp, ChevronsUpDown, Rocket, RotateCw, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Plus, X, Camera, Sparkles, Wand2, FileDown, Printer, Rocket, RotateCw, RotateCcw } from 'lucide-react';
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx';
 import { Switch } from '@/components/ui/switch';
 import BatchPhotoGeneratorModal from '@/components/estate/BatchPhotoGeneratorModal';
 import BatchPricingModal from '@/components/estate/BatchPricingModal';
 import SaleClientPermissionsModal from '@/components/estate/SaleClientPermissionsModal';
-import DeepSearchPricingModal from '@/components/estate/DeepSearchPricingModal';
 
 import ZipAddressEntry from '@/components/estate/ZipAddressEntry';
 import { canCreateSale, getSaleCreationMissing } from '@/components/profile/ProfileCompletionGate';
@@ -82,29 +80,22 @@ export default function SaleEditor() {
   const [photoTitles, setPhotoTitles] = useState({});
   const [photoDescriptions, setPhotoDescriptions] = useState({});
   const [photoPricing, setPhotoPricing] = useState({});
-  const [regeneratingDesc, setRegeneratingDesc] = useState({});
   const [serpSearching, setSerpSearching] = useState({});
   const [serpResults, setSerpResults] = useState({});
-  const [regeneratingPrice, setRegeneratingPrice] = useState({});
   const [generatingTags, setGeneratingTags] = useState(false);
   const [generatingDesc, setGeneratingDesc] = useState(false);
   const [featuredNationally, setFeaturedNationally] = useState(false);
   const [featuredLocally, setFeaturedLocally] = useState(false);
   const [autoSaving, setAutoSaving] = useState(false);
-  const [selectedPricingImage, setSelectedPricingImage] = useState(null);
   const [originalStatus, setOriginalStatus] = useState('draft');
   const [serpBatchRunning, setSerpBatchRunning] = useState(false);
   const [serpBatchProgress, setSerpBatchProgress] = useState({ current: 0, total: 0, stoppedAt: null });
-  const [multiItemAssessing, setMultiItemAssessing] = useState({});
-  const [multiItemResults, setMultiItemResults] = useState({});
-  const [multiItemFlags, setMultiItemFlags] = useState({});
   const [quickScanning, setQuickScanning] = useState(false);
   const [quickScanProgress, setQuickScanProgress] = useState({ current: 0, total: 0 });
   const [showSkipGuideModal, setShowSkipGuideModal] = useState(false);
   const [step1Completed, setStep1Completed] = useState(false);
   const [showQuickScanGuideModal, setShowQuickScanGuideModal] = useState(false);
   const [showDeepSearchGuideModal, setShowDeepSearchGuideModal] = useState(false);
-  const [expandedCards, setExpandedCards] = useState({});
   const [imageThumbnails, setImageThumbnails] = useState({});
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
@@ -113,13 +104,11 @@ export default function SaleEditor() {
   const [showDeepSearchModal, setShowDeepSearchModal] = useState(false);
   const [deepSearchModalIndex, setDeepSearchModalIndex] = useState(0);
   const [regeneratingThumbs, setRegeneratingThumbs] = useState(false);
-  const [savingImageIndex, setSavingImageIndex] = useState(null);
   const [thumbProgress, setThumbProgress] = useState({ current: 0, total: 0 });
   const [pdfStatus, setPdfStatus] = useState('loading');
   const [pdfProgress, setPdfProgress] = useState(0);
   const [dragIndex, setDragIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
-  const [pricingSearch, setPricingSearch] = useState('');
   const [creditRefreshTrigger, setCreditRefreshTrigger] = useState(0);
   const [creditDisplayKey, setCreditDisplayKey] = useState(0);
   const gridRef = useRef(null);
@@ -394,7 +383,6 @@ export default function SaleEditor() {
       setFeaturedNationally(saleData.national_featured || false);
       setFeaturedLocally(saleData.local_featured || false);
       setImageThumbnails(saleData.image_thumbnails || {});
-      setExpandedCards(computeDefaultExpanded(saleData.images || []));
 
       const pricingData = await base44.entities.ItemPricing.filter({ sale_id: id });
       const pricingMap = {};
@@ -477,7 +465,6 @@ export default function SaleEditor() {
   const saveImportedImages = async (newImages) => {
     // Update local state
     setFormData(prev => ({ ...prev, images: newImages }));
-    setExpandedCards(computeDefaultExpanded(newImages));
 
     const currentSaleId = saleIdRef.current;
     if (currentSaleId) {
@@ -702,8 +689,6 @@ export default function SaleEditor() {
     setFormData(prev => ({ ...prev, sale_dates: prev.sale_dates.filter((_, i) => i !== index) }));
   };
 
-  const handleRegenerateDescription = (index) => analysis.reanalyze(formData.images[index]);
-
   const handleGenerateFeaturedTags = async () => {
     const itemsWithInfo = formData.images.filter(img => img.name && img.description);
     if (itemsWithInfo.length === 0) { alert('Please add titles and descriptions to your items first'); return; }
@@ -731,189 +716,6 @@ export default function SaleEditor() {
   const handleSerpSearch = index => analysis.reanalyze(formData.images[index]);
   const handleQuickScan = () => analysis.start();
   const cancelQuickScan = () => analysis.stop();
-
-  const handleMultiItemAssess = async (index) => {
-    const image = formData.images[index];
-    if (!image.url) return;
-    if (image.skip_item || image.skip_serp_search || image.serp_search_status === 'do_not_search') {
-      alert('This image is marked as skipped. Un-skip it first.');
-      return;
-    }
-    setMultiItemAssessing(prev => ({ ...prev, [index]: true }));
-    try {
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are an estate sale pricing expert. Look at this photo carefully. This image likely contains MULTIPLE different items (e.g., books on a shelf, mugs on a table, baking pans in a cabinet, tools, etc.).
-
-Identify every distinct item or group of similar items you can see. For each, provide:
-- A short label (e.g. "Set of 6 mugs", "Vintage cookbooks (lot of 12)", "Cast iron skillet")
-- An estimated estate sale price (what a buyer would reasonably pay at an estate sale — not retail)
-- Any notable features
-
-Then suggest a single "Lot Price" if selling everything in the photo together.
-
-Be practical and realistic for an estate sale context.`,
-        file_urls: [image.url],
-        response_json_schema: {
-          type: "object",
-          properties: {
-            scene_summary: { type: "string" },
-            items: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  label: { type: "string" },
-                  estate_sale_price: { type: "number" },
-                  notes: { type: "string" }
-                }
-              }
-            },
-            lot_price: { type: "number" },
-            lot_price_rationale: { type: "string" }
-          }
-        }
-      });
-      setMultiItemResults(prev => ({ ...prev, [index]: response }));
-      // Auto-fill name and description if empty
-      if (response.scene_summary) {
-        setFormData(prev => {
-          const updated = [...prev.images];
-          if (!updated[index].name) updated[index].name = response.scene_summary;
-          if (!updated[index].description) {
-            const itemList = (response.items || []).map(it => `${it.label} (~$${it.estate_sale_price})`).join(', ');
-            updated[index].description = itemList || response.scene_summary;
-            setPhotoDescriptions(pd => ({ ...pd, [image.url]: updated[index].description }));
-            setPhotoTitles(pt => ({ ...pt, [image.url]: updated[index].name }));
-          }
-          return { ...prev, images: updated };
-        });
-      }
-    } catch (e) {
-      console.error('Multi-item assess error:', e);
-    } finally {
-      setMultiItemAssessing(prev => ({ ...prev, [index]: false }));
-    }
-  };
-
-  const handleSaveImage = async (index) => {
-    const currentSaleId = saleId || new URLSearchParams(window.location.search).get('saleId');
-    if (!currentSaleId) {
-      alert('Please save the sale first before saving image data.');
-      return;
-    }
-    setSavingImageIndex(index);
-    try {
-      // Save ONLY this photo, addressed by its own url. Writing the whole photo
-      // array from browser state is what used to put older titles back.
-      const photo = formData.images[index];
-      if (photo?.url) {
-        // The AI suggestion is the listing price unless the operator typed their own.
-        const aiPrice = photo.ai_first_search_price || serpResults[photo.url]?.price_range?.avg || null;
-        const typedPrice = photo.price === '' || photo.price === undefined || photo.price === null ? null : Number(photo.price);
-        const listingPrice = typedPrice > 0 ? typedPrice : (aiPrice ? Number(aiPrice) : null);
-        const saved = await base44.functions.invoke('updateSaleImage', {
-          sale_id: currentSaleId,
-          photo_id: photo.pipeline?.id,
-          image_revision: photo.pipeline?.revision,
-          edit_revision: photo.pipeline?.edit_revision,
-          image_url: photo.url,
-          mode: 'overwrite',
-          fields: {
-            name: photo.name || '',
-            description: photo.description || '',
-            synopsis: photo.synopsis || '',
-            price: listingPrice,
-            categories: photo.categories || [],
-          },
-        });
-        setFormData(prev => ({ ...prev, images: prev.images.map(p => p.pipeline?.id === saved.data.photo.pipeline.id ? { ...saved.data.photo, price: listingPrice } : p) }));
-      }
-    } catch (e) {
-      console.error('Failed to save image data:', e.message);
-      alert('Failed to save image data: ' + e.message);
-    } finally {
-      setSavingImageIndex(false);
-      setTimeout(() => setSavingImageIndex(null), 1500);
-    }
-  };
-
-  const handleToggleSkip = async (index) => {
-    const currentSaleId = saleId || new URLSearchParams(window.location.search).get('saleId');
-    const img = formData.images[index];
-    const newImg = { ...img, skip_item: !img.skip_item, skip_updated_at: new Date().toISOString() };
-
-    // Update local state
-    const newImages = [...formData.images];
-    newImages[index] = newImg;
-    setPhotoTitles(prev => ({ ...prev, [img.url]: newImg.name || '' }));
-    setPhotoDescriptions(prev => ({ ...prev, [img.url]: newImg.description || '' }));
-    setFormData(prev => ({ ...prev, images: newImages }));
-
-    // Save only the changed image via backend to avoid payload-size errors with large image arrays
-    if (currentSaleId) {
-      try {
-        await base44.functions.invoke('toggleSaleImageSkip', {
-          sale_id: currentSaleId,
-          photo_id: img.pipeline?.id,
-          image_url: img.url,
-          image_revision: img.pipeline?.revision,
-          skip_item: newImg.skip_item,
-          skip_saved_name: newImg.skip_saved_name || '',
-          skip_saved_description: newImg.skip_saved_description || '',
-        });
-      } catch (e) {
-        console.error('Failed to persist skip toggle:', e.message);
-        await base44.functions.invoke('saveSaleImageChanges', { sale_id: currentSaleId, updates: [{ url: img.url, fields: { skip_item: newImg.skip_item, skip_saved_name: newImg.skip_saved_name || '', skip_saved_description: newImg.skip_saved_description || '', skip_updated_at: newImg.skip_updated_at || null } }] });
-      }
-    }
-  };
-
-  const handleRegeneratePrice = async (index) => {
-    const image = formData.images[index];
-    if (!image.name) return;
-    if (!window.confirm('Deep dive pricing search can take up to 3 minutes per image. Continue?')) return;
-    setRegeneratingPrice(prev => ({ ...prev, [index]: true }));
-    try {
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `Research current market prices for: "${image.name}"\n\nSearch multiple sources (eBay sold listings, online marketplaces, antique dealers).\nReturn a JSON with pricing data.\n\n${SOURCE_EXCLUSION_RULE}`,
-        add_context_from_internet: true,
-        file_urls: [image.url],
-        response_json_schema: {
-          type: "object",
-          properties: {
-            sources: { type: "array", items: { type: "object", properties: { site: { type: "string" }, price: { type: "number" } } } }
-          }
-        }
-      });
-      const sources = filterAllowedSources(response.sources);
-      if (sources.length > 0) {
-        const prices = sources.map(s => s.price);
-        const lowPrice = Math.min(...prices);
-        const highPrice = Math.max(...prices);
-        const avgPrice = Math.round(sources.reduce((sum, s) => sum + s.price, 0) / sources.length);
-        setPhotoPricing(prev => ({ ...prev, [image.url]: { sources, low_price: lowPrice, high_price: highPrice, average_price: avgPrice } }));
-        setFormData(prev => {
-          const updated = [...prev.images];
-          updated[index] = { ...updated[index], ai_deep_search_price: avgPrice };
-          return { ...prev, images: updated };
-        });
-        if (saleId) {
-          const existingPricing = await base44.entities.ItemPricing.filter({ sale_id: saleId, photo_url: image.url });
-          const pricingData = { sale_id: saleId, photo_url: image.url, sources, low_price: lowPrice, high_price: highPrice };
-          if (existingPricing.length > 0) {
-            await base44.entities.ItemPricing.update(existingPricing[0].id, pricingData);
-          } else {
-            await base44.entities.ItemPricing.create(pricingData);
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error generating price:', error);
-      alert('Failed to generate price');
-    } finally {
-      setRegeneratingPrice(prev => ({ ...prev, [index]: false }));
-    }
-  };
 
   // Shared PDF builder - returns { doc, itemsWithIndex, thumbDataUrls }
   const buildPdfData = async (reportProgress = false) => {
@@ -1131,17 +933,6 @@ Be practical and realistic for an estate sale context.`,
     XLSX.writeFile(wb, filename);
   };
 
-  const computeDefaultExpanded = (images) => {
-    const expanded = {};
-    images.forEach((img, i) => {
-      // Expand by default if no name AND no price (nothing filled in yet)
-      if (!img.name && !img.price) {
-        expanded[i] = true;
-      }
-    });
-    return expanded;
-  };
-
   const handleRotateImage = async (index, direction = 'cw') => {
     const img = formData.images[index];
     if (!img) return;
@@ -1221,17 +1012,6 @@ Be practical and realistic for an estate sale context.`,
       window.removeEventListener('pointerup', onUp);
     };
   }, [dragIndex, dragOverIndex]);
-
-  const toggleAllCards = () => {
-    const allExpanded = formData.images.length > 0 && formData.images.every((_, i) => expandedCards[i]);
-    if (allExpanded) {
-      setExpandedCards({});
-    } else {
-      const all = {};
-      formData.images.forEach((_, i) => { all[i] = true; });
-      setExpandedCards(all);
-    }
-  };
 
   if (loading) {
     return (
@@ -1337,13 +1117,6 @@ Be practical and realistic for an estate sale context.`,
           open={showPermissionsModal}
           onClose={() => setShowPermissionsModal(false)}
           saleId={saleId}
-        />
-
-        <DeepSearchPricingModal
-          isOpen={!!selectedPricingImage}
-          onClose={() => setSelectedPricingImage(null)}
-          photoPricing={photoPricing}
-          imageUrl={selectedPricingImage}
         />
 
         <ImageImportModal
@@ -1897,308 +1670,8 @@ Return ONLY the description text, no extra commentary.`
                       analysis={analysis}
                       photos={formData.images}
                       onRemovePhoto={photo => setFormData(prev => ({ ...prev, images: prev.images.filter(p => p.pipeline?.id !== photo.pipeline?.id) }))}
+                      onStoredPhotos={mergeStoredPhotos}
                     />
-
-                    <div className="space-y-3">
-                     <div className="relative">
-                       <Input
-                         placeholder="Search items by name, description, or price..."
-                         value={pricingSearch}
-                         onChange={(e) => setPricingSearch(e.target.value)}
-                         className="pr-8 text-sm"
-                       />
-                       {pricingSearch && (
-                         <button
-                           onClick={() => setPricingSearch('')}
-                           className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                         >
-                           <X className="w-4 h-4" />
-                         </button>
-                       )}
-                     </div>
-                     {pricingSearch && (() => {
-                       const filtered = formData.images.filter((image) => {
-                         const q = pricingSearch.toLowerCase();
-                         return (
-                           (image.name || '').toLowerCase().includes(q) ||
-                           (image.description || '').toLowerCase().includes(q) ||
-                           (image.price != null && String(image.price).includes(q)) ||
-                           (image.synopsis || '').toLowerCase().includes(q)
-                         );
-                       });
-                       return (
-                         <p className="text-xs text-slate-500">Showing {filtered.length} of {formData.images.length} items</p>
-                       );
-                     })()}
-                     {formData.images.length > 1 && (
-                       <Button
-                         variant="ghost"
-                         size="sm"
-                         className="text-xs text-slate-500 hover:text-slate-700 w-full"
-                         onClick={toggleAllCards}
-                       >
-                         {formData.images.every((_, i) => expandedCards[i])
-                           ? <><ChevronsDownUp className="w-3.5 h-3.5 mr-1" /> Collapse all Item Descriptions</>
-                           : <><ChevronsUpDown className="w-3.5 h-3.5 mr-1" /> Expand all Item Descriptions</>}
-                       </Button>
-                     )}
-                     {formData.images.filter((image) => {
-                       if (!pricingSearch.trim()) return true;
-                       const q = pricingSearch.toLowerCase();
-                       return (
-                         (image.name || '').toLowerCase().includes(q) ||
-                         (image.description || '').toLowerCase().includes(q) ||
-                         (image.price != null && String(image.price).includes(q)) ||
-                         (image.synopsis || '').toLowerCase().includes(q)
-                       );
-                     }).map((image) => {
-                       const index = formData.images.findIndex(p => image.pipeline?.id ? p.pipeline?.id === image.pipeline.id : p.url === image.url);
-                       const isExpanded = expandedCards[index];
-                       return (
-                       <Card key={image.pipeline?.id || image.url} className="overflow-hidden">
-                         <button
-                           type="button"
-                           onClick={() => setExpandedCards(prev => prev[index] ? {} : { [index]: true })}
-                           className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 transition-colors text-left"
-                         >
-                           <img src={getImageSrc(image, 200, { imageThumbnails, index })} alt={`Photo ${index + 1}`} className="w-10 h-10 object-cover rounded flex-shrink-0 bg-slate-200" width="40" height="40" loading="lazy" style={{ transform: `rotate(${typeof image.rotation === 'number' ? image.rotation : 0}deg)` }} />
-                           <span className="flex-1 text-sm font-medium text-slate-700 truncate">
-                             {image.name || `Photo ${index + 1}`}
-                           </span>
-                           {image.price > 0 && <span className="text-xs font-semibold text-green-700">${image.price}</span>}
-                           {image.skip_item && <Badge variant="outline" className="text-red-500 border-red-300 text-[10px]">Skipped</Badge>}
-                           {multiItemFlags[index] && <Badge variant="outline" className="text-teal-500 border-teal-300 text-[10px]">MULTI</Badge>}
-                           <span className="text-xs text-slate-400">{isExpanded ? '▲' : '▼'}</span>
-                         </button>
-                         {isExpanded && (
-                           <div className="px-3 pb-3">
-                         <div className="flex flex-col lg:flex-row gap-4">
-                          {/* Left: Large thumbnail + compact action buttons */}
-                          <div className="flex-shrink-0 flex flex-row lg:flex-col gap-2 lg:w-40">
-                            <div className="relative w-28 h-28 lg:w-40 lg:h-40 flex-shrink-0">
-                              <img
-                                src={getImageSrc(image, 400, { imageThumbnails, index })}
-                                alt={`Photo ${index + 1}`}
-                                className="w-full h-full object-cover rounded-lg bg-slate-200"
-                                width="160" height="160" loading="lazy"
-                                style={{ transform: `rotate(${typeof image.rotation === 'number' ? image.rotation : 0}deg)` }}
-                              />
-                              {multiItemFlags[index] === true && (
-                                <button type="button" title="Flagged as multi-item"
-                                  onClick={() => setMultiItemFlags(prev => ({ ...prev, [index]: false }))}
-                                  className="absolute top-1 left-1 bg-teal-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded hover:bg-teal-700"
-                                >MULTI</button>
-                              )}
-                              {multiItemFlags[index] === false && (
-                                <button type="button" title="Flagged as single item"
-                                  onClick={() => setMultiItemFlags(prev => ({ ...prev, [index]: true }))}
-                                  className="absolute top-1 left-1 bg-slate-400 text-white text-[10px] font-bold px-1.5 py-0.5 rounded hover:bg-teal-600"
-                                >1x</button>
-                              )}
-                            </div>
-                            <div className="flex lg:flex-col gap-1 flex-1 lg:flex-initial">
-                              <button type="button" onClick={() => handleToggleSkip(index)}
-                                className={`flex-1 lg:flex-initial py-1.5 px-2 rounded border text-[11px] font-medium transition-colors leading-tight ${image.skip_item ? 'bg-red-100 border-red-400 text-red-700' : 'bg-slate-50 border-slate-300 text-slate-500 hover:bg-red-50 hover:border-red-400 hover:text-red-600'}`}
-                              >{image.skip_item ? '↩ Search' : '⊘ Skip'}</button>
-                              <button type="button" onClick={async () => {
-                                const currentSaleId = saleId || new URLSearchParams(window.location.search).get('saleId');
-                                const updatedImages = [...formData.images];
-                                updatedImages[index] = { ...updatedImages[index], name: '', description: '', synopsis: '', price: null, ai_first_search_price: null };
-                                setPhotoTitles(prev => ({ ...prev, [image.url]: '' }));
-                                setPhotoDescriptions(prev => ({ ...prev, [image.url]: '' }));
-                                setSerpResults(prev => { const next = { ...prev }; delete next[image.url]; return next; });
-                                setMultiItemResults(prev => { const next = { ...prev }; delete next[index]; return next; });
-                                setFormData(prev => ({ ...prev, images: updatedImages }));
-                                if (currentSaleId) {
-                                  try {
-                                    const cleared = await base44.functions.invoke('toggleSaleImageSkip', {
-                                      sale_id: currentSaleId, photo_id: image.pipeline?.id, image_url: image.url, image_revision: image.pipeline?.revision, skip_item: false,
-                                      skip_saved_name: '', skip_saved_description: '', clear_data: true,
-                                    });
-                                    const freshPhoto = cleared.data.images.find(p => p.pipeline?.id === image.pipeline?.id || p.url === image.url);
-                                    setFormData(prev => ({ ...prev, images: prev.images.map(p => p.url === image.url ? freshPhoto : p) }));
-                                  } catch (e) {
-                                    await base44.functions.invoke('saveSaleImageChanges', { sale_id: currentSaleId, updates: [{ url: image.url, fields: { skip_item: false } }] });
-                                  }
-                                }
-                              }}
-                                className="flex-1 lg:flex-initial py-1.5 px-2 rounded border text-[11px] font-medium bg-slate-50 border-slate-300 text-slate-500 hover:bg-red-50 hover:border-red-500 hover:text-red-700"
-                              >✕ Clear</button>
-                            </div>
-                          </div>
-
-                          {/* Right: Form fields in a more compact 2-col layout */}
-                          {step1Completed && <div className="flex-1 min-w-0 space-y-3">
-                            {/* Name + AI Price row */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <div>
-                                <Label htmlFor={`name-${index}`} className="text-xs">Name</Label>
-                                <Textarea
-                                  id={`name-${index}`} placeholder="Item name"
-                                  value={photoTitles[image.url] ?? image.name ?? ''}
-                                  onChange={(e) => {
-                                    setPhotoTitles(prev => ({ ...prev, [image.url]: e.target.value }));
-                                    const updated = [...formData.images];
-                                    updated[index] = { ...updated[index], name: e.target.value, _dirty: true };
-                                    setFormData({ ...formData, images: updated });
-                                  }}
-                                  className="text-sm min-h-[44px] w-full" rows={2}
-                                />
-                              </div>
-                              <div>
-                                <Label htmlFor={`listing-price-${index}`} className="text-xs font-semibold text-slate-800">Listing Price</Label>
-                                <div className="flex gap-2 items-start">
-                                  <Input
-                                    id={`listing-price-${index}`} type="number"
-                                    placeholder={(image.ai_first_search_price || serpResults[image.url]?.price_range?.avg)
-                                      ? `$${image.ai_first_search_price || serpResults[image.url]?.price_range?.avg}` : '$0'}
-                                    value={image.price || ''}
-                                    onChange={(e) => {
-                                      const updated = [...formData.images];
-                                      updated[index] = { ...updated[index], price: e.target.value ? parseFloat(e.target.value) : null, _dirty: true };
-                                      setFormData({ ...formData, images: updated });
-                                    }}
-                                    className="text-sm font-medium flex-1"
-                                  />
-                                  <div className="text-sm px-2 py-1.5 bg-purple-50 border border-purple-200 rounded-md text-purple-800 font-medium whitespace-nowrap text-xs">
-                                    {image.ai_first_search_price || serpResults[image.url]?.price_range?.avg
-                                      ? `AI: $${image.ai_first_search_price || serpResults[image.url]?.price_range?.avg}`
-                                      : <span className="text-purple-400 font-normal">No AI</span>}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Description */}
-                            <div>
-                              <Label htmlFor={`desc-${index}`} className="text-xs">Description</Label>
-                              <Textarea
-                                id={`desc-${index}`} placeholder="Item description"
-                                value={photoDescriptions[image.url] ?? image.description ?? ''}
-                                onChange={(e) => {
-                                  setPhotoDescriptions(prev => ({ ...prev, [image.url]: e.target.value }));
-                                  const updated = [...formData.images];
-                                  updated[index] = { ...updated[index], description: e.target.value, _dirty: true };
-                                  setFormData({ ...formData, images: updated });
-                                }}
-                                className="text-sm min-h-[56px] w-full" rows={2}
-                              />
-                            </div>
-
-                            {/* Synopsis */}
-                            {image.synopsis && (
-                              <div>
-                                <Label className="text-xs text-indigo-700">AI Synopsis <span className="text-slate-400 font-normal">(operator only)</span></Label>
-                                <div className="text-xs px-3 py-1.5 bg-indigo-50 border border-indigo-200 rounded-md text-indigo-800 whitespace-pre-wrap break-words max-h-20 overflow-y-auto">
-                                  {image.synopsis}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* SERP Results (compact) */}
-                            {serpResults[image.url] && !serpResults[image.url].error && (
-                              <div className="p-2 bg-purple-50 border border-purple-200 rounded-lg text-xs space-y-1">
-                                {serpResults[image.url].price_range?.avg && (
-                                  <div className="flex gap-3 text-purple-700 font-medium flex-wrap">
-                                    <span>Low: ${serpResults[image.url].price_range.min}</span>
-                                    <span className="font-bold text-purple-900">Avg: ${serpResults[image.url].price_range.avg}</span>
-                                    <span>High: ${serpResults[image.url].price_range.max}</span>
-                                  </div>
-                                )}
-                                {image.price > 0 && (
-                                  <div className="flex items-center gap-2 bg-green-100 border border-green-400 rounded px-2 py-1">
-                                    <span className="text-green-800 font-semibold">✓ Listed at: ${image.price}</span>
-                                  </div>
-                                )}
-                                {serpResults[image.url].matches?.filter(m => m.price).length > 0 && (
-                                  <div className="border-t border-purple-200 pt-1 flex flex-wrap gap-1">
-                                    {serpResults[image.url].matches.filter(m => m.price).map((match, mi) => {
-                                      const rawPrice = match.price;
-                                      const numericPrice = typeof rawPrice === 'object' ? (rawPrice?.extracted_value || null) : parseFloat(String(rawPrice).replace(/[^0-9.]/g, ''));
-                                      const displayPrice = typeof rawPrice === 'object' ? (rawPrice?.extracted_value ? `$${rawPrice.extracted_value}` : JSON.stringify(rawPrice)) : rawPrice;
-                                      const isSelected = image.price === numericPrice;
-                                      return (
-                                        <div key={mi} role="button" tabIndex={0}
-                                          onClick={() => { if (!numericPrice) return; const updated = [...formData.images]; updated[index] = { ...updated[index], price: numericPrice }; setFormData(prev => ({ ...prev, images: updated })); }}
-                                          className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] transition-colors cursor-pointer ${isSelected ? 'bg-green-200 border border-green-500 text-green-900' : 'hover:bg-purple-100 border border-transparent'}`}
-                                        >
-                                          <a href={match.link} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-purple-700 hover:underline max-w-[100px] truncate">{match.source || match.title}</a>
-                                          <span className={`font-bold ${isSelected ? 'text-green-800' : 'text-green-700'}`}>{isSelected ? '✓' : ''}{displayPrice}</span>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-
-                            {/* Multi-Item results (compact) */}
-                            {multiItemResults[index] && (
-                              <div className="p-2 bg-teal-50 border border-teal-200 rounded-lg text-xs space-y-1">
-                                <div className="flex flex-wrap gap-2">
-                                  {(multiItemResults[index].items || []).map((item, ii) => (
-                                    <button key={ii} type="button"
-                                      onClick={() => { const updated = [...formData.images]; updated[index] = { ...updated[index], price: item.estate_sale_price }; setFormData(prev => ({ ...prev, images: updated })); }}
-                                      className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] transition-colors ${image.price === item.estate_sale_price ? 'bg-green-200 border-green-500 text-green-900' : 'border-teal-400 text-teal-800 hover:bg-teal-100'}`}
-                                    >
-                                      <span className="max-w-[120px] truncate">{item.label}</span>
-                                      <span className="font-bold">{image.price === item.estate_sale_price ? '✓' : ''}${item.estate_sale_price}</span>
-                                    </button>
-                                  ))}
-                                </div>
-                                {multiItemResults[index].lot_price && (
-                                  <button type="button"
-                                    onClick={() => { const updated = [...formData.images]; updated[index] = { ...updated[index], price: multiItemResults[index].lot_price }; setFormData(prev => ({ ...prev, images: updated })); }}
-                                    className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] ${image.price === multiItemResults[index].lot_price ? 'bg-green-200 border-green-500 text-green-900' : 'border-teal-400 text-teal-800 hover:bg-teal-100'}`}
-                                  >Lot: {image.price === multiItemResults[index].lot_price ? '✓' : ''}${multiItemResults[index].lot_price}</button>
-                                )}
-                              </div>
-                            )}
-
-                            {/* Loading indicator for deep price */}
-                            {regeneratingPrice[index] && (
-                              <div className="p-2 bg-blue-50 border border-blue-200 rounded-lg flex items-center gap-2 text-xs">
-                                <div className="w-3 h-3 border-2 border-blue-400 border-t-blue-600 rounded-full animate-spin"></div>
-                                <span className="text-blue-700">Searching market prices...</span>
-                              </div>
-                            )}
-
-                            {/* Deep Search Results button */}
-                            {photoPricing[image.url] && (
-                              <button type="button" onClick={() => setSelectedPricingImage(image.url)}
-                                className="p-2 bg-orange-50 border border-orange-200 rounded-lg w-full text-left hover:bg-orange-100 text-xs"
-                              >
-                                <div className="flex justify-between items-center">
-                                  <span className="text-orange-600 font-medium">Deep Search: Avg ${photoPricing[image.url].average_price}</span>
-                                  <span className="text-orange-600">View →</span>
-                                </div>
-                              </button>
-                            )}
-
-                            {/* Action buttons — 2-col grid on mobile, 4-col on desktop */}
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-
-                              <Button type="button" size="sm" className="text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => handleSaveImage(index)} disabled={savingImageIndex === index}>
-                                {savingImageIndex === index ? 'Saving...' : '💾 Save'}
-                              </Button>
-                              <Button type="button" variant="outline" size="sm" className="text-xs border-teal-500 text-teal-700 hover:bg-teal-50" onClick={() => handleMultiItemAssess(index)} disabled={multiItemAssessing[index] || image.skip_item || image.skip_serp_search || image.serp_search_status === 'do_not_search'}>
-                               <Brain className="w-3 h-3 mr-1" />{multiItemAssessing[index] ? '...' : 'AI Pricing Multi-Items'}
-                              </Button>
-                              <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => window.open(`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(image.url)}`, '_blank')}>
-                                Google Lens
-                              </Button>
-                              <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => handleRegenerateDescription(index)} disabled={regeneratingDesc[index] || image.skip_item || image.skip_serp_search || image.serp_search_status === 'do_not_search'}>
-                               {regeneratingDesc[index] ? '...' : 'AI Description'}
-                              </Button>
-                            </div>
-                          </div>}
-                          </div>
-                          </div>)}
-                              </Card>
-                       );
-                    })}
-                    </div>
-
                   </div>
                 )}
               </TabsContent>

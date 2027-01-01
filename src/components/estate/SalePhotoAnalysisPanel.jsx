@@ -9,6 +9,8 @@ import Step2SearchBar from '@/components/estate/Step2SearchBar';
 import Step3PostPrices from '@/components/estate/Step3PostPrices';
 import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
+import usePhotoCardTools from '@/hooks/usePhotoCardTools';
+import PhotoSearchBox, { matchesPhotoSearch } from '@/components/estate/PhotoSearchBox';
 import { ANALYSIS_BATCH_SIZE } from '@/lib/analysisBatch';
 import { viewStateOf } from '@/lib/photoAnalysisState';
 import { base44 } from '@/api/base44Client';
@@ -20,8 +22,10 @@ const FILTERS = [
   { key: 'failed', label: 'Failed' },
 ];
 
-export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], onRemovePhoto }) {
+export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], onRemovePhoto, onStoredPhotos }) {
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const tools = usePhotoCardTools({ saleId, analysis, onStoredPhotos });
   const { counts, credits, running, mode, progress, error } = analysis.state;
   const step2Running = running && mode === 'step2';
 
@@ -50,6 +54,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
 
   const stateOf = photo => states[photo.pipeline?.id || photo.url] || 'pending';
   const visible = photos.filter(photo => {
+    if (!matchesPhotoSearch(photo, search)) return false;
     if (filter === 'all') return true;
     const state = stateOf(photo);
     if (filter === 'failed') return state === 'failed';
@@ -348,9 +353,11 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         })}
       </div>
 
+      <PhotoSearchBox value={search} onChange={setSearch} shown={visible.length} total={photos.length} />
+
       {visible.length === 0 ? (
         <p className="text-sm text-slate-500 text-center py-6">
-          {photos.length === 0 ? 'Add photos to this sale first.' : 'No photos in this filter.'}
+          {photos.length === 0 ? 'Add photos to this sale first.' : search ? 'No photos match your search.' : 'No photos in this filter.'}
         </p>
       ) : (
         <div className="space-y-2">
@@ -376,6 +383,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
               onRelease={analysis.releaseHold}
               onSaveFields={saveFieldsAndBrands}
               onDelete={removePhoto}
+              tools={tools}
             />
           ))}
         </div>

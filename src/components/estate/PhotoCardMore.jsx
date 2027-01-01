@@ -1,10 +1,12 @@
 import React from 'react';
-import { Search, RefreshCw, Check, ExternalLink, Trash2 } from 'lucide-react';
+import { Search, RefreshCw, Check, ExternalLink, Trash2, Ban, Eraser, Brain, Loader2 } from 'lucide-react';
+import PhotoMultiItemPrices from '@/components/estate/PhotoMultiItemPrices';
 
 const BUTTON = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-medium disabled:opacity-50';
 
 /** The less frequent actions for one photo. */
-export default function PhotoCardMore({ photo, state, classification, hasSuggestion, busy, onCrop, onClassify, onResearch, onDelete }) {
+export default function PhotoCardMore({ photo, state, classification, hasSuggestion, busy, onCrop, onClassify, onResearch, onDelete, tools }) {
+  const multi = tools.multiOf(photo);
   const working = state === 'inflight';
   const active = !working && state !== 'blocked';
   const lensUrl = photo?.url ? `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(photo.url)}` : null;
@@ -44,6 +46,24 @@ export default function PhotoCardMore({ photo, state, classification, hasSuggest
           <span className="text-[11px] text-slate-500">(Chrome browser only)</span>
         </span>
       )}
+      {active && (
+        <button type="button" disabled={busy || multi?.loading} onClick={() => tools.priceItems(photo)} className={`${BUTTON} border-teal-500 bg-white text-teal-700`}>
+          {multi?.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Brain className="w-3.5 h-3.5" />} AI Pricing Multi-Items
+        </button>
+      )}
+      {active && (
+        <button type="button" disabled={busy} onClick={() => tools.skip(photo)} className={`${BUTTON} border-slate-300 bg-white text-slate-600`}>
+          <Ban className="w-3.5 h-3.5" /> Skip
+        </button>
+      )}
+      {!working && (
+        <button type="button" disabled={busy} onClick={() => tools.clear(photo)} className={`${BUTTON} border-slate-300 bg-white text-slate-600`}>
+          <Eraser className="w-3.5 h-3.5" /> Clear
+        </button>
+      )}
+      <div className="w-full empty:hidden">
+        <PhotoMultiItemPrices entry={multi} price={photo?.price} busy={busy} onUse={value => tools.usePrice(photo, value)} />
+      </div>
       {!working && (
         <button type="button" disabled={busy} onClick={() => onDelete(photo)} className={`${BUTTON} border-red-300 bg-white text-red-700`}>
           <Trash2 className="w-3.5 h-3.5" /> Delete
