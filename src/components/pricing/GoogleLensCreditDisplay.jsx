@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Zap, AlertTriangle, Check, Loader2 } from 'lucide-react';
+import BasicSearchCredits from '@/components/pricing/BasicSearchCredits';
 
 const CREDIT_PACKAGES = [
   { id: 'lens_500', searches: 500, price: 19, label: '500 Extra Searches', bestValue: false },
@@ -19,7 +20,17 @@ const CREDIT_PACKAGES = [
   { id: 'lens_15000', searches: 15000, price: 299, label: '15,000 Extra Searches', bestValue: true },
 ];
 
-export default function GoogleLensCreditDisplay({ operatorId, compact = false, refreshTrigger = null }) {
+/** Both search tiers side by side: Deep (picture search) and Basic (AI photo actions). */
+export default function GoogleLensCreditDisplay(props) {
+  return (
+    <div className={props.compact ? 'flex flex-col items-start gap-1' : 'space-y-4'}>
+      <DeepSearchCredits {...props} />
+      <BasicSearchCredits compact={props.compact} refreshTrigger={props.refreshTrigger} />
+    </div>
+  );
+}
+
+function DeepSearchCredits({ operatorId, compact = false, refreshTrigger = null }) {
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState(false);
@@ -119,7 +130,7 @@ export default function GoogleLensCreditDisplay({ operatorId, compact = false, r
           </Badge>
         ) : (
           <span className="text-xs text-slate-500">
-            {baseLimit === -1 ? 'Unlimited' : `${totalRemaining} searches left`}
+            {baseLimit === -1 ? 'Unlimited' : `Deep: ${totalRemaining} left`}
           </span>
         )}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -133,11 +144,11 @@ export default function GoogleLensCreditDisplay({ operatorId, compact = false, r
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-amber-600" />
-                Buy Google Lens Credits
+                Extra Deep Searches
               </DialogTitle>
               <DialogDescription>
                 {isOut
-                  ? "You're out of Google Lens searches. Purchase a top-up below."
+                  ? "You're out of Deep Searches. Purchase a top-up below."
                   : `You have ${totalRemaining === Infinity ? 'unlimited' : totalRemaining} searches remaining. Add more anytime.`}
               </DialogDescription>
             </DialogHeader>
@@ -191,7 +202,7 @@ export default function GoogleLensCreditDisplay({ operatorId, compact = false, r
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold text-slate-900 flex items-center gap-2">
             <Zap className={`w-5 h-5 ${isOut ? 'text-red-500' : isLow ? 'text-amber-500' : 'text-slate-400'}`} />
-            Google Lens Searches
+            Deep Searches
           </h3>
           <Badge className={isOut ? 'bg-red-100 text-red-700' : isLow ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}>
             {baseLimit === -1 ? 'Unlimited' : `${totalRemaining} remaining`}
@@ -232,7 +243,7 @@ export default function GoogleLensCreditDisplay({ operatorId, compact = false, r
         {isOut && (
           <div className="mt-3 flex items-center gap-2 text-red-700 text-sm">
             <AlertTriangle className="w-4 h-4" />
-            You've used all your Google Lens searches for this month.
+            You've used all your Deep Searches for this month.
           </div>
         )}
       </div>
@@ -242,18 +253,18 @@ export default function GoogleLensCreditDisplay({ operatorId, compact = false, r
         <DialogTrigger asChild>
           <Button className="w-full" variant="outline">
             <Zap className="w-4 h-4 mr-2 text-amber-600" />
-            Buy More Google Lens Credits
+            Buy More Deep Searches
           </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Zap className="w-5 h-5 text-amber-600" />
-              Buy Google Lens Credits
+              Extra Deep Searches
             </DialogTitle>
             <DialogDescription>
               {isOut
-                ? "You're out of Google Lens searches. Purchase a top-up below."
+                ? "You're out of Deep Searches. Purchase a top-up below."
                 : `You have ${totalRemaining === Infinity ? 'unlimited' : totalRemaining} searches remaining. Add more anytime.`}
             </DialogDescription>
           </DialogHeader>

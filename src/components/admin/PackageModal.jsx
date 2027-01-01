@@ -329,12 +329,14 @@ export default function PackageModal({ open, onClose, package: pkg, onSuccess })
                     { key: 'leads',     label: 'Monthly Leads',             placeholder: 'e.g., 10 or Unlimited' },
                     { key: 'campaigns', label: 'Marketing Campaigns',       placeholder: 'e.g., 2 or Unlimited' },
                     { key: 'storage',   label: 'Storage Capacity',          placeholder: 'e.g., 10 GB or Unlimited' },
+                    { key: 'basic_searches',      label: 'Basic Searches per Month', placeholder: 'e.g., 2000' },
+                    { key: 'google_lens_searches', label: 'Deep Searches per Month', placeholder: 'e.g., 600' },
                   ].map(({ key, label, placeholder }) => (
                     <div key={key}>
                       <Label className="text-xs text-slate-500 mb-1 block">{label}</Label>
                       <Input
                         placeholder={placeholder}
-                        value={formData.limits[key]}
+                        value={formData.limits[key] || ''}
                         onChange={e => setFormData({ ...formData, limits: { ...formData.limits, [key]: e.target.value } })}
                       />
                     </div>

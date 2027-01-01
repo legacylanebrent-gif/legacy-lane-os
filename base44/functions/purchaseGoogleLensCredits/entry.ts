@@ -1,4 +1,12 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { basicBalance } from '../../shared/searchCredits.ts';
+
+const BASIC_PACKAGES = [
+  { id: 'basic_500', searches: 500, price: 5 },
+  { id: 'basic_1500', searches: 1500, price: 12 },
+  { id: 'basic_5000', searches: 5000, price: 35 },
+  { id: 'basic_15000', searches: 15000, price: 89 },
+];
 
 const CREDIT_PACKAGES = [
   { id: 'lens_500', searches: 500, price: 19, label: '500 Extra Searches' },
@@ -14,6 +22,21 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { credit_package_id } = await req.json();
+    const basicPkg = BASIC_PACKAGES.find(c => c.id === credit_package_id);
+    if (basicPkg) {
+      // Bought Basic credits carry over until used.
+      const { accountId } = await basicBalance(base44.asServiceRole, user);
+      await base44.asServiceRole.entities.OperatorAICreditAccount.updateMany({ id: accountId }, { $inc: { basic_purchased: basicPkg.searches } });
+      await base44.asServiceRole.entities.OperatorAICreditLedger.create({
+        operator_id: user.id,
+        ai_mode: 'other',
+        model_used: 'base44-ai',
+        estimated_cost: basicPkg.price,
+        credit_reason: `Basic Search pack added: ${basicPkg.searches} — $${basicPkg.price}`,
+      });
+      return Response.json({ success: true, searches_added: basicPkg.searches });
+    }
+
     const pkg = CREDIT_PACKAGES.find(c => c.id === credit_package_id);
     if (!pkg) {
       return Response.json({ error: 'Invalid credit package', available_packages: CREDIT_PACKAGES }, { status: 400 });

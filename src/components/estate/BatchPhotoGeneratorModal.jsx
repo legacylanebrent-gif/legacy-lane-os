@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { spendBasicCredit } from '@/lib/spendBasicCredit';
 
 export default function BatchPhotoGeneratorModal({ 
   open, 
@@ -56,6 +57,7 @@ export default function BatchPhotoGeneratorModal({
             const actualIndex = currentBatchIndex + i;
 
             try {
+              await spendBasicCredit('batch title and description');
               const response = await base44.integrations.Core.InvokeLLM({
                 prompt: `Analyze this image and provide a concise title (3-5 words) and brief description (1-2 sentences) for an estate sale listing.
 

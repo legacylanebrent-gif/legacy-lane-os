@@ -27,7 +27,7 @@ export default async function (req) {
     }
 
     const credits = async () => (await base44.functions.invoke('checkGoogleLensCredits', { check_only: true })).data;
-    const spendCredit = async () => (await base44.functions.invoke('checkGoogleLensCredits', {})).data;
+    const spendCredit = async () => (await base44.functions.invoke('checkGoogleLensCredits', { sale_id: body.sale_id })).data;
 
     if (body.action === 'step2_commit' || body.action === 'step2_analyze') {
       return Response.json(await runStep2({

@@ -19,6 +19,7 @@
 import { mutateSalePhotos, locatePhoto, authorizePhotoSale, photoError } from './photoStore.ts';
 import { cleanBrandName, linkPhotoBrand } from './brandRegistry.ts';
 import { saleAiAllowance, consumeDescriptionAllowance } from './saleEntitlement.ts';
+import { requireBasic } from './searchCredits.ts';
 import { stripSiteNames } from './siteNames.ts';
 import { MATCH_RATINGS_SCHEMA, MATCH_RATINGS_PROMPT, rankMatches, comparablePrices } from './matchRanking.ts';
 
@@ -565,7 +566,10 @@ export async function runPhotoAnalysis(ctx) {
   const action = body.action || 'next';
   const now = Date.now();
   // The providers need the service client; the pipeline calls them with the photo only.
-  const describe = ctx.describe || (photo => describeWithBase44(service, photo));
+  const describe = ctx.describe || (async photo => {
+    await requireBasic(service, user, 'photo analysis', saleId);
+    return describeWithBase44(service, photo);
+  });
   const research = ctx.research || ((photo, basic, lens, rescan) => researchWithProviders(service, photo, basic, lens, rescan));
   const shopping = ctx.shopping || (() => { throw photoError('The Step 2 product search is not configured', 503); });
 

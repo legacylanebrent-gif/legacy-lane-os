@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Loader2, CheckCircle2, AlertCircle, DollarSign } from 'lucide-react';
 import { SOURCE_EXCLUSION_RULE, isBlockedSource } from '@/lib/excludedSources';
+import { spendBasicCredit } from '@/lib/spendBasicCredit';
 
 export default function BatchPricingModal({ 
   open, 
@@ -61,6 +62,7 @@ export default function BatchPricingModal({
         }
 
         try {
+          await spendBasicCredit('batch pricing', saleId);
           const response = await base44.integrations.Core.InvokeLLM({
             prompt: `You are a professional estate sale pricing expert. Analyze the provided image and item title to determine accurate current market pricing for estate sale context.
 

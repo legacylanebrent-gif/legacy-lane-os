@@ -4,6 +4,7 @@ import { researchWithProviders } from '../../shared/photoAnalysis.ts';
 import { lensPhoto } from '../../shared/photoProviders.ts';
 import { createSingles, singlePhotoId } from '../../shared/photoSingles.ts';
 import { priceFromTitle } from '../../shared/titlePrice.ts';
+import { requireBasic } from '../../shared/searchCredits.ts';
 
 const SEARCH_LEASE_MS = 3 * 60 * 1000;
 
@@ -84,6 +85,7 @@ export default async function (req) {
     if (body.action === 'detect') {
       const photo = findPhoto(sale, body.photo_id);
       const single = body.single === true;
+      await requireBasic(service, user, single ? 'crop suggestion' : 'split photo', sale.id);
       const found = await service.integrations.Core.InvokeLLM({
         prompt: single ? SINGLE_PROMPT : MULTI_PROMPT,
         file_urls: [photo.url],
@@ -117,10 +119,17 @@ export default async function (req) {
     }
 
     // A short description of the item, worded for the search result the operator chose.
-    const describe = async (imageUrl, title) => String(await service.integrations.Core.InvokeLLM({
-      prompt: `Write a two sentence estate sale description of the item in this photo. The operator identified it as "${title}" from a web listing. Describe only what is visible plus that name; do not claim authenticity, age or condition you cannot see, and do not mention websites, sellers or prices. Reply with the description only.`,
-      file_urls: [imageUrl],
-    })).trim();
+    const describe = async (imageUrl, title) => {
+      await requireBasic(service, user, 'description', sale.id);
+      return String(await service.integrations.Core.InvokeLLM({
+        prompt: `Write a two sentence estate sale description of the item in this photo. The operator identified it as "${title}" from a web listing. Describe only what is visible plus that name; do not claim authenticity, age or condition you cannot see, and do not mention websites, sellers or prices. Reply with the description only.`,
+        file_urls: [imageUrl],
+      })).trim();
+    };
+    const lookUpPrice = async (imageUrl, title) => {
+      await requireBasic(service, user, 'price lookup', sale.id);
+      return priceFromTitle(service, title, imageUrl);
+    };
 
     if (body.action === 'describe') {
       if (!body.title) throw photoError('A title is required', 400);
@@ -128,7 +137,7 @@ export default async function (req) {
       const title = String(body.title);
       const [description, price] = await Promise.all([
         describe(url, title),
-        body.find_price ? priceFromTitle(service, title, url) : null,
+        body.find_price ? lookUpPrice(url, title) : null,
       ]);
       return Response.json({ description, price });
     }
@@ -142,7 +151,7 @@ export default async function (req) {
       const image = row.crop_url || findPhoto(sale, row.photo_id).url;
       const [description, price] = await Promise.all([
         describe(image, title),
-        body.price > 0 ? Number(body.price) : priceFromTitle(service, title, image),
+        body.price > 0 ? Number(body.price) : lookUpPrice(image, title),
       ]);
       const patch = { label: title, description };
       if (price > 0) patch.price = price;
@@ -162,7 +171,7 @@ export default async function (req) {
         throw photoError('This item is already being searched.', 409);
       }
       if (!/^https:\/\//i.test(body.crop_url || '')) throw photoError('The crop is missing.', 400);
-      const spend = async check => (await base44.functions.invoke('checkGoogleLensCredits', check)).data;
+      const spend = async check => (await base44.functions.invoke('checkGoogleLensCredits', { ...check, sale_id: sale.id })).data;
       const noCredits = { exhausted: true, message: 'No search credits are left.' };
       if (!(await spend({ check_only: true }))?.allowed) return Response.json(noCredits);
       await Rows.update(row.id, { searching_at: new Date().toISOString(), crop_url: body.crop_url, error: '' });

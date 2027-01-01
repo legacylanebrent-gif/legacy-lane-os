@@ -3,6 +3,7 @@ import { runPhotoWork } from './photoWork.ts';
 import { openAIPhoto, lensPhoto } from './photoProviders.ts';
 import { runPhotoAssessment } from './photoAssessment.ts';
 import { assessPhotoWithBase44 } from './photoAssessmentLlm.ts';
+import { requireBasic } from './searchCredits.ts';
 
 export async function photoEndpoint(req, forcedType = null) {
   try {
@@ -18,18 +19,24 @@ export async function photoEndpoint(req, forcedType = null) {
       const result = await runPhotoAssessment({
         service: base44.asServiceRole, user, saleId: body.sale_id, target: body,
         action: body.action || 'run', retryFailed: body.retry_failed === true,
-        assess: photo => assessPhotoWithBase44(base44.asServiceRole, photo),
+        assess: async photo => {
+          await requireBasic(base44.asServiceRole, user, 'photo sorting', body.sale_id);
+          return assessPhotoWithBase44(base44.asServiceRole, photo);
+        },
       });
       return Response.json(result);
     }
     if (type === 'deep' && body.explicit_deep !== true) return Response.json({ error: 'Deep Scan requires explicit confirmation', status: 400 }, { status: 400 });
     const result = await runPhotoWork({ service: base44.asServiceRole, user, saleId: body.sale_id, target: body, type, action: body.action || 'run', retryUnknown: body.retry_unknown === true, provider: async (photo, kind, id) => {
-      if (kind !== 'deep') return openAIPhoto(photo, kind, id);
+      if (kind !== 'deep') {
+        await requireBasic(base44.asServiceRole, user, `photo ${kind}`, body.sale_id);
+        return openAIPhoto(photo, kind, id);
+      }
       // Authorization, photo validity, revision and duplicate claim are checked
       // BEFORE credits or any paid provider call.
       const subscriptions = await base44.asServiceRole.entities.Subscription.filter({ user_id: user.id, status: 'pending' });
       if (user.subscription_status === 'trial' || subscriptions.some(s => s.renewal_date && new Date(s.renewal_date) > new Date())) throw Object.assign(new Error('Deep Scan is not included in the free trial'), { status: 403, definite_rejection: true });
-      const credit = await base44.functions.invoke('checkGoogleLensCredits', {});
+      const credit = await base44.functions.invoke('checkGoogleLensCredits', { sale_id: body.sale_id });
       if (!credit.data.allowed) throw Object.assign(new Error(credit.data.reason || 'No Deep Scan credits remaining'), { status: 403, definite_rejection: true });
       return lensPhoto(photo, id);
     } });

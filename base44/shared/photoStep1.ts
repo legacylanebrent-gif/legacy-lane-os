@@ -8,6 +8,7 @@
 import { JOB_KEY, SINGLE, GROUP, jobOf, viewState, summarize, describeWithBase44, reviewFlags, applyResult, attachBrand } from './photoAnalysis.ts';
 import { mutateSalePhotos, locatePhoto, authorizePhotoSale, initializePhoto } from './photoStore.ts';
 import { saleAiAllowance, consumeDescriptionAllowance } from './saleEntitlement.ts';
+import { useBasic, NO_BASIC_MESSAGE } from './searchCredits.ts';
 
 export const BATCH_SIZE = 50;
 
@@ -113,6 +114,9 @@ async function analyze({ service, user, saleId, body, describe }) {
         allowance_exhausted: true,
         message: `This sale has used all ${gate.allowance} included AI descriptions. You can still add and price items manually.`,
       };
+    }
+    if (!(await useBasic(service, user, 'photo analysis', saleId))) {
+      return { allowance_exhausted: true, message: NO_BASIC_MESSAGE };
     }
     const run = describe || (p => describeWithBase44(service, p));
     row = await Results.create({ ...key, ...(await describeWithRetry(run, photo)) });

@@ -1,4 +1,5 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { basicBalance, useBasic, logSearch, NO_BASIC_MESSAGE } from '../../shared/searchCredits.ts';
 
 // Free tier default limit
 const FREE_TIER_LIMIT = 50;
@@ -30,6 +31,13 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const checkOnly = body.check_only === true;
+
+    // Basic Search: the balance, or one credit for an AI photo action run in the browser.
+    if (body.basic_balance) return Response.json(await basicBalance(base44.asServiceRole, user));
+    if (body.basic_action) {
+      const allowed = await useBasic(base44.asServiceRole, user, String(body.basic_action), body.sale_id);
+      return Response.json({ allowed, reason: allowed ? '' : NO_BASIC_MESSAGE });
+    }
 
     const now = new Date();
     const periodStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
@@ -128,6 +136,8 @@ Deno.serve(async (req) => {
       google_lens_purchased_used: purchasedUsed + consumeFromPurchased,
       google_lens_searches_used: baseUsed + consumeFromBase,
     });
+
+    await logSearch(base44.asServiceRole, user, 'deep', 'picture search', body.sale_id);
 
     // Refresh account
     const refreshed = await base44.asServiceRole.entities.OperatorAICreditAccount.filter({ operator_id: user.id });
