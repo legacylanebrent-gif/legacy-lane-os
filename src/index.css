@@ -108,6 +108,7 @@
 
 /* Floating helpers (AI Coach, voice) step aside while a guided tour is on screen. */
 body.tour-active [data-floating-control],
-body.step2-picking [data-floating-control] {
+body.step2-picking [data-floating-control],
+body.split-open [data-floating-control] {
   display: none;
 }
