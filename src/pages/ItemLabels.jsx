@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeft, QrCode, Printer, Loader2 } from 'lucide-react';
 import { asList } from '@/components/equipment/equipmentModel';
+import BulkPriceChange from '@/components/inventory/BulkPriceChange';
 
 // Chapter 8 P1 — ITEM QR LABEL GENERATOR. Closes the loop the scanners already
 // support: the QR payload is the SAME format Scan & Cart / signs already use
@@ -19,7 +20,7 @@ export default function ItemLabels() {
   const [sale, setSale] = useState(null);
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState({});
-  const [includePrice, setIncludePrice] = useState(true);
+  const [includePrice, setIncludePrice] = useState(false);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
 
@@ -43,6 +44,11 @@ export default function ItemLabels() {
     }
   };
 
+  // Refreshes the list without resetting which items are ticked.
+  const reloadPrices = async () => {
+    setItems(asList(await base44.entities.Item.filter({ estate_sale_id: sale.id })));
+  };
+
   const printSheet = async () => {
     const chosen = items.filter(i => selected[i.id]);
     if (chosen.length === 0) return;
@@ -64,7 +70,7 @@ export default function ItemLabels() {
             <div class="title">${escapeHtml(l.title || 'Item')}</div>
             ${l.location ? `<div class="loc">${escapeHtml(l.location)}</div>` : ''}
             ${includePrice && l.price != null ? `<div class="price">$${Number(l.price).toFixed(2)}</div>` : ''}
-            <div class="scan">Scan for details &amp; cart</div>
+            <div class="scan">Scan for current price &amp; cart</div>
           </div>
         </div>`).join('');
       const html = `<!DOCTYPE html><html><head><title>Item Labels — ${escapeHtml(sale.title || 'Sale')}</title><style>
@@ -142,6 +148,8 @@ export default function ItemLabels() {
           </label>
         </CardContent>
       </Card>
+
+      <BulkPriceChange saleId={sale.id} itemIds={items.filter(i => selected[i.id]).map(i => i.id)} onChanged={reloadPrices} />
 
       {items.length === 0 ? (
         <Card><CardContent className="p-8 text-center text-slate-500">No items on this sale yet.</CardContent></Card>

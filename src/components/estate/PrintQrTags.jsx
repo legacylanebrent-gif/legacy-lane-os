@@ -1,0 +1,61 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { QrCode, Loader2 } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { jobOf, viewStateOf } from '@/lib/photoAnalysisState';
+
+const BATCH = 25;
+const keyOf = photo => photo.pipeline?.id || photo.url;
+
+/** Gets every priced single item ready for a QR tag, then opens the tag sheet. */
+export default function PrintQrTags({ saleId, photos, promoted, disabled, onCreated }) {
+  const [progress, setProgress] = useState('');
+  const [error, setError] = useState('');
+
+  const singles = photos.filter(p => !p.excluded_from_public
+    && viewStateOf(p) !== 'blocked' && jobOf(p)?.classification !== 'group');
+  const missing = singles.filter(p => !promoted[keyOf(p)] && p.price > 0).map(keyOf);
+  const unpriced = singles.filter(p => !promoted[keyOf(p)] && !(p.price > 0)).length;
+  const ready = singles.filter(p => promoted[keyOf(p)]).length;
+
+  const generate = async () => {
+    setError('');
+    try {
+      for (let i = 0; i < missing.length; i += BATCH) {
+        setProgress(`${i} of ${missing.length} done`);
+        const { data } = await base44.functions.invoke('createItemsFromPhotos', {
+          sale_id: saleId, photo_ids: missing.slice(i, i + BATCH), tag_only: true,
+        });
+        if (data.failed_count) setError('Some codes could not be made. Tap the button to try them again.');
+      }
+    } catch (e) {
+      setError(e.response?.data?.error?.message || e.response?.data?.error || e.message);
+    }
+    await onCreated();
+    setProgress('');
+  };
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+      <button
+        type="button"
+        onClick={generate}
+        disabled={disabled || !!progress || !missing.length}
+        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:text-slate-400"
+      >
+        {progress ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}
+        {progress ? `Making QR codes — ${progress}` : `Make QR codes for single items (${missing.length})`}
+      </button>
+      <p className="text-xs text-slate-600">
+        Tags scan to the item's current price. Codes are added to your inventory, not listed on the marketplace.
+        {unpriced > 0 ? ` ${unpriced} item${unpriced === 1 ? ' needs' : 's need'} a price first.` : ''}
+      </p>
+      {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
+      {ready > 0 && (
+        <Link to={`/ItemLabels?saleId=${saleId}`} className="block text-center text-sm font-semibold text-cyan-800 underline">
+          Print QR tags and change prices ({ready})
+        </Link>
+      )}
+    </div>
+  );
+}

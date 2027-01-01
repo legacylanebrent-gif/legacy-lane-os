@@ -117,10 +117,11 @@ export default async function (req: Request): Promise<Response> {
           console.error('Item number assignment failed for', item.id, error && error.message);
         }
 
-        // Marketplace listing is a draft until the sale publishes.
+        // Marketplace listing is a draft until the sale publishes. Items made only
+        // for a QR price tag get no listing; Step 6 can still post them.
         let listing = null;
         try {
-          listing = await createDraftListing(service, { item, sale });
+          if (!body.tag_only) listing = await createDraftListing(service, { item, sale });
         } catch (error: any) {
           console.error('Draft marketplace listing failed for', item.id, error && error.message);
         }

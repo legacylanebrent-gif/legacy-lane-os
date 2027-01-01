@@ -13,6 +13,7 @@ import Step6MarketList from '@/components/estate/Step6MarketList';
 import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
 import useStepFlow from '@/hooks/useStepFlow';
+import PrintQrTags from '@/components/estate/PrintQrTags';
 import StepGate from '@/components/estate/StepGate';
 import StepFlowToggle from '@/components/estate/StepFlowToggle';
 import UseAllSuggestions from '@/components/estate/UseAllSuggestions';
@@ -377,6 +378,8 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         <StepGate lock={flow.locks[5]} status={flow.status[5]}>
           <Step5PriceList photos={photos} subItems={tools.subItems} onGenerated={flow.markListGenerated} />
         </StepGate>
+
+        <PrintQrTags saleId={saleId} photos={photos} promoted={promoted} disabled={running || !saleId} onCreated={loadPromoted} />
 
         <StepGate lock={flow.locks[6]}>
           <Step6MarketList saleId={saleId} photos={photos} subItems={tools.subItems} disabled={running} onPosted={loadPromoted} />
