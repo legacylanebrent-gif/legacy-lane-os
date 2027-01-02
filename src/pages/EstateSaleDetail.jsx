@@ -147,9 +147,8 @@ export default function EstateSaleDetail() {
       if (foundSale.operator_id) {
         // Load operator info (may fail for non-admin users — that's fine)
         try {
-          const users = await base44.entities.User.list();
-          const operatorData = users.find(u => u.id === foundSale.operator_id);
-          setOperator(operatorData);
+          const { data } = await base44.functions.invoke('getSaleCompany', { sale_id: foundSale.id });
+          setOperator(data.company);
         } catch (error) {
           console.log('Could not load Estate Sale Company Owner info');
         }
@@ -1036,7 +1035,7 @@ export default function EstateSaleDetail() {
                     <img
                       src={operator.company_logo_url || operator.company_logo || operator.logo_dark || operator.logo_light}
                       alt={operator?.company_name || sale.operator_name || ''}
-                      className="w-16 h-16 rounded-lg object-cover border border-slate-200 flex-shrink-0"
+                      className="w-16 h-16 rounded-lg object-contain border border-slate-200 flex-shrink-0"
                     />
                   ) : (
                     <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center flex-shrink-0">
