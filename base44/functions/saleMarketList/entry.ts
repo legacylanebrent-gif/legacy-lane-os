@@ -20,6 +20,18 @@ export default async function (req: Request): Promise<Response> {
     const Choices = service.entities.PhotoMarketChoice;
     const list = async () => rowsOf(await Choices.filter({ sale_id: sale.id }, 'created_date', 2000));
 
+    if (body.action === 'price_display') {
+      const Settings = service.entities.SalePriceDisplay;
+      const [saved] = rowsOf(await Settings.filter({ sale_id: sale.id }));
+      // Without `show` this only reads the current choice.
+      if (typeof body.show === 'boolean') {
+        if (saved) await Settings.update(saved.id, { show_before_sale: body.show });
+        else await Settings.create({ sale_id: sale.id, show_before_sale: body.show });
+        return Response.json({ show: body.show });
+      }
+      return Response.json({ show: !!saved?.show_before_sale });
+    }
+
     if (body.action === 'list') return Response.json({ choices: await list() });
 
     if (body.action === 'choose') {

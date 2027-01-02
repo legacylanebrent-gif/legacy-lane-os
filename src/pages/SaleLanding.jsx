@@ -15,7 +15,7 @@ import {
   Image as ImageIcon, LogIn, LogOut, MessageSquare, LayoutDashboard, ArrowLeft
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { canSeeItemPrice } from '@/lib/saleItemAccess';
+import { canSeeItemPrice, withPriceSettings } from '@/lib/saleItemAccess';
 
 export default function SaleLanding() {
   const [sale, setSale] = useState(null);
@@ -60,7 +60,7 @@ export default function SaleLanding() {
         return;
       }
 
-      setSale(saleData[0]);
+      setSale((await withPriceSettings(saleData))[0]);
 
       const itemsData = await base44.entities.Item.filter({ 
         estate_sale_id: saleId,

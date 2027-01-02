@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { canSeeItemPrice } from '@/lib/saleItemAccess';
+import { canSeeItemPrice, withPriceSettings } from '@/lib/saleItemAccess';
 import { isSalePriceVisible } from '@/utils/saleAddressUtils';
 
 /** Applies the pre-sale price rule to a marketplace listing. */
@@ -11,6 +11,7 @@ export default function useListingPrice(item, user) {
   useEffect(() => {
     if (!saleId) return;
     base44.entities.EstateSale.filter({ id: saleId })
+      .then(withPriceSettings)
       .catch(() => [])
       .then(rows => setLoaded({ id: saleId, sale: rows[0] || null }));
   }, [saleId]);

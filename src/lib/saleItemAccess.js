@@ -1,4 +1,15 @@
+import { base44 } from '@/api/base44Client';
 import { isSalePriceVisible, hasSaleStarted, hasSaleEnded } from '@/utils/saleAddressUtils';
+
+/** Adds the seller's "show prices early" choice to each loaded sale. */
+export async function withPriceSettings(sales) {
+  if (!sales.length) return sales;
+  const rows = await base44.entities.SalePriceDisplay
+    .filter({ sale_id: { $in: sales.map(s => s.id) } })
+    .catch(() => []);
+  const shown = new Set(rows.filter(r => r.show_before_sale).map(r => r.sale_id));
+  return sales.map(s => ({ ...s, show_prices_before_sale: shown.has(s.id) }));
+}
 
 /** Admins, the seller, and the sale's owner and team always see prices. */
 export function isItemStaff(item, sale, user) {

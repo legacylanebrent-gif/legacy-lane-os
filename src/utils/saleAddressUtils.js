@@ -20,7 +20,7 @@ export function isSaleAddressVisible(sale, { canSeePrivate = false } = {}) {
 
 /** Item prices open 24 hours before the sale's first start, and stay open afterwards. */
 export function isSalePriceVisible(sale) {
-  if (hasSaleEnded(sale)) return true;
+  if (sale?.show_prices_before_sale || hasSaleEnded(sale)) return true;
   const start = firstSaleStart(sale);
   return !!start && Date.now() >= start.getTime() - 24 * 60 * 60 * 1000;
 }

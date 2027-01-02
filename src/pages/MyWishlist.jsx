@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import WishlistSaleGroup from '@/components/shopping/WishlistSaleGroup';
 import { addItemToCart } from '@/lib/buyerCart';
+import { withPriceSettings } from '@/lib/saleItemAccess';
 
 export default function MyWishlist() {
   const [data, setData] = useState(null);
@@ -18,7 +19,7 @@ export default function MyWishlist() {
       ? await base44.entities.Item.filter({ id: { $in: entries.map((e) => e.item_id) } }, '-created_date', 200)
       : [];
     const saleIds = [...new Set(entries.map((e) => e.sale_id).filter(Boolean))];
-    const sales = saleIds.length ? await base44.entities.EstateSale.filter({ id: { $in: saleIds } }) : [];
+    const sales = await withPriceSettings(saleIds.length ? await base44.entities.EstateSale.filter({ id: { $in: saleIds } }) : []);
     setData({ user, entries, items, sales, cartIds: new Set((cart?.items || []).map((l) => l.item_id)) });
   };
 

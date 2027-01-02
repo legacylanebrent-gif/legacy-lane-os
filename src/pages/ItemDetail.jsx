@@ -19,7 +19,7 @@ import UniversalHeader from '@/components/layout/UniversalHeader';
 import SharedFooter from '@/components/layout/SharedFooter';
 import { isSaleAddressVisible, hasSaleEnded } from '@/utils/saleAddressUtils';
 import { itemPageImages } from '@/lib/itemPageImages';
-import { canSeeItemPrice, sellerIdFor } from '@/lib/saleItemAccess';
+import { canSeeItemPrice, sellerIdFor, withPriceSettings } from '@/lib/saleItemAccess';
 import ItemShopActions from '@/components/shopping/ItemShopActions';
 import ContactForPrice from '@/components/shopping/ContactForPrice';
 import { format } from 'date-fns';
@@ -107,7 +107,7 @@ export default function ItemDetail() {
           id: itemRecord.estate_sale_id 
         });
         if (saleData.length > 0) {
-          setSale(saleData[0]);
+          setSale((await withPriceSettings(saleData))[0]);
           
           // Load Estate Sale Company Owner
           if (saleData[0].operator_id) {
