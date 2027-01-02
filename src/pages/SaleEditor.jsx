@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import CommunicationsPanel from '@/components/saleops/CommunicationsPanel';
 import LaborEntriesPanel from '@/components/saleops/LaborEntriesPanel';
 import SaleSkipGuideModal from '@/components/estate/SaleSkipGuideModal';
@@ -20,7 +20,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import GuestPaymentSettingsCard from '@/components/estate/GuestPaymentSettingsCard';
 import { isGuestSeller, guestPaymentMethods, labelForMethod } from '@/lib/salePaymentMethods';
 
-import { ArrowLeft, Plus, X, Camera, Sparkles, Wand2, FileDown, Printer, Rocket, RotateCw, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Plus, X, Camera, Sparkles, Wand2, Rocket, RotateCw, RotateCcw } from 'lucide-react';
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx';
 import { Switch } from '@/components/ui/switch';
@@ -46,8 +46,8 @@ import PublishGalleryDialog from '@/components/estate/PublishGalleryDialog';
 import usePublishGalleryPrompt from '@/hooks/usePublishGalleryPrompt';
 import SaleEditorTabs, { SALE_EDITOR_TABS } from '@/components/estate/SaleEditorTabs';
 import SaleEditorWalkthrough from '@/components/estate/SaleEditorWalkthrough';
+import SaleDescriptionsStep from '@/components/estate/SaleDescriptionsStep';
 import useSaleTabProgress from '@/hooks/useSaleTabProgress';
-import PhotoViewTabs from '@/components/estate/PhotoViewTabs';
 import { applyDistanceSnapshot } from '@/components/saleops/distanceSnapshot';
 
 import SaleDatesCard from '@/components/estate/SaleDatesCard';
@@ -78,7 +78,6 @@ export default function SaleEditor() {
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [paymentMethodInput, setPaymentMethodInput] = useState('');
-  const [photoTab, setPhotoTab] = useState('thumbnails');
   const [photoTitles, setPhotoTitles] = useState({});
   const [photoDescriptions, setPhotoDescriptions] = useState({});
   const [photoPricing, setPhotoPricing] = useState({});
@@ -1559,17 +1558,6 @@ Return ONLY the description text, no extra commentary.`
         {/* Photos */}
         <Card>
           <CardContent className="pt-6 space-y-4">
-            {user && (
-              <GoogleLensCreditDisplay 
-                key={creditDisplayKey}
-                operatorId={user.id} 
-                compact 
-                refreshTrigger={creditRefreshTrigger}
-              />
-            )}
-            <Tabs value={photoTab} onValueChange={setPhotoTab}>
-              <PhotoViewTabs />
-              <TabsContent value="thumbnails" className="space-y-4">
 
                 {formData.images.length > 0 && (
                   
@@ -1656,36 +1644,32 @@ Return ONLY the description text, no extra commentary.`
                     <p className="text-xs text-green-600 mt-1">Opens file picker modal</p>
                   </button>
                 </div>
-              </TabsContent>
-              <TabsContent value="descriptions" className="space-y-4">
-                {formData.images.length === 0 ? (
-                  <p className="text-slate-500 text-center py-8">No photos added yet</p>
-                ) : (
-                  <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-2">
-                     <Button variant="outline" size="sm" className="text-green-700 border-green-600 text-xs h-auto py-2 px-2 leading-tight" onClick={handleExportXLS}>
-                       <FileDown className="w-3 h-3 mr-1 flex-shrink-0" />
-                       Export Pricing Sheet
-                     </Button>
-                     <Button variant="outline" size="sm" className="text-blue-700 border-blue-600 text-xs h-auto py-2 px-2 leading-tight" onClick={handlePrintPDF}>
-                       <Printer className="w-3 h-3 mr-1 flex-shrink-0" />
-                       Print Pricing Sheet
-                     </Button>
-
-                    </div>
-                    <SalePhotoAnalysisPanel
-                      saleId={saleId}
-                      analysis={analysis}
-                      photos={formData.images}
-                      onRemovePhoto={photo => setFormData(prev => ({ ...prev, images: prev.images.filter(p => p.pipeline?.id !== photo.pipeline?.id) }))}
-                      onStoredPhotos={mergeStoredPhotos}
-                    />
-                  </div>
-                )}
-              </TabsContent>
-            </Tabs>
           </CardContent>
         </Card>
+          </TabsContent>
+
+          <TabsContent value="descriptions" className="space-y-6 mt-0">
+            <SaleDescriptionsStep
+              hasPhotos={formData.images.length > 0}
+              onExport={handleExportXLS}
+              onPrint={handlePrintPDF}
+              credits={user && (
+                <GoogleLensCreditDisplay
+                  key={creditDisplayKey}
+                  operatorId={user.id}
+                  compact
+                  refreshTrigger={creditRefreshTrigger}
+                />
+              )}
+            >
+              <SalePhotoAnalysisPanel
+                saleId={saleId}
+                analysis={analysis}
+                photos={formData.images}
+                onRemovePhoto={photo => setFormData(prev => ({ ...prev, images: prev.images.filter(p => p.pipeline?.id !== photo.pipeline?.id) }))}
+                onStoredPhotos={mergeStoredPhotos}
+              />
+            </SaleDescriptionsStep>
           </TabsContent>
 
           {/* Chapter 3 P1 — sale-scoped client communication log (canonical CRM Activity records) */}

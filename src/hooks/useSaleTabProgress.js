@@ -23,6 +23,7 @@ export default function useSaleTabProgress(saleId, formData, activeTab) {
   return [
     (formData.title || formData.property_address?.street || formData.sale_dates?.length > 0) && 'info',
     formData.images?.length > 0 && 'images',
+    formData.images?.some(p => p.name || p.description || p.price > 0) && 'descriptions',
     logged.communications > 0 && 'communications',
     logged.labor > 0 && 'labor',
     Object.values(site).some(hasValue) && 'assessment',
