@@ -34,7 +34,7 @@ const FILTERS = [
   { key: 'failed', label: 'Failed' },
 ];
 
-export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], onRemovePhoto, onStoredPhotos }) {
+export default function SalePhotoAnalysisPanel({ saleId, saleName, analysis, photos = [], onRemovePhoto, onStoredPhotos }) {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const tools = usePhotoCardTools({ saleId, analysis, onStoredPhotos });
@@ -379,7 +379,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         </StepGate>
 
         <StepGate lock={flow.locks[5]} status={flow.status[5]}>
-          <Step5PriceList photos={photos} subItems={tools.subItems} promoted={promoted} onGenerated={flow.markListGenerated} />
+          <Step5PriceList saleName={saleName} photos={photos} subItems={tools.subItems} promoted={promoted} onGenerated={flow.markListGenerated} />
         </StepGate>
 
         <PrintQrTags saleId={saleId} photos={photos} promoted={promoted} disabled={running || !saleId} onCreated={loadPromoted} />

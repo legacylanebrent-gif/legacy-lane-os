@@ -1,7 +1,10 @@
 const escape = value => String(value ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** Prints the pricing list from a hidden frame, once its pictures have loaded. */
-export function printPriceList(rows) {
+export function printPriceList(rows, saleName) {
+  // Browsers suggest the page title as the PDF file name.
+  const fileName = saleName || 'Pricing list';
+  const pageTitle = document.title;
   const body = rows.map(({ photo, number, indent, price }) => `
     <tr>
       <td>${number}</td>
@@ -13,10 +16,13 @@ export function printPriceList(rows) {
   const frame = document.createElement('iframe');
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
   document.body.appendChild(frame);
-  frame.contentWindow.onafterprint = () => frame.remove();
+  frame.contentWindow.onafterprint = () => {
+    document.title = pageTitle;
+    frame.remove();
+  };
   const doc = frame.contentDocument;
   doc.open();
-  doc.write(`<!doctype html><html><head><title>Pricing list</title><style>
+  doc.write(`<!doctype html><html><head><title>${escape(fileName)}</title><style>
     body{font-family:Arial,sans-serif;font-size:12px}
     table{width:100%;border-collapse:collapse}
     th,td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left}
@@ -29,6 +35,7 @@ export function printPriceList(rows) {
 
   const loaded = [...doc.images].map(img => img.complete || new Promise(done => { img.onload = done; img.onerror = done; }));
   Promise.all(loaded).then(() => {
+    document.title = fileName;
     frame.contentWindow.focus();
     frame.contentWindow.print();
   });

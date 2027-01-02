@@ -1664,6 +1664,7 @@ Return ONLY the description text, no extra commentary.`
             >
               <SalePhotoAnalysisPanel
                 saleId={saleId}
+                saleName={formData.title}
                 analysis={analysis}
                 photos={formData.images}
                 onRemovePhoto={photo => setFormData(prev => ({ ...prev, images: prev.images.filter(p => p.pipeline?.id !== photo.pipeline?.id) }))}

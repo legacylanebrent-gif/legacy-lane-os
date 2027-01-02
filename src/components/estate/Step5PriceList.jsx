@@ -6,7 +6,7 @@ import { printPriceList } from '@/lib/printPriceList';
 /** A marked-down item's price wins; otherwise the price on the photo is current. */
 const currentPrice = (photo, item) => (item?.original_price > item?.price ? item.price : photo.price);
 
-export default function Step5PriceList({ photos, subItems, promoted, onGenerated }) {
+export default function Step5PriceList({ saleName, photos, subItems, promoted, onGenerated }) {
   const [generated, setGenerated] = useState(false);
   const rows = generated
     ? priceListRows(photos, subItems).map(row => ({ ...row, price: currentPrice(row.photo, promoted[keyOfPhoto(row.photo)]) }))
@@ -36,7 +36,7 @@ export default function Step5PriceList({ photos, subItems, promoted, onGenerated
           </div>
           <button
             type="button"
-            onClick={() => printPriceList(rows)}
+            onClick={() => printPriceList(rows, saleName)}
             className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-cyan-600 text-sm font-semibold text-white hover:bg-cyan-700"
           >
             <Printer className="w-4 h-4" /> Print pricing list ({rows.length})
