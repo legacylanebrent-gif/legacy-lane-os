@@ -84,6 +84,7 @@ function isoPayload(body: any, user: any) {
     condition: ['any', 'new', 'used_like_new', 'used_good', 'used_fair'].includes(str(body.condition)) ? body.condition : 'any',
     distance: num(body.distance) != null ? Math.round(num(body.distance) as number) : null,
     zip_code: clean(body.zip_code, 12),
+    city: clean(body.city, 80),
     state: clean(body.state, 4).toUpperCase(),
     shipping_ok: body.shipping_ok !== false,
     pickup_ok: body.pickup_ok !== false,

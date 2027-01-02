@@ -5,6 +5,7 @@ import IsoPhotoStep from './IsoPhotoStep';
 import IsoQuestionsStep from './IsoQuestionsStep';
 import IsoConfirmStep from './IsoConfirmStep';
 import { saveIso } from './isoApi';
+import useIsoHomeArea from './useIsoHomeArea';
 
 const STEP_LABEL = {
   choose: 'What are you looking for?',
@@ -25,6 +26,7 @@ export default function NewIsoDialog({ open, onClose, onSaved, onOpenList, accou
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(null);
+  useIsoHomeArea(open, setDraft);
 
   const reset = () => {
     setStep('choose');
@@ -78,7 +80,8 @@ export default function NewIsoDialog({ open, onClose, onSaved, onOpenList, accou
     setSaving(true);
     setError('');
     try {
-      const { status, data } = await saveIso({ ...draft, allow_duplicate: allowDuplicate });
+      // Pressing Save confirms the highlighted one-time / ongoing choice.
+      const { status, data } = await saveIso({ ...draft, intent_confirmed: true, allow_duplicate: allowDuplicate });
       if (status === 409 || data.duplicate) {
         setDuplicate(data);
         setSaving(false);

@@ -69,6 +69,11 @@ export default function IsoConfirmStep({ draft, setDraft, suggestion, onSave, sa
         </div>
       </div>
 
+      <div>
+        <Label htmlFor="iso-city" className="text-xs">City</Label>
+        <Input id="iso-city" value={draft.city || ''} onChange={e => patch({ city: e.target.value })} />
+      </div>
+
       <div className="grid grid-cols-3 gap-2">
         <div className="col-span-2">
           <Label htmlFor="iso-zip" className="text-xs">ZIP code</Label>
@@ -161,14 +166,14 @@ export default function IsoConfirmStep({ draft, setDraft, suggestion, onSave, sa
       ) : (
         <Button
           onClick={onSave}
-          disabled={saving || !draft.title || !draft.intent_confirmed}
+          disabled={saving || !draft.title || !draft.intent}
           className="w-full bg-cyan-700 hover:bg-cyan-800 gap-2"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save my search
         </Button>
       )}
-      {!draft.intent_confirmed && !duplicate && (
+      {!draft.intent && !duplicate && (
         <p className="text-[11px] text-slate-500 text-center">Choose one-time or ongoing to finish.</p>
       )}
     </div>

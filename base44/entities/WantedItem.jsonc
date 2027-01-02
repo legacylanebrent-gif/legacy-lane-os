@@ -162,6 +162,10 @@
     "zip_code": {
       "type": "string"
     },
+    "city": {
+      "type": "string",
+      "description": "Customer sourcing city when known."
+    },
     "state": {
       "type": "string",
       "description": "Customer sourcing state when known; used only when pickup-only was chosen."
