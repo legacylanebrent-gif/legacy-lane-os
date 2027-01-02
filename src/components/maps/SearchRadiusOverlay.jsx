@@ -11,7 +11,7 @@ const METERS_PER_MILE = 1609.34;
  * out from the centre — a circle 50 miles across — and the map is fitted to that
  * circle, so what the visitor sees on screen is exactly the area being searched.
  */
-export default function SearchRadiusOverlay({ center, radiusMiles, accent = '#0891b2' }) {
+export default function SearchRadiusOverlay({ center, radiusMiles, accent = '#0891b2', rememberZoom = false }) {
   const map = useMap();
   const lat = center ? center[0] : null;
   const lng = center ? center[1] : null;
@@ -20,9 +20,22 @@ export default function SearchRadiusOverlay({ center, radiusMiles, accent = '#08
 
   useEffect(() => {
     if (lat == null || lng == null) return;
-    const bounds = L.latLng(lat, lng).toBounds(radiusMeters * 2);
-    map.fitBounds(bounds, { padding: [8, 8], animate: true });
+    // The visitor's last zoom wins, unless they have since picked a different radius.
+    const saved = rememberZoom ? JSON.parse(localStorage.getItem('homeMapZoom') || 'null') : null;
+    if (saved?.miles === miles) {
+      map.setView([lat, lng], saved.zoom);
+    } else {
+      const bounds = L.latLng(lat, lng).toBounds(radiusMeters * 2);
+      map.fitBounds(bounds, { padding: [8, 8], animate: true });
+    }
   }, [lat, lng, radiusMeters, map]);
+
+  useEffect(() => {
+    if (!rememberZoom || lat == null) return;
+    const save = () => localStorage.setItem('homeMapZoom', JSON.stringify({ zoom: map.getZoom(), miles }));
+    map.on('zoomend', save);
+    return () => { map.off('zoomend', save); };
+  }, [rememberZoom, lat, miles, map]);
 
   if (lat == null || lng == null) return null;
 

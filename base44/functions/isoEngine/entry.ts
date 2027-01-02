@@ -304,10 +304,20 @@ export default async function (req: Request): Promise<Response> {
       if (!payload.title) return Response.json({ error: 'Give your search a short name first' }, { status: 400 });
       if (!payload.intent_confirmed) return Response.json({ error: 'Confirm whether this is a one-time or ongoing search' }, { status: 400 });
 
-      const brand = await resolveBrand(sr, payload.brand);
+      // Brands are often typed into the description ("Waterford or Kosta Boda").
+      let named: string[] = [];
+      if (!payload.brand) {
+        const found = await base44.integrations.Core.InvokeLLM({
+          prompt: `List the brand or maker names the shopper explicitly wrote in this wanted-item search, correcting obvious misspellings. Return an empty list if none. Search: ${JSON.stringify([payload.title, payload.description])}`,
+          response_json_schema: { type: 'object', properties: { brands: { type: 'array', items: { type: 'string' } } }, required: ['brands'] },
+        });
+        named = list(found.brands, 5);
+        if (named.length) payload.brand_status = 'confirmed_by_customer';
+      }
+      const brand = await resolveBrand(sr, payload.brand || named[0]);
       payload.brand = brand.brand;
       payload.brand_id = brand.brand_id;
-      payload.brand_aliases = brand.aliases;
+      payload.brand_aliases = [...brand.aliases, ...named.slice(1)];
       const key = duplicateKey(payload);
 
       const existingRes = await base44.entities.WantedItem.filter({ buyer_id: user.id }, { limit: 200 });

@@ -49,7 +49,7 @@ export default function EmptySalesMap({ userLocation, searchRadius, communityEve
           className="z-0 home-sales-map"
           zoomSnap={0.25}
         >
-          <SearchRadiusOverlay center={userLocation ? center : null} radiusMiles={searchRadius} />
+          <SearchRadiusOverlay center={userLocation ? center : null} radiusMiles={searchRadius} rememberZoom />
           <StreetTiles />
           {communityEvents.map(evt =>
             evt.location?.lat && evt.location?.lng && (

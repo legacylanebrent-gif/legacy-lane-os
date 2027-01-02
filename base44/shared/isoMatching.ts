@@ -367,7 +367,13 @@ export function scoreIsoCandidate(iso: any, candidate: IsoCandidate): IsoScore {
   // Brand
   const candidateBrand = brandKey(candidate.brand);
   const brandConfirmed = str(iso.brand_status) === 'confirmed_by_customer';
-  if (isoBrand) {
+  // Sale photos rarely carry a brand field, so a brand named in the item's wording counts.
+  const namedBrand = !candidateBrand
+    && [isoBrand, ...aliases].find(name => name && ` ${brandKey(text)} `.includes(` ${name} `));
+  if (namedBrand) {
+    score += 45;
+    reasons.push(`brand ${namedBrand}`);
+  } else if (isoBrand) {
     const sameBrand = candidateBrand && (candidateBrand === isoBrand
       || aliases.includes(candidateBrand)
       || candidateBrand.includes(isoBrand)
@@ -673,7 +679,8 @@ export async function notifyIsoMatches(sr: any, iso: any, fresh: Array<{ key: st
   if (!pending.length) return 0;
 
   const lines = pending.slice(0, 3).map(item =>
-    `• ${item.candidate.title}${item.candidate.price != null ? ` — $${item.candidate.price}` : ''} (${item.score.reasons.slice(0, 2).join(', ')})`,
+    // No price here: sale prices stay hidden until the sale allows them.
+    `• ${item.candidate.title} (${item.score.reasons.filter(r => r !== 'within budget').slice(0, 2).join(', ')})`,
   );
 
   await sr.entities.Notification.create({
@@ -687,6 +694,18 @@ export async function notifyIsoMatches(sr: any, iso: any, fresh: Array<{ key: st
     related_entity_type: 'WantedItem',
     related_entity_id: iso.id,
   });
+
+  // The in-app record is not shown in the header bell, so the shopper is emailed too.
+  if (prefs?.system_email !== false) {
+    const buyer = await sr.entities.User.get(str(iso.buyer_id));
+    await sr.integrations.Core.SendEmail({
+      to: buyer.email,
+      from_name: 'EstateSalen',
+      subject: `New match for “${str(iso.title)}”`,
+      text: `${pending.length} new match${pending.length > 1 ? 'es' : ''} found:\n\n${lines.join('\n')}\n\nReview them: https://estatesalen.com/MyProfile?tab=buyer_prefs`,
+      category: 'transactional',
+    }).catch((e: any) => console.error('ISO match email failed:', e.message));
+  }
 
   const now = new Date().toISOString();
   await sr.entities.SaleIsoMatch.bulkUpdate(pending.map(item => ({ id: item.id, notified_at: now })));

@@ -936,6 +936,7 @@ export default function Home() {
                 <SearchRadiusOverlay
                   center={userLocation ? [userLocation.lat, userLocation.lng] : null}
                   radiusMiles={searchRadius}
+                  rememberZoom
                 />
                 <StreetTiles />
                 {localFeatured.map(sale => (
