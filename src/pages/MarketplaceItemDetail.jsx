@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Heart, MapPin, Phone, Mail, MessageSquare, Clock, TrendingUp, CreditCard, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import ReviewSection from '@/components/reviews/ReviewSection';
+import ContactForPrice from '@/components/shopping/ContactForPrice';
+import useListingPrice from '@/hooks/useListingPrice';
 
 export default function MarketplaceItemDetail() {
   const [searchParams] = useSearchParams();
@@ -33,6 +35,13 @@ export default function MarketplaceItemDetail() {
   const [showMessage, setShowMessage] = useState(false);
   const [messageText, setMessageText] = useState('');
   const [messageType, setMessageType] = useState('QUESTION');
+  const price = useListingPrice(item, user);
+
+  const askSeller = text => {
+    if (!user) return base44.auth.redirectToLogin(window.location.href);
+    if (text) setMessageText(text);
+    setShowMessage(text ? true : !showMessage);
+  };
 
   useEffect(() => {
     loadData();
@@ -70,7 +79,8 @@ export default function MarketplaceItemDetail() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const me = await base44.auth.me();
+      // Signed-out shoppers can view listings too.
+      const me = await base44.auth.me().catch(() => null);
       setUser(me);
 
       const itemData = await base44.entities.MarketplaceItem.filter({ id: itemId });
@@ -93,14 +103,14 @@ export default function MarketplaceItemDetail() {
         }
 
         // Fetch seller name + location
-        if (mi.operator_id) {
-          const sellers = await base44.entities.User.filter({ id: mi.operator_id });
-          if (sellers.length > 0) {
-            const seller = sellers[0];
-            merged.operator_name = seller.company_name || seller.full_name || 'Unknown Seller';
-            merged.operator_city = seller.city || seller.location_city || null;
-            merged.operator_state = seller.state || seller.location_state || null;
-          }
+        // Shoppers can't read accounts directly, so sale listings ask for the public company details.
+        const seller = mi.estate_sale_id
+          ? (await base44.functions.invoke('getSaleCompany', { sale_id: mi.estate_sale_id })).data.company
+          : (await base44.entities.User.filter({ id: mi.operator_id }).catch(() => []))[0];
+        if (seller) {
+          merged.operator_name = seller.company_name || seller.full_name || 'Unknown Seller';
+          merged.operator_city = seller.city || seller.location_city || seller.address_city || null;
+          merged.operator_state = seller.state || seller.location_state || seller.address_state || null;
         }
 
         setItem(merged);
@@ -399,9 +409,14 @@ export default function MarketplaceItemDetail() {
                     {bidSuccess && <p className="text-xs text-green-600">{bidSuccess}</p>}
                   </div>
                 </>
+              ) : !price.ready ? null : !price.visible ? (
+                <ContactForPrice onClick={() => askSeller(`What is the price of "${item.title}"?`)} />
               ) : (
                 <>
                   <div>
+                    {price.hiddenFromShoppers && (
+                      <p className="text-xs text-amber-700 mb-2">Only you see this price until 24 hours before the sale.</p>
+                    )}
                     <p className="text-sm text-slate-600 mb-1">Price</p>
                     <p className="text-3xl font-bold text-orange-600">${item.price?.toLocaleString()}</p>
                     {item.shipping_option !== 'LOCAL_PICKUP_ONLY' && (
@@ -442,7 +457,7 @@ export default function MarketplaceItemDetail() {
               <Button
                 variant="outline"
                 className="w-full flex items-center justify-center gap-2"
-                onClick={() => setShowMessage(!showMessage)}
+                onClick={() => askSeller()}
               >
                 <MessageSquare className="w-4 h-4" />
                 Ask Seller a Question

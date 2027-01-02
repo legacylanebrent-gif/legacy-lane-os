@@ -5,6 +5,7 @@ import { createPageUrl } from '@/utils';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ShoppingBag, Eye } from 'lucide-react';
+import FeaturedListingPrice from '@/components/home/FeaturedListingPrice';
 
 export default function MarketplaceFeatureSection() {
   const [items, setItems] = useState([]);
@@ -132,9 +133,7 @@ export default function MarketplaceFeatureSection() {
                   </h3>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-slate-900">
-                      {formatPrice(item.price)}
-                    </span>
+                    <FeaturedListingPrice item={item} format={formatPrice} />
                     {item.category && (
                       <Badge className={`${getCategoryColor(item.category)} text-white text-[10px] px-1.5 py-0`}>
                         {item.category.replace(/_/g, ' ')}

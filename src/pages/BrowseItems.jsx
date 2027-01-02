@@ -405,7 +405,7 @@ export default function BrowseItems() {
               <div className={viewMode === 'grid' ? 'grid sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
                 {filteredItems.map(item => (
                   <Link key={item.id} to={`/MarketplaceItemDetail?id=${item.id}`}>
-                    <MarketplaceItemCard item={item} viewMode={viewMode} />
+                    <MarketplaceItemCard item={item} viewMode={viewMode} user={currentUser} />
                   </Link>
                 ))}
               </div>

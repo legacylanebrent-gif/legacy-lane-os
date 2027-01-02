@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Heart, Clock, Gavel, MapPin } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import useListingPrice from '@/hooks/useListingPrice';
 
-export default function MarketplaceItemCard({ item, viewMode = 'grid' }) {
+export default function MarketplaceItemCard({ item, viewMode = 'grid', user }) {
+  const price = useListingPrice(item, user);
   const [timeLeft, setTimeLeft] = useState('');
   const [isWatched, setIsWatched] = useState(false);
   const [businessName, setBusinessName] = useState(null);
-  const [saleTitle, setSaleTitle] = useState(null);
+  const saleTitle = price.sale?.title;
 
   useEffect(() => {
     // Fetch Estate Sale Company Owner business name and sale title
@@ -19,18 +21,12 @@ export default function MarketplaceItemCard({ item, viewMode = 'grid' }) {
             setBusinessName(users[0].company_name || users[0].full_name);
           }
         }
-        if (item.estate_sale_id) {
-          const sales = await base44.entities.EstateSale.filter({ id: item.estate_sale_id });
-          if (sales.length > 0) {
-            setSaleTitle(sales[0].title);
-          }
-        }
       } catch (error) {
         console.error('Error loading details:', error);
       }
     };
     loadDetails();
-  }, [item.operator_id, item.estate_sale_id]);
+  }, [item.operator_id]);
 
   useEffect(() => {
     if (item.listing_type === 'AUCTION' && item.auction_end_date) {
@@ -62,9 +58,10 @@ export default function MarketplaceItemCard({ item, viewMode = 'grid' }) {
     }
   }, [item]);
 
+  const isFixed = item.listing_type === 'FOR_SALE';
   const displayPrice =
-    item.listing_type === 'FOR_SALE'
-      ? `$${item.price?.toLocaleString()}`
+    isFixed
+      ? (price.visible ? `$${item.price?.toLocaleString()}` : price.ready ? 'Contact Seller for price' : '')
       : item.reserve_price
         ? `Reserve: $${item.reserve_price?.toLocaleString()}`
         : 'No reserve';
@@ -154,7 +151,7 @@ export default function MarketplaceItemCard({ item, viewMode = 'grid' }) {
 
         {/* Price */}
         <div className="mb-3">
-          <span className="text-2xl font-bold text-gold-600">{displayPrice}</span>
+          <span className={`font-bold text-gold-600 ${isFixed && !price.visible ? 'text-base' : 'text-2xl'}`}>{displayPrice}</span>
           {item.shipping_cost > 0 && item.shipping_option !== 'LOCAL_PICKUP_ONLY' && (
             <span className="text-xs text-slate-500 ml-2">+ ${item.shipping_cost} shipping</span>
           )}
@@ -162,6 +159,10 @@ export default function MarketplaceItemCard({ item, viewMode = 'grid' }) {
             <span className="text-xs text-green-600 ml-2">Free shipping</span>
           )}
         </div>
+
+        {isFixed && price.visible && price.hiddenFromShoppers && (
+          <p className="text-xs text-amber-700 mb-2">Only you see this price until 24 hours before the sale.</p>
+        )}
 
         {/* Stats */}
         <div className="flex justify-between text-xs text-slate-500 border-t pt-3">
