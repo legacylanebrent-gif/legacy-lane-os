@@ -57,7 +57,6 @@ export function stepProgress(photos, subItems, listGenerated) {
     ? null : `Unlocks when Step 2 is mostly done (${split.done} of ${split.total} multi-item photos split or skipped).`);
   const after4 = after2 || (priced.complete
     ? null : `Unlocks when Step 4 is mostly done (${priced.done} of ${priced.total} photos priced).`);
-  const after5 = after4 || (listGenerated ? null : 'Unlocks after you generate the pricing list (Step 5 in Descriptions & Pricing).');
-
-  return { status, locks: { 2: after1, 3: after2, 4: after2, 5: after4, 6: after5 } };
+  // 6 is the Marketplace, which does not wait for the pricing list.
+  return { status, locks: { 2: after1, 3: after2, 4: after2, 5: after4, 6: after4 } };
 }
