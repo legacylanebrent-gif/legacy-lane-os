@@ -47,8 +47,9 @@ const listingsFor = async (service: any, items: any[]) => (items.length === 0 ? 
 ));
 
 /**
- * Sale published → its items join the marketplace: items made from sale photos,
- * and items the operator chose to list. Their draft listings go live together.
+ * Sale published → its items become viewable by shoppers (sale page, QR tags), and
+ * ONLY the items the operator chose are listed on the Marketplace. A choice is the
+ * item's specs.list_on_publish, or its photo being on the Step 6 list.
  */
 export async function activateSaleListings(service: any, saleId: string) {
   const result = { activated: 0, opened: 0 };
@@ -56,18 +57,28 @@ export async function activateSaleListings(service: any, saleId: string) {
 
   const items = rows(await service.entities.Item.filter(
     { estate_sale_id: saleId, marketplace_display_status: 'draft' },
-    { limit: 500, fields: ['id', 'sales_channels', 'specs'] },
-  )).filter((item: any) => {
-    const choice = item.specs?.list_on_publish;
-    if (choice === false) return false;
-    return choice === true || !!item.specs?.photo_source || (item.sales_channels || []).includes('marketplace');
-  });
+    { limit: 500 },
+  ));
   if (items.length === 0) return result;
 
-  const listings = await listingsFor(service, items);
-  const drafts = new Map(listings.filter((l: any) => l.status === 'DRAFT').map((l: any) => [l.item_id, l]));
+  const listedPhotos = new Set(rows(await service.entities.PhotoMarketChoice.filter(
+    { sale_id: saleId, choice: 'list' }, { limit: 2000 },
+  )).map((c: any) => c.photo_id));
+  const isChosen = (item: any) => item.specs?.list_on_publish === true
+    || (item.specs?.list_on_publish !== false && listedPhotos.has(item.specs?.photo_source?.photo_id));
+
+  const chosen = items.filter((item: any) => isChosen(item) && item.status === 'available' && item.price > 0);
+  const listings = new Map((await listingsFor(service, chosen)).map((l: any) => [l.item_id, l]));
+  const missing = chosen.filter((item: any) => !listings.has(item.id));
+  if (missing.length > 0) {
+    const sale = await service.entities.EstateSale.get(saleId);
+    const created = await service.entities.MarketplaceItem.bulkCreate(missing.map((item: any) => draftListingFor({ item, sale })));
+    created.forEach((l: any) => listings.set(l.item_id, l));
+  }
+  const drafts = new Map([...listings].filter(([, l]: any) => l.status === 'DRAFT'));
+
   const updates = items
-    .filter((item: any) => drafts.has(item.id) || !(item.sales_channels || []).includes('marketplace'))
+    .filter((item: any) => item.specs?.photo_source || isChosen(item))
     .map((item: any) => {
       const listing: any = drafts.get(item.id);
       return {
@@ -99,13 +110,15 @@ export async function withdrawSaleListings(service: any, saleId: string) {
   if (live.length > 0) {
     await service.entities.MarketplaceItem.bulkUpdate(live.map((l: any) => ({ id: l.id, status: 'DRAFT' })));
   }
+  const wasListed = new Set(live.map((l: any) => l.item_id));
   await service.entities.Item.bulkUpdate(items.map((item: any) => {
     const channels = item.sales_channels.filter((c: string) => c !== 'marketplace');
     return {
       id: item.id,
       sales_channels: channels.length ? channels : ['inventory'],
       marketplace_display_status: 'draft',
-      specs: { ...(item.specs || {}), list_on_publish: true },
+      // Only what was really listed is remembered as a choice.
+      ...(wasListed.has(item.id) ? { specs: { ...(item.specs || {}), list_on_publish: true } } : {}),
     };
   }));
 }

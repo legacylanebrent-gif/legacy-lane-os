@@ -28,6 +28,24 @@ export default async function (req: Request): Promise<Response> {
       if (['list', 'skip'].includes(body.choice)) {
         await Choices.bulkCreate(body.photo_ids.map((photo_id: string) => ({ sale_id: sale.id, photo_id, choice: body.choice })));
       }
+      // Keep the items in step, so a removed photo leaves the Marketplace too.
+      const picked = new Set(body.photo_ids || []);
+      const items = rowsOf(await service.entities.Item.filter({ estate_sale_id: sale.id }, 'created_date', 2000))
+        .filter((item: any) => picked.has(photoSourceOf(item)?.photo_id));
+      if (items.length) {
+        const wants = body.choice === 'list';
+        await service.entities.Item.bulkUpdate(items.map((item: any) => ({
+          id: item.id,
+          specs: { ...(item.specs || {}), list_on_publish: wants },
+          ...(wants ? {} : { marketplace_display_status: 'draft' }),
+        })));
+        if (!wants) {
+          await service.entities.MarketplaceItem.updateMany(
+            { item_id: { $in: items.map((i: any) => i.id) }, status: 'ACTIVE' },
+            { $set: { status: 'DRAFT' } },
+          );
+        }
+      }
       return Response.json({ choices: await list() });
     }
 
