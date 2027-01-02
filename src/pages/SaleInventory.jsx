@@ -18,6 +18,7 @@ import { formatItemNumber, locationDisplay, LEVEL_META, readinessCues } from '@/
 import { logItemChange } from '@/components/saleops/itemHistory';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import sortByPhotoOrder from '@/lib/sortByPhotoOrder';
 
 export default function SaleInventory() {
   const [searchParams] = useSearchParams();
@@ -46,7 +47,7 @@ export default function SaleInventory() {
 
   useEffect(() => {
     filterItems();
-  }, [items, searchQuery, statusFilter, researchFilter]);
+  }, [items, sale, searchQuery, statusFilter, researchFilter]);
 
   const loadData = async () => {
     try {
@@ -83,7 +84,7 @@ export default function SaleInventory() {
   };
 
   const filterItems = () => {
-    let filtered = items;
+    let filtered = sortByPhotoOrder(items, sale?.images);
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
