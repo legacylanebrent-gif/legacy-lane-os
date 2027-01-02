@@ -41,6 +41,7 @@ export default function useMarketList(saleId, onPosted) {
     setMessage('');
     let posted = 0;
     let needsPrice = 0;
+    let onPublish = false;
     try {
       for (let i = 0; i < photoIds.length; i += POST_BATCH) {
         const photo_ids = photoIds.slice(i, i + POST_BATCH);
@@ -49,8 +50,9 @@ export default function useMarketList(saleId, onPosted) {
         const data = await invoke('saleMarketList', { action: 'post', photo_ids });
         posted += data.posted;
         needsPrice += data.needs_price;
+        onPublish = data.on_publish;
       }
-      setMessage(`${posted} item${posted === 1 ? '' : 's'} posted to the Marketplace${needsPrice ? ` · ${needsPrice} need a price first` : ''}.`);
+      setMessage(`${posted} item${posted === 1 ? '' : 's'} ${onPublish ? 'will be added to the Marketplace when you publish the sale' : 'posted to the Marketplace'}${needsPrice ? ` · ${needsPrice} need a price first` : ''}.`);
       await onPosted?.();
     } catch (e) {
       setError(e.message);

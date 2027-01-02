@@ -2,12 +2,15 @@
  * MARKETPLACE LISTINGS (server-side).
  *
  * An item's marketplace listing is a separate record tied to the inventory item.
- * Items created from sale photos get a DRAFT listing; the listings go live when
- * the sale itself is published. Nothing here changes an item's price or publishes
- * a photo.
+ * The 'marketplace' sales channel makes an item publicly readable, so a sale's
+ * items only get it once the sale is published. Until then the intent is kept in
+ * specs.list_on_publish and any listing stays a DRAFT. Nothing here changes an
+ * item's price or publishes a photo.
  */
 
 const rows = (page: any): any[] => (Array.isArray(page) ? page : (page && page.items) || []);
+
+export const isPublicSale = (sale: any): boolean => ['upcoming', 'active', 'completed'].includes(sale?.status);
 
 function pickupAddress(sale: any): { address: string; zip: string } {
   const a = (sale && sale.property_address) || {};
@@ -39,44 +42,70 @@ export async function createDraftListing(service: any, { item, sale }: any) {
   return service.entities.MarketplaceItem.create(draftListingFor({ item, sale }));
 }
 
+const listingsFor = async (service: any, items: any[]) => (items.length === 0 ? [] : rows(
+  await service.entities.MarketplaceItem.filter({ item_id: { $in: items.map((i: any) => i.id) } }, { limit: 500 }),
+));
+
 /**
- * Sale published → the sale's draft marketplace listings go live together.
- * Only items actually offered on the marketplace, and only listings still in
- * draft, are touched.
+ * Sale published → its items join the marketplace: items made from sale photos,
+ * and items the operator chose to list. Their draft listings go live together.
  */
 export async function activateSaleListings(service: any, saleId: string) {
-  const result = { activated: 0, failed: 0 };
+  const result = { activated: 0, opened: 0 };
   if (!saleId) return result;
 
   const items = rows(await service.entities.Item.filter(
     { estate_sale_id: saleId, marketplace_display_status: 'draft' },
-    { limit: 500, fields: ['id', 'sales_channels', 'marketplace_display_status'] },
-  )).filter((item: any) => (item.sales_channels || []).includes('marketplace'));
+    { limit: 500, fields: ['id', 'sales_channels', 'specs'] },
+  )).filter((item: any) => {
+    const choice = item.specs?.list_on_publish;
+    if (choice === false) return false;
+    return choice === true || !!item.specs?.photo_source || (item.sales_channels || []).includes('marketplace');
+  });
   if (items.length === 0) return result;
 
-  const listings = rows(await service.entities.MarketplaceItem.filter(
-    { item_id: { $in: items.map((i: any) => i.id) } },
-    { limit: 500 },
-  ));
-  const drafts = new Map(
-    listings.filter((l: any) => l.status === 'DRAFT').map((l: any) => [l.item_id, l]),
-  );
+  const listings = await listingsFor(service, items);
+  const drafts = new Map(listings.filter((l: any) => l.status === 'DRAFT').map((l: any) => [l.item_id, l]));
+  const updates = items
+    .filter((item: any) => drafts.has(item.id) || !(item.sales_channels || []).includes('marketplace'))
+    .map((item: any) => {
+      const listing: any = drafts.get(item.id);
+      return {
+        id: item.id,
+        sales_channels: [...new Set([...(item.sales_channels || []), 'marketplace'])],
+        ...(listing ? { marketplace_item_id: listing.id, marketplace_display_status: 'active' } : {}),
+      };
+    });
 
-  for (const item of items) {
-    const listing = drafts.get(item.id);
-    if (!listing) continue;
-    try {
-      await service.entities.MarketplaceItem.update(listing.id, { status: 'ACTIVE' });
-      await service.entities.Item.update(item.id, {
-        marketplace_item_id: listing.id,
-        marketplace_display_status: 'active',
-      });
-      result.activated += 1;
-    } catch (error) {
-      result.failed += 1;
-      console.error('Marketplace listing activation failed for item', item.id, error && error.message);
-    }
+  if (drafts.size > 0) {
+    await service.entities.MarketplaceItem.bulkUpdate([...drafts.values()].map((l: any) => ({ id: l.id, status: 'ACTIVE' })));
   }
+  if (updates.length > 0) await service.entities.Item.bulkUpdate(updates);
 
+  result.activated = drafts.size;
+  result.opened = updates.length;
   return result;
+}
+
+/** Sale unpublished → its items leave the marketplace until it is published again. */
+export async function withdrawSaleListings(service: any, saleId: string) {
+  const items = rows(await service.entities.Item.filter(
+    { estate_sale_id: saleId, sales_channels: 'marketplace' },
+    { limit: 500, fields: ['id', 'sales_channels', 'specs'] },
+  ));
+  if (items.length === 0) return;
+
+  const live = (await listingsFor(service, items)).filter((l: any) => l.status === 'ACTIVE');
+  if (live.length > 0) {
+    await service.entities.MarketplaceItem.bulkUpdate(live.map((l: any) => ({ id: l.id, status: 'DRAFT' })));
+  }
+  await service.entities.Item.bulkUpdate(items.map((item: any) => {
+    const channels = item.sales_channels.filter((c: string) => c !== 'marketplace');
+    return {
+      id: item.id,
+      sales_channels: channels.length ? channels : ['inventory'],
+      marketplace_display_status: 'draft',
+      specs: { ...(item.specs || {}), list_on_publish: true },
+    };
+  }));
 }

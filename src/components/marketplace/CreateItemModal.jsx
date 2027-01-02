@@ -14,6 +14,7 @@ import { Upload, X, Store, ShoppingCart, MapPin } from 'lucide-react';
 import CategoryFields from './CategoryFields';
 import SmartAuctionScheduler from './SmartAuctionScheduler';
 import BrandInput from '@/components/brands/BrandInput';
+import { formChannels, holdForPublish } from '@/lib/holdForPublish';
 
 const CATEGORIES = [
   'antiques', 'art', 'artwork_prints_posters', 'books_media',
@@ -126,7 +127,7 @@ export default function CreateItemModal({ open, onClose, onSuccess, item, saleId
         shipping_cost: item.shipping_cost || 0,
         pickup_location_address: item.pickup_location?.address || '',
         pickup_location_zip: item.pickup_location?.zip || '',
-        sales_channels: item.sales_channels || ['inventory'],
+        sales_channels: item.sales_channels ? formChannels(item) : ['inventory'],
         payment_methods_accepted: item.payment_methods_accepted || [],
         payment_notes: item.payment_notes || '',
         storage_location_id: item.storage_location_id || '',
@@ -224,6 +225,9 @@ export default function CreateItemModal({ open, onClose, onSuccess, item, saleId
         category_specs: categorySpecs,
       };
 
+      const listing = await holdForPublish(saleId || item?.estate_sale_id, itemPayload.sales_channels, item?.specs);
+      Object.assign(itemPayload, listing.fields);
+
       let savedItemId;
       if (item) {
         await base44.entities.Item.update(item.id, itemPayload);
@@ -268,7 +272,7 @@ export default function CreateItemModal({ open, onClose, onSuccess, item, saleId
           shipping_cost: formData.shipping_cost || 0,
           pickup_location_address: formData.pickup_location_address,
           pickup_location_zip: formData.pickup_location_zip,
-          status: formData.listing_type === 'auction' ? 'ACTIVE' : 'ACTIVE',
+          status: listing.held ? 'DRAFT' : 'ACTIVE',
         };
         if (existingMI.length > 0) {
           await base44.entities.MarketplaceItem.update(existingMI[0].id, miPayload);

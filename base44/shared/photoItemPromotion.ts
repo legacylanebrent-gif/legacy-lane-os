@@ -10,6 +10,7 @@
  */
 
 import { cleanBrandName } from './brandRegistry.ts';
+import { isPublicSale } from './marketplaceListing.ts';
 
 export const PHOTO_SOURCE_KEY = 'photo_source';
 
@@ -122,7 +123,8 @@ export function buildPhotoItemPayload({ sale, photo, user, index, brand }: any) 
     seller_name: user.full_name || user.email || '',
     operator_id: sale.operator_id || user.id,
     sale_team_ids: Array.isArray(sale.sale_team) ? sale.sale_team : [],
-    sales_channels: ['inventory', 'marketplace'],
+    // 'marketplace' makes an item public, so a sale's items get it when it is published.
+    sales_channels: isPublicSale(sale) ? ['inventory', 'marketplace'] : ['inventory'],
     inventory_display_status: 'active',
     marketplace_display_status: 'draft',
     inventory_level: 'STANDARD',

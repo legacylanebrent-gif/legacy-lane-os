@@ -17,6 +17,7 @@ import {
   expirePlacements,
   nowIso,
 } from '../../shared/saleEntitlement.ts';
+import { activateSaleListings, withdrawSaleListings } from '../../shared/marketplaceListing.ts';
 
 export default async function (req) {
   try {
@@ -82,6 +83,7 @@ export default async function (req) {
         });
       }
       await base44.asServiceRole.entities.EstateSale.update(saleId, { status: 'draft' });
+      await withdrawSaleListings(base44.asServiceRole, saleId);
       return Response.json({ ok: true, status: 'draft' });
     }
 
@@ -138,6 +140,10 @@ export default async function (req) {
 
     const desiredStatus = body.status === 'active' ? 'active' : 'upcoming';
     await base44.asServiceRole.entities.EstateSale.update(saleId, { status: desiredStatus });
+    // The sale's items go public now. The sale is already live, so a failure here
+    // does not fail the publish: the On Sale Published workflow runs it again.
+    await activateSaleListings(base44.asServiceRole, saleId)
+      .catch((e) => console.error('[salePublish] listing activation failed:', e?.message));
 
     console.log(
       `[salePublish] sale ${saleId} -> ${desiredStatus} via ${auth.source}${auth.entitlement ? ` (entitlement ${auth.entitlement.id})` : ''} by ${user.email} at ${nowIso()}`,

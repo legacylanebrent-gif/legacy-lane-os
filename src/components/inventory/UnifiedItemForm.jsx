@@ -13,6 +13,7 @@ import { LEVELS, LEVEL_META, levelRank, suggestLevel, locationDisplay, formatIte
 import { logItemChange } from '@/components/saleops/itemHistory';
 import PhotoLibrarySection from '@/components/inventory/PhotoLibrarySection';
 import BrandInput from '@/components/brands/BrandInput';
+import { formChannels, holdForPublish } from '@/lib/holdForPublish';
 
 const CATEGORIES = [
   'furniture', 'art', 'jewelry', 'home_decor', 'antiques', 'collectibles',
@@ -110,7 +111,7 @@ export default function UnifiedItemForm({ item = null, saleId = null, onClose, o
         brand: item.brand || '',
         size: item.size || '',
         shipping_weight: item.shipping_weight || '',
-        sales_channels: item.sales_channels || [],
+        sales_channels: formChannels(item),
         inventory_display_status: item.inventory_display_status || 'active',
         marketplace_display_status: item.marketplace_display_status || 'draft',
         specs: item.specs || {},
@@ -288,6 +289,8 @@ export default function UnifiedItemForm({ item = null, saleId = null, onClose, o
     setSaving(true);
     try {
       const payload = await buildPayload();
+      const listing = await holdForPublish(saleId || item?.estate_sale_id, payload.sales_channels, payload.specs);
+      Object.assign(payload, listing.fields);
       let savedNumber = item?.item_number;
 
       if (item?.id) {

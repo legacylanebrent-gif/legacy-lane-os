@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { authorizePhotoSale } from '../../shared/photoStore.ts';
-import { createDraftListing } from '../../shared/marketplaceListing.ts';
+import { createDraftListing, isPublicSale } from '../../shared/marketplaceListing.ts';
 import { photoSourceOf } from '../../shared/photoItemPromotion.ts';
 
 const rowsOf = (page: any): any[] => (Array.isArray(page) ? page : page?.items || []);
@@ -42,18 +42,23 @@ export default async function (req: Request): Promise<Response> {
         if (!(item.price > 0)) { needsPrice += 1; continue; }
         const listing = await createDraftListing(service, { item, sale });
         if (!['DRAFT', 'ACTIVE'].includes(listing.status)) continue;
-        await service.entities.MarketplaceItem.update(listing.id, { status: 'ACTIVE', price: item.price });
+        // Before the sale is published the listing waits as a draft.
+        const live = isPublicSale(sale);
+        await service.entities.MarketplaceItem.update(listing.id, { ...(live ? { status: 'ACTIVE' } : {}), price: item.price });
         // The operator put this photo on the list, so it becomes the listing picture.
         const url = photoSourceOf(item).photo_url;
         await service.entities.Item.update(item.id, {
           marketplace_item_id: listing.id,
-          marketplace_display_status: 'active',
-          sales_channels: [...new Set([...(item.sales_channels || []), 'marketplace'])],
+          specs: { ...(item.specs || {}), list_on_publish: true },
+          ...(live ? {
+            marketplace_display_status: 'active',
+            sales_channels: [...new Set([...(item.sales_channels || []), 'marketplace'])],
+          } : {}),
           ...(item.images?.length || !url ? {} : { images: [url] }),
         });
         posted += 1;
       }
-      return Response.json({ posted, needs_price: needsPrice });
+      return Response.json({ posted, needs_price: needsPrice, on_publish: !isPublicSale(sale) });
     }
 
     return Response.json({ error: 'Unknown action' }, { status: 400 });
