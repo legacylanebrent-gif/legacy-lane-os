@@ -65,7 +65,8 @@ export default function Worksheet() {
     try {
       try { setCurrentUser(await base44.auth.me()); } catch { setCurrentUser(null); }
       const params = new URLSearchParams(window.location.search);
-      const saleId = params.get('saleId');
+      // If this runs again after the address has dropped the sale, keep the loaded one.
+      const saleId = params.get('saleId') || sale?.id;
       
       if (!saleId) {
         alert('Sale ID not found');
@@ -99,8 +100,7 @@ export default function Worksheet() {
 
     setSubmitting(true);
     try {
-      const params = new URLSearchParams(window.location.search);
-      const saleId = params.get('saleId');
+      const saleId = sale.id;
 
       const newTransaction = {
         sale_id: saleId,
@@ -144,8 +144,7 @@ export default function Worksheet() {
 
     setSubmitting(true);
     try {
-      const params = new URLSearchParams(window.location.search);
-      const saleId = params.get('saleId');
+      const saleId = sale.id;
 
       const bundleTransaction = {
         sale_id: saleId,
@@ -234,8 +233,7 @@ export default function Worksheet() {
             if (carts.length === 0) throw new Error('No cart found for this customer');
 
             const cart = carts[0];
-            const params = new URLSearchParams(window.location.search);
-            const saleId = params.get('saleId');
+            const saleId = sale.id;
 
             // Bulk-create a transaction for each item in the cart
             for (const item of cart.items || []) {
@@ -307,9 +305,7 @@ export default function Worksheet() {
   };
 
   const reloadTransactions = async () => {
-    const params = new URLSearchParams(window.location.search);
-    const saleId = params.get('saleId');
-    const transData = await base44.entities.Transaction.filter({ sale_id: saleId }, '-created_date');
+    const transData = await base44.entities.Transaction.filter({ sale_id: sale.id }, '-created_date');
     setTransactions(transData);
   };
 
