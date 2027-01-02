@@ -3,6 +3,7 @@ import { loadAuthorizedSale } from '../../shared/saleAccess.ts';
 import { buildPhotoItemPayload, photoKey, photoSourceOf } from '../../shared/photoItemPromotion.ts';
 import { brandMapForSale } from '../../shared/brandRegistry.ts';
 import { createDraftListing } from '../../shared/marketplaceListing.ts';
+import { syncItemFromPhoto } from '../../shared/photoTagSync.ts';
 
 // One request is bounded so the work always finishes well inside the runtime limit.
 const MAX_PHOTOS = 100;
@@ -47,7 +48,7 @@ export default async function (req: Request): Promise<Response> {
     const images = Array.isArray(sale.images) ? sale.images : [];
     const existingPage = await service.entities.Item.filter(
       { estate_sale_id: sale.id },
-      { limit: 2000, fields: ['id', 'item_number', 'specs'] },
+      { limit: 2000, fields: ['id', 'item_number', 'specs', 'title', 'price', 'original_price', 'status', 'marketplace_item_id', 'inventory_level'] },
     );
     const existingItems = Array.isArray(existingPage) ? existingPage : (existingPage.items || []);
     const promoted = new Map<string, any>();
@@ -74,6 +75,19 @@ export default async function (req: Request): Promise<Response> {
 
       const already = promoted.get(photoId);
       if (already) {
+        // Printing tags: refresh the item's title and price from the photo.
+        if (body.tag_only && !photo?.excluded_from_public) {
+          try {
+            const current = buildPhotoItemPayload({ sale, photo, user, index, brand: brandByPhoto[photoId] || null });
+            await syncItemFromPhoto(service, {
+              item: already, sale, user, title: photo?.name ? current.title : '', price: current.price,
+            });
+          } catch (error: any) {
+            console.error('Tag refresh failed for', already.id, error && error.message);
+            failed.push({ photo_id: photoId, title: photo?.name || '', reason: error?.message || 'Could not update the tag' });
+            continue;
+          }
+        }
         skipped.push({
           photo_id: photoId,
           title: photo?.name || '',

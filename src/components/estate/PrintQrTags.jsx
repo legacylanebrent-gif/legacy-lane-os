@@ -22,19 +22,20 @@ export default function PrintQrTags({ saleId, photos, promoted, disabled, onCrea
 
   const total = ready + missing.length;
 
-  // Makes any missing codes first, then opens the tag sheet.
+  // Makes missing codes and refreshes titles and prices, then opens the tag sheet.
   const printTags = async () => {
     setError('');
     let failed = false;
     try {
-      for (let i = 0; i < missing.length; i += BATCH) {
-        setProgress(`${i} of ${missing.length} done`);
+      const ids = singles.filter(p => promoted[keyOf(p)] || p.price > 0).map(keyOf);
+      for (let i = 0; i < ids.length; i += BATCH) {
+        setProgress(`${i} of ${ids.length} done`);
         const { data } = await base44.functions.invoke('createItemsFromPhotos', {
-          sale_id: saleId, photo_ids: missing.slice(i, i + BATCH), tag_only: true,
+          sale_id: saleId, photo_ids: ids.slice(i, i + BATCH), tag_only: true,
         });
         if (data.failed_count) {
           failed = true;
-          setError('Some codes could not be made. Tap the button to try them again.');
+          setError('Some tags could not be prepared. Tap the button to try them again.');
         }
       }
     } catch (e) {
@@ -55,7 +56,7 @@ export default function PrintQrTags({ saleId, photos, promoted, disabled, onCrea
         className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:text-slate-400"
       >
         {progress ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}
-        {progress ? `Making QR codes — ${progress}` : `Print QR tags (${total})`}
+        {progress ? `Preparing tags — ${progress}` : `Print QR tags (${total})`}
       </button>
       <p className="text-xs text-slate-600">
         Tags scan to the item's current price. Codes are added to your inventory, not listed on the marketplace.
