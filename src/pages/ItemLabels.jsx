@@ -11,6 +11,7 @@ import { ArrowLeft, QrCode } from 'lucide-react';
 import { asList } from '@/components/equipment/equipmentModel';
 import BulkPriceChange from '@/components/inventory/BulkPriceChange';
 import LaptopPrintTip from '@/components/inventory/LaptopPrintTip';
+import sortByPhotoOrder from '@/lib/sortByPhotoOrder';
 
 // Chapter 8 P1 — ITEM QR LABEL GENERATOR. Closes the loop the scanners already
 // support: the QR payload is the SAME format Scan & Cart / signs already use
@@ -34,7 +35,7 @@ export default function ItemLabels() {
       const saleData = asList(await base44.entities.EstateSale.filter({ id: saleId }));
       if (saleData.length === 0) { navigate(createPageUrl('MySales')); return; }
       setSale(saleData[0]);
-      const itemData = asList(await base44.entities.Item.filter({ estate_sale_id: saleId }));
+      const itemData = sortByPhotoOrder(asList(await base44.entities.Item.filter({ estate_sale_id: saleId })), saleData[0].images);
       setItems(itemData);
       // "Select tags to print" starts with nothing ticked.
       const pick = params.get('pick') === '1';
@@ -48,7 +49,7 @@ export default function ItemLabels() {
 
   // Refreshes the list without resetting which items are ticked.
   const reloadPrices = async () => {
-    setItems(asList(await base44.entities.Item.filter({ estate_sale_id: sale.id })));
+    setItems(sortByPhotoOrder(asList(await base44.entities.Item.filter({ estate_sale_id: sale.id })), sale.images));
   };
 
   if (loading) {
