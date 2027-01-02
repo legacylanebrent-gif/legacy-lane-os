@@ -27,7 +27,7 @@ export default function Step6MarketList({ saleId, photos, subItems, disabled, on
         disabled={disabled || !market.choices || !subItems.loaded || (!candidates.length && !listed.length)}
         className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:text-slate-400"
       >
-        <Store className="w-4 h-4" /> Step 6 — build Marketplace list
+        <Store className="w-4 h-4" /> Build Marketplace list
       </button>
       <p className="text-xs text-slate-600">{queue.length} to review · {listed.length} on your list</p>
       {market.error && !open && <p className="text-xs text-red-600" role="alert">{market.error}</p>}

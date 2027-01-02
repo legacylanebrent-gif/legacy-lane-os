@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { FileText, Camera, MessagesSquare, Clock, ClipboardList, KeyRound, PackageCheck, Tag } from 'lucide-react';
+import { FileText, Camera, MessagesSquare, Clock, ClipboardList, KeyRound, PackageCheck, Tag, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Single source of truth for the sale editor sections. Used by the tab bar and by
@@ -25,6 +25,13 @@ export const SALE_EDITOR_TABS = [
     caption: 'AI titles & prices',
     icon: Tag,
     tour: 'Let AI name each item, write a description and suggest a price, then work down the photo steps.',
+  },
+  {
+    value: 'marketplace',
+    label: 'Marketplace',
+    caption: 'Choose what to list',
+    icon: Store,
+    tour: 'Pick which items go on the Marketplace. Only the ones you add are listed when the sale is published.',
   },
   {
     value: 'communications',
@@ -77,7 +84,7 @@ export default function SaleEditorTabs({ value, onValueChange, highlightValue, r
     <div
       ref={listRef}
       className={cn(
-        'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 p-2 rounded-2xl bg-slate-100 ring-1 ring-slate-200',
+        'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-2 p-2 rounded-2xl bg-slate-100 ring-1 ring-slate-200',
         raised && 'relative z-[45] shadow-xl',
         className
       )}

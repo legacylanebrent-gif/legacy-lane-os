@@ -47,6 +47,7 @@ import usePublishGalleryPrompt from '@/hooks/usePublishGalleryPrompt';
 import SaleEditorTabs, { SALE_EDITOR_TABS } from '@/components/estate/SaleEditorTabs';
 import SaleEditorWalkthrough from '@/components/estate/SaleEditorWalkthrough';
 import SaleDescriptionsStep from '@/components/estate/SaleDescriptionsStep';
+import SaleMarketplaceStep from '@/components/estate/SaleMarketplaceStep';
 import useSaleTabProgress from '@/hooks/useSaleTabProgress';
 import { applyDistanceSnapshot } from '@/components/saleops/distanceSnapshot';
 
@@ -1671,6 +1672,11 @@ Return ONLY the description text, no extra commentary.`
                 onStoredPhotos={mergeStoredPhotos}
               />
             </SaleDescriptionsStep>
+          </TabsContent>
+
+          <TabsContent value="marketplace" className="space-y-6 mt-0">
+            <SaleMarketplaceStep saleId={saleId} photos={formData.images} disabled={analysis.state.running} />
+            <SaleEditorFooter saving={saving} onHandleSave={handleSave} onPublish={galleryPrompt.ask} published={saleIsPublished} />
           </TabsContent>
 
           {/* Chapter 3 P1 — sale-scoped client communication log (canonical CRM Activity records) */}

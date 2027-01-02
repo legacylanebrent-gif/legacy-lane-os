@@ -18,12 +18,21 @@ export default function useSaleTabProgress(saleId, formData, activeTab) {
       .catch(error => console.error('Could not check section progress:', error.message));
   }, [saleId, activeTab]);
 
+  const [listed, setListed] = useState(false);
+  useEffect(() => {
+    if (!saleId) return;
+    base44.functions.invoke('saleMarketList', { sale_id: saleId, action: 'list' })
+      .then(({ data }) => setListed(data.choices.some(c => c.choice === 'list')))
+      .catch(error => console.error('Could not check the Marketplace list:', error.message));
+  }, [saleId, activeTab]);
+
   const { access_details: access = {}, ...site } = formData.site_assessment || {};
 
   return [
     (formData.title || formData.property_address?.street || formData.sale_dates?.length > 0) && 'info',
     formData.images?.length > 0 && 'images',
     formData.images?.some(p => p.name || p.description || p.price > 0) && 'descriptions',
+    listed && 'marketplace',
     logged.communications > 0 && 'communications',
     logged.labor > 0 && 'labor',
     Object.values(site).some(hasValue) && 'assessment',

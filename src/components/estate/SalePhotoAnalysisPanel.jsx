@@ -9,7 +9,6 @@ import Step2SearchBar from '@/components/estate/Step2SearchBar';
 import Step3PostPrices from '@/components/estate/Step3PostPrices';
 import Step2SplitPhotos from '@/components/estate/Step2SplitPhotos';
 import Step5PriceList from '@/components/estate/Step5PriceList';
-import Step6MarketList from '@/components/estate/Step6MarketList';
 import SelectMarketplaceItems from '@/components/estate/SelectMarketplaceItems';
 import useStep2Selection from '@/hooks/useStep2Selection';
 import useStepFlow from '@/hooks/useStepFlow';
@@ -384,10 +383,6 @@ export default function SalePhotoAnalysisPanel({ saleId, saleName, analysis, pho
 
         <PrintQrTags saleId={saleId} photos={photos} promoted={promoted} disabled={running || !saleId} onCreated={loadPromoted} />
 
-        <StepGate lock={flow.locks[6]}>
-          <Step6MarketList saleId={saleId} photos={photos} subItems={tools.subItems} disabled={running} onPosted={loadPromoted} />
-        </StepGate>
-
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
           {creditText && <span className="inline-flex items-center gap-1"><Wallet className="w-3 h-3" />{creditText}</span>}
           {counts && <span className="inline-flex items-center gap-1"><Info className="w-3 h-3" />{analyzed} of {total} analyzed</span>}
@@ -502,7 +497,7 @@ export default function SalePhotoAnalysisPanel({ saleId, saleName, analysis, pho
         <p className="text-[11px] text-slate-500">
           Each selected photo becomes one inventory item with its title, description and Listing Price. A photo with no
           Listing Price is still created and flagged “Needs price”. Photos marked retained/KEEP are left out, photos already
-          in inventory are skipped, and every new item gets a marketplace listing that goes live when the sale publishes.
+          in inventory are skipped. Choose what goes on the Marketplace in the Marketplace step.
         </p>
 
         {createResult && (
