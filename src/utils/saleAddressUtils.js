@@ -18,6 +18,19 @@ export function isSaleAddressVisible(sale, { canSeePrivate = false } = {}) {
   return now >= twentyFourHoursBefore;
 }
 
+/** Item prices open 24 hours before the sale's first start, and stay open afterwards. */
+export function isSalePriceVisible(sale) {
+  if (hasSaleEnded(sale)) return true;
+  const start = firstSaleStart(sale);
+  return !!start && Date.now() >= start.getTime() - 24 * 60 * 60 * 1000;
+}
+
+/** True once the sale's first scheduled start time has passed. */
+export function hasSaleStarted(sale) {
+  const start = firstSaleStart(sale);
+  return !!start && Date.now() >= start.getTime();
+}
+
 /**
  * The moment the sale opens: its earliest scheduled date, at that day's start
  * time (midnight when no time was entered). Null when no usable date exists.

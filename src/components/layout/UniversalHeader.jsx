@@ -155,6 +155,16 @@ export default function UniversalHeader({ user: userProp, isAuthenticated: isAut
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
+                        <Link to="/MyWishlist" className="cursor-pointer">
+                          <ClipboardList className="w-4 h-4 mr-2 text-cyan-600" /> My Wishlist
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/ScanAndCart" className="cursor-pointer">
+                          <ShoppingBag className="w-4 h-4 mr-2 text-cyan-600" /> My Cart
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
                         <Link to={createPageUrl('FavoriteCompanies')} className="cursor-pointer">
                           <Building2 className="w-4 h-4 mr-2 text-cyan-600" /> Favorite Companies
                         </Link>

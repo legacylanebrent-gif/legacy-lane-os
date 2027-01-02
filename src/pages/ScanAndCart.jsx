@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { QrCode, ShoppingCart, Trash2, Plus, Minus, Check, AlertCircle, CreditCard, Loader2 } from 'lucide-react';
 import ItemInspectDialog from '@/components/inventory/ItemInspectDialog';
 import { Html5QrcodeScanner } from 'html5-qrcode';
+import { isItemStaff } from '@/lib/saleItemAccess';
 
 export default function ScanAndCart() {
   const [user, setUser] = useState(null);
@@ -83,6 +84,14 @@ export default function ScanAndCart() {
             // adding to the cart is an explicit action from there. Public QR codes
             // still just open the public item page for buyers.
             stopScanning();
+            const [itemSale] = item.estate_sale_id
+              ? await base44.entities.EstateSale.filter({ id: item.estate_sale_id })
+              : [];
+            // Shoppers get the public item page, which applies the pre-sale price and cart rules.
+            if (!isItemStaff(item, itemSale, user)) {
+              window.location.href = `/ItemDetail?itemId=${item.id}`;
+              return;
+            }
             setInspectItem(item);
           } catch (error) {
             console.error('Scan error:', error);

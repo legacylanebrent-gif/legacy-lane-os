@@ -230,6 +230,7 @@ import AdminAgentListingImports from './pages/AdminAgentListingImports';
 import SubmitClientReferral from './pages/SubmitClientReferral';
 import AgentReferralResponse from './pages/AgentReferralResponse';
 import CommunicationsConnect from './pages/CommunicationsConnect';
+import MyWishlist from './pages/MyWishlist';
 
 // Life Transition SEO Engine — Phase 2
 import ProbateHubV2 from './pages/life-transition/ProbateHubV2';
@@ -312,6 +313,7 @@ const AuthenticatedApp = () => {
       <Route path="/SocialAdsHub" element={<LayoutWrapper currentPageName="SocialAdsHub"><SocialAdsHub /></LayoutWrapper>} />
       <Route path="/AdminAICredits" element={<LayoutWrapper currentPageName="AdminAICredits"><AdminAICredits /></LayoutWrapper>} />
       <Route path="/MarketplaceItemDetail" element={<LayoutWrapper currentPageName="MarketplaceItemDetail"><MarketplaceItemDetail /></LayoutWrapper>} />
+      <Route path="/MyWishlist" element={<LayoutWrapper currentPageName="MyWishlist"><MyWishlist /></LayoutWrapper>} />
       <Route path="/ScanAndCart" element={<LayoutWrapper currentPageName="ScanAndCart"><ScanAndCart /></LayoutWrapper>} />
       <Route path="/MySaleDay" element={<LayoutWrapper currentPageName="MySaleDay"><MySaleDay /></LayoutWrapper>} />
       <Route path="/PosPractice" element={<LayoutWrapper currentPageName="PosPractice"><PosPractice /></LayoutWrapper>} />

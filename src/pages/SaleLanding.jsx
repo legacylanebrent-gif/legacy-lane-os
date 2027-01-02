@@ -15,6 +15,7 @@ import {
   Image as ImageIcon, LogIn, LogOut, MessageSquare, LayoutDashboard, ArrowLeft
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { canSeeItemPrice } from '@/lib/saleItemAccess';
 
 export default function SaleLanding() {
   const [sale, setSale] = useState(null);
@@ -256,10 +257,17 @@ export default function SaleLanding() {
                     )}
                     
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-xl font-bold text-cyan-600">
-                        <DollarSign className="w-5 h-5" />
-                        <span>{item.price?.toLocaleString()}</span>
-                      </div>
+                      {canSeeItemPrice(item, sale, currentUser) ? (
+                        <div className="flex items-center gap-1 text-xl font-bold text-cyan-600">
+                          <DollarSign className="w-5 h-5" />
+                          <span>{item.price?.toLocaleString()}</span>
+                        </div>
+                      ) : (
+                        // The card opens the item page, where the Contact Seller button lives.
+                        <span className="inline-flex items-center gap-1 rounded-md bg-orange-600 px-3 py-1.5 text-sm font-medium text-white">
+                          <MessageSquare className="w-4 h-4" /> Contact Seller
+                        </span>
+                      )}
                       {item.views > 0 && (
                         <div className="text-xs text-slate-500">
                           {item.views} views

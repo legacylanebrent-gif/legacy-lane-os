@@ -39,6 +39,7 @@ const NO_SIDEBAR_PAGES = [
   'EstateSaleDetail',
   'CompareEstateSales',
   'MyCalendar',
+  'MyWishlist',
 ];
 
 // Consumer-type roles that get the consumer header instead of the sidebar

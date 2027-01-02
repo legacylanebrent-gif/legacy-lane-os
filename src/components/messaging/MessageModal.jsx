@@ -10,9 +10,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Send, X, Image as ImageIcon, Flag } from 'lucide-react';
 import { format } from 'date-fns';
 
-export default function MessageModal({ open, onClose, recipient, relatedEntity, savedImages, allImages }) {
+export default function MessageModal({ open, onClose, recipient, relatedEntity, savedImages, allImages, initialMessage = '' }) {
   const [messages, setMessages] = useState([]);
-  const [newMessage, setNewMessage] = useState('');
+  const [newMessage, setNewMessage] = useState(initialMessage);
   const [subject, setSubject] = useState('');
   const [loading, setLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);

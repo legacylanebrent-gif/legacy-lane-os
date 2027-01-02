@@ -19,6 +19,9 @@ import UniversalHeader from '@/components/layout/UniversalHeader';
 import SharedFooter from '@/components/layout/SharedFooter';
 import { isSaleAddressVisible, hasSaleEnded } from '@/utils/saleAddressUtils';
 import { itemPageImages } from '@/lib/itemPageImages';
+import { canSeeItemPrice, sellerIdFor } from '@/lib/saleItemAccess';
+import ItemShopActions from '@/components/shopping/ItemShopActions';
+import ContactForPrice from '@/components/shopping/ContactForPrice';
 import { format } from 'date-fns';
 
 export default function ItemDetail() {
@@ -147,7 +150,7 @@ export default function ItemDetail() {
     if (navigator.share) {
       navigator.share({
         title: item.title,
-        text: `Check out ${item.title} - $${item.price}`,
+        text: canSeeItemPrice(item, sale, currentUser) ? `Check out ${item.title} - $${item.price}` : `Check out ${item.title}`,
         url: window.location.href
       });
     } else {
@@ -219,6 +222,11 @@ export default function ItemDetail() {
   }
 
   const images = itemPageImages(item);
+  const priceVisible = canSeeItemPrice(item, sale, currentUser);
+  const sellerId = sellerIdFor(item, sale);
+  // Shoppers can't read other users' accounts, so fall back to what the sale and item name.
+  const seller = operator || (sellerId ? { id: sellerId, full_name: sale?.operator_name || item.seller_name || 'Seller' } : null);
+  const contactSeller = () => (currentUser ? setMessageModalOpen(true) : base44.auth.redirectToLogin(window.location.href));
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50">
@@ -363,9 +371,14 @@ export default function ItemDetail() {
                     )}
                   </div>
 
-                  <div className="text-3xl sm:text-4xl font-bold text-cyan-600 mb-4">
-                    ${item.price?.toLocaleString()}
-                  </div>
+                  {priceVisible ? (
+                    <div className="text-3xl sm:text-4xl font-bold text-cyan-600 mb-4">
+                      ${item.price?.toLocaleString()}
+                    </div>
+                  ) : (
+                    <ContactForPrice onClick={contactSeller} />
+                  )}
+                  <ItemShopActions item={item} sale={sale} user={currentUser} />
                 </>
               )}
             </div>
@@ -495,7 +508,7 @@ export default function ItemDetail() {
             )}
 
             {/* Contact Seller */}
-            {operator && (
+            {seller && (
               <Card className="bg-gradient-to-br from-orange-50 to-cyan-50 border-2 border-orange-200">
                 <CardContent className="p-6">
                   <h3 className="text-lg font-semibold text-slate-900 mb-4">Interested in this item?</h3>
@@ -518,7 +531,7 @@ export default function ItemDetail() {
                       </Button>
                     )}
 
-                    {operator.phone && (
+                    {operator?.phone && (
                       <a
                         href={`tel:${operator.phone}`}
                         className="flex items-center gap-2 text-sm text-orange-600 hover:text-orange-700"
@@ -567,7 +580,7 @@ export default function ItemDetail() {
                         {relatedItem.title}
                       </h3>
                       <div className="text-xl font-bold text-cyan-600">
-                        ${relatedItem.price?.toLocaleString()}
+                        {priceVisible ? `$${relatedItem.price?.toLocaleString()}` : 'Contact seller for price'}
                       </div>
                     </CardContent>
                   </Card>
@@ -579,11 +592,12 @@ export default function ItemDetail() {
       </div>
 
       {/* Message Modal */}
-      {currentUser && operator && (
+      {currentUser && seller && messageModalOpen && (
        <MessageModal
           open={messageModalOpen}
           onClose={() => setMessageModalOpen(false)}
-          recipient={ operator }
+          recipient={seller}
+          initialMessage={priceVisible ? '' : `Hello, could you tell me the price of "${item.title}"?`}
           relatedEntity={{ type: 'Item', id: item.id, title: item.title }}
         />
       )}
