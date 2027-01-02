@@ -7,6 +7,8 @@
  */
 export function hiddenFromGallery(photo: any) {
   const choice = photo?.pipeline?.jobs?.gallery;
+  // Split single items are for pricing and description: private until the operator includes them.
+  if (photo?.pipeline?.id?.startsWith('sub-') && choice?.left_out !== false) return true;
   return !!(choice?.hidden || choice?.left_out);
 }
 

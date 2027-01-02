@@ -13,13 +13,13 @@ export default function PublishGalleryDialog({ open, count, busy, onChoose, onCl
           <AlertDialogTitle>Include single items in the public gallery?</AlertDialogTitle>
           <AlertDialogDescription>
             This sale has {count} single item photo{count === 1 ? '' : 's'} created from multi-item photos.
-            Any you removed individually stay hidden.
+            They stay private unless you include them. Any you removed individually stay hidden.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2">
           <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-          <Button variant="outline" disabled={busy} onClick={() => onChoose(false)}>Leave them out</Button>
-          <Button disabled={busy} onClick={() => onChoose(true)}>Include them</Button>
+          <Button variant="outline" disabled={busy} onClick={() => onChoose(true)}>Include them</Button>
+          <Button disabled={busy} onClick={() => onChoose(false)}>Leave them out</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
