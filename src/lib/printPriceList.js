@@ -2,13 +2,12 @@ const escape = value => String(value ?? '').replace(/[&<>"]/g, c => ({ '&': '&am
 
 /** Prints the pricing list from a hidden frame, once its pictures have loaded. */
 export function printPriceList(rows) {
-  const body = rows.map(({ photo, number, indent }) => `
+  const body = rows.map(({ photo, number, indent, price }) => `
     <tr>
       <td>${number}</td>
       <td style="padding-left:${indent ? 28 : 6}px"><img src="${escape(photo.thumbnail_url || photo.url)}"></td>
       <td style="padding-left:${indent ? 16 : 6}px">${escape(photo.name || 'Untitled item')}</td>
-      <td>${photo.price > 0 ? `$${escape(photo.price)}` : ''}</td>
-      <td class="write"></td>
+      <td>${price > 0 ? `$${escape(price)}` : ''}</td>
     </tr>`).join('');
 
   const frame = document.createElement('iframe');
@@ -23,9 +22,8 @@ export function printPriceList(rows) {
     th,td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left}
     tr{page-break-inside:avoid}
     img{width:48px;height:48px;object-fit:cover}
-    .write{width:90px;border-left:1px solid #ccc}
   </style></head><body><h2>Pricing list</h2>
-  <table><thead><tr><th>#</th><th>Photo</th><th>Item</th><th>Price</th><th>Pricer</th></tr></thead><tbody>${body}</tbody></table>
+  <table><thead><tr><th>#</th><th>Photo</th><th>Item</th><th>Price</th></tr></thead><tbody>${body}</tbody></table>
   </body></html>`);
   doc.close();
 

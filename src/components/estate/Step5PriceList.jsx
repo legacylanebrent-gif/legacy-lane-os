@@ -3,9 +3,14 @@ import { ListOrdered, Printer } from 'lucide-react';
 import { priceListRows, keyOfPhoto } from '@/lib/saleLists';
 import { printPriceList } from '@/lib/printPriceList';
 
-export default function Step5PriceList({ photos, subItems, onGenerated }) {
+/** A marked-down item's price wins; otherwise the price on the photo is current. */
+const currentPrice = (photo, item) => (item?.original_price > item?.price ? item.price : photo.price);
+
+export default function Step5PriceList({ photos, subItems, promoted, onGenerated }) {
   const [generated, setGenerated] = useState(false);
-  const rows = generated ? priceListRows(photos, subItems) : [];
+  const rows = generated
+    ? priceListRows(photos, subItems).map(row => ({ ...row, price: currentPrice(row.photo, promoted[keyOfPhoto(row.photo)]) }))
+    : [];
 
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
@@ -21,11 +26,11 @@ export default function Step5PriceList({ photos, subItems, onGenerated }) {
       {generated && (
         <>
           <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
-            {rows.map(({ photo, number, indent }) => (
+            {rows.map(({ photo, number, indent, price }) => (
               <div key={keyOfPhoto(photo)} className={`flex items-center gap-2 p-1.5 text-xs ${indent ? 'pl-7' : ''}`}>
                 <span className="w-8 flex-shrink-0 text-slate-500">{number}</span>
                 <span className="min-w-0 flex-1 break-words text-slate-800">{photo.name || 'Untitled item'}</span>
-                <span className="font-semibold text-slate-900">{photo.price > 0 ? `$${photo.price}` : '—'}</span>
+                <span className="font-semibold text-slate-900">{price > 0 ? `$${price}` : '—'}</span>
               </div>
             ))}
           </div>

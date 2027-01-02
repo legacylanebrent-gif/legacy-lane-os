@@ -379,7 +379,7 @@ export default function SalePhotoAnalysisPanel({ saleId, analysis, photos = [], 
         </StepGate>
 
         <StepGate lock={flow.locks[5]} status={flow.status[5]}>
-          <Step5PriceList photos={photos} subItems={tools.subItems} onGenerated={flow.markListGenerated} />
+          <Step5PriceList photos={photos} subItems={tools.subItems} promoted={promoted} onGenerated={flow.markListGenerated} />
         </StepGate>
 
         <PrintQrTags saleId={saleId} photos={photos} promoted={promoted} disabled={running || !saleId} onCreated={loadPromoted} />
