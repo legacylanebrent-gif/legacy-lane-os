@@ -20,6 +20,8 @@
  *    is notified at most once.
  */
 
+import { hasWords, kindMatch, tierScore } from './isoScoring.ts';
+
 const STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'from', 'that', 'this', 'any', 'all', 'one', 'two',
   'set', 'of', 'a', 'an', 'in', 'on', 'to', 'or', 'my', 'me', 'looking', 'want',
@@ -432,6 +434,15 @@ export function scoreIsoCandidate(iso: any, candidate: IsoCandidate): IsoScore {
     }
   }
 
+  // Which details the item actually carries.
+  const brandHit = reasons.some(r => r.startsWith('brand '));
+  const attributeHit = reasons.some(r => /^(style|material|color|era) /.test(r));
+  const titleWords = tokens(iso.title);
+  const fullWording = titleWords.length >= 3 && hasWords(text, titleWords);
+  const kinds = [tokens(iso.item_type), tokens(iso.subcategory), titleWords.slice(-1)].filter(k => k.length);
+  const kind = kindMatch(kinds, normalize(candidate.title), text);
+  if (kind) reasons.push(`same kind of item: ${(iso.item_type || titleWords.slice(-1)[0] || iso.subcategory).toLowerCase()}`);
+
   // Wording overlap
   const isoWords = [...new Set([
     ...tokens(iso.title),
@@ -486,11 +497,11 @@ export function scoreIsoCandidate(iso: any, candidate: IsoCandidate): IsoScore {
     }
   }
 
-  // A bare category match is not enough for a suggestion: require a brand, the item
-  // type itself, or real wording overlap before a candidate is offered at all.
-  const substantive = reasons.some(r => /brand|item type|wording/.test(r));
-  const quality = !substantive || score < 32 ? null : (score >= 55 ? 'strong' : 'possible');
-  return { score: Math.max(0, Math.min(100, score)), quality, reasons, unknowns, excluded: null, matchedVia };
+  // A bare category match is not enough for a suggestion: require a brand, the kind
+  // of item, or real wording overlap before a candidate is offered at all.
+  const substantive = !!kind || reasons.some(r => /brand|item type|wording/.test(r));
+  const tier = tierScore({ kind, brandWanted: !!isoBrand, brandHit, attributeHit, fullWording, points: score });
+  return { score: tier.score, quality: substantive ? tier.quality : null, reasons, unknowns, excluded: null, matchedVia };
 }
 
 function matchKey(isoId: string, itemKey: string) {
@@ -536,7 +547,10 @@ export async function rematchIso(sr: any, isoId: string, options: { notify?: boo
   }
 
   scored.sort((a, b) => b.score.score - a.score.score);
-  const top = scored.slice(0, 40);
+  const top = scored.slice(0, 100);
+  // A search with no specific details can only produce general matches, so those alert too.
+  const hasDetails = [iso.brand, iso.style, iso.material, iso.color, iso.era].some(str) || tokens(iso.title).length >= 3;
+  const alerts = (quality: string | null) => quality === 'strong' || !hasDetails;
 
   const existingRes = await sr.entities.SaleIsoMatch.filter({ wanted_item_id: isoId }, { limit: 400 });
   const existing = rows(existingRes);
@@ -551,6 +565,8 @@ export async function rematchIso(sr: any, isoId: string, options: { notify?: boo
   let hiddenSkipped = 0;
   const newlyStrong: any[] = [];
   const now = new Date().toISOString();
+  const patches: any[] = [];
+  const inserts: Array<{ record: any; key: string; candidate: IsoCandidate; score: IsoScore }> = [];
 
   for (const { candidate, score } of top) {
     const key = matchKey(isoId, candidate.itemKey);
@@ -606,20 +622,22 @@ export async function rematchIso(sr: any, isoId: string, options: { notify?: boo
         patch.feedback_at = prior.feedback_at;
       }
       if (str(prior.status) === 'dismissed') patch.status = 'dismissed';
-      await sr.entities.SaleIsoMatch.update(prior.id, patch);
+      patches.push(patch);
       updated += 1;
-      if (score.quality === 'strong' && !prior.notified_at) newlyStrong.push({ key, id: prior.id, candidate, score });
+      if (alerts(score.quality) && !prior.notified_at) newlyStrong.push({ key, id: prior.id, candidate, score });
     } else {
-      const record = await sr.entities.SaleIsoMatch.create({
-        ...base,
-        status: 'new',
-        feedback: 'none',
-        seen: false,
-        first_seen_at: now,
-      });
-      created += 1;
-      if (score.quality === 'strong') newlyStrong.push({ key, id: record.id, candidate, score });
+      inserts.push({ record: { ...base, status: 'new', feedback: 'none', seen: false, first_seen_at: now }, key, candidate, score });
     }
+  }
+
+  if (patches.length) await sr.entities.SaleIsoMatch.bulkUpdate(patches);
+  if (inserts.length) {
+    const records = await sr.entities.SaleIsoMatch.bulkCreate(inserts.map(i => i.record));
+    created = records.length;
+    inserts.forEach(({ key, candidate, score }, index) => {
+      if (alerts(score.quality)) newlyStrong.push({ key, id: records[index].id, candidate, score });
+    });
+    newlyStrong.sort((a, b) => b.score.score - a.score.score);
   }
 
   // Candidates that disappeared are kept as history, never presented as available.

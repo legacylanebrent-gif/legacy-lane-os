@@ -29,6 +29,7 @@ export default function IsoCustomerMatchRow({ match, onFeedback }) {
             {price && !unavailable && <span className="text-xs font-medium text-slate-700">{price}</span>}
             <Badge variant="outline" className={`text-[10px] ${qualityClass(match.match_quality)}`}>
               {match.match_quality === 'strong' ? 'Strong match' : 'Possible match'}
+              {match.confidence ? ` · ${match.confidence}%` : ''}
             </Badge>
             {unavailable && <Badge variant="outline" className="text-[10px] bg-slate-100 text-slate-600">No longer listed</Badge>}
           </div>
