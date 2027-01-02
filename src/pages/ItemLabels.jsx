@@ -36,7 +36,9 @@ export default function ItemLabels() {
       setSale(saleData[0]);
       const itemData = asList(await base44.entities.Item.filter({ estate_sale_id: saleId }));
       setItems(itemData);
-      setSelected(Object.fromEntries(itemData.map(i => [i.id, true])));
+      // "Select tags to print" starts with nothing ticked.
+      const pick = params.get('pick') === '1';
+      setSelected(Object.fromEntries(itemData.map(i => [i.id, !pick])));
     } catch (e) {
       console.error(e);
     } finally {

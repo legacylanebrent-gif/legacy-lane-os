@@ -22,8 +22,10 @@ export default function PrintQrTags({ saleId, photos, promoted, disabled, onCrea
 
   const total = ready + missing.length;
 
+  const openSheet = pick => navigate(`/ItemLabels?saleId=${saleId}${pick ? '&pick=1' : ''}`);
+
   // Makes missing codes and refreshes titles and prices, then opens the tag sheet.
-  const printTags = async () => {
+  const printTags = async pick => {
     setError('');
     let failed = false;
     try {
@@ -44,27 +46,40 @@ export default function PrintQrTags({ saleId, photos, promoted, disabled, onCrea
     }
     await onCreated();
     setProgress('');
-    if (!failed) navigate(`/ItemLabels?saleId=${saleId}`);
+    if (!failed) openSheet(pick);
   };
 
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
-      <button
-        type="button"
-        onClick={printTags}
-        disabled={disabled || !!progress || !total}
-        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:text-slate-400"
-      >
-        {progress ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}
-        {progress ? `Preparing tags — ${progress}` : `Print QR tags (${total})`}
-      </button>
+      {progress ? (
+        <p className="flex items-center justify-center gap-2 py-2 text-sm font-semibold text-cyan-800" role="status">
+          <Loader2 className="w-4 h-4 animate-spin" /> Preparing tags — {progress}
+        </p>
+      ) : (
+        <div className="flex flex-col sm:flex-row gap-2">
+          {[
+            { pick: false, label: `Print all tags (${total})` },
+            { pick: true, label: 'Select tags to print' },
+          ].map(({ pick, label }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => printTags(pick)}
+              disabled={disabled || !total}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-cyan-600 bg-white text-cyan-800 font-semibold text-sm hover:bg-cyan-50 disabled:border-slate-200 disabled:text-slate-400"
+            >
+              <QrCode className="w-4 h-4" /> {label}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="text-xs text-slate-600">
         Tags scan to the item's current price. Codes are added to your inventory, not listed on the marketplace.
         {unpriced > 0 ? ` ${unpriced} item${unpriced === 1 ? ' needs' : 's need'} a price first.` : ''}
       </p>
       {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
       {error && ready > 0 && (
-        <button type="button" onClick={() => navigate(`/ItemLabels?saleId=${saleId}`)} className="w-full text-sm font-semibold text-cyan-800 underline">
+        <button type="button" onClick={() => openSheet(false)} className="w-full text-sm font-semibold text-cyan-800 underline">
           Print the {ready} tags that are ready
         </button>
       )}
