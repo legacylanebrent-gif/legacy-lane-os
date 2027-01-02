@@ -7,11 +7,13 @@ import { roundPrice } from './roundPrice.ts';
  * A new photo price becomes the item's opening price. A discount already applied
  * to the item is kept at the same percentage.
  */
-export async function syncItemFromPhoto(service: any, { item, sale, user, title, price }: any) {
+export async function syncItemFromPhoto(service: any, { item, sale, user, title, price, photoUrl }: any) {
   if (item.status !== 'available') return;
 
   const update: any = {};
   if (title && title !== item.title) update.title = title;
+  // Shoppers who scan the tag see the picture.
+  if (photoUrl && !item.images?.length) update.images = [photoUrl];
 
   const opening = Number(item.original_price ?? item.price);
   const mayReprice = item.inventory_level !== 'HIGH_VALUE' || sale.operator_id === user.id || user.role === 'admin';

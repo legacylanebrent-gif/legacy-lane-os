@@ -4,6 +4,7 @@ import { buildPhotoItemPayload, photoKey, photoSourceOf } from '../../shared/pho
 import { brandMapForSale } from '../../shared/brandRegistry.ts';
 import { createDraftListing } from '../../shared/marketplaceListing.ts';
 import { syncItemFromPhoto } from '../../shared/photoTagSync.ts';
+import { hiddenFromGallery } from '../../shared/galleryVisibility.ts';
 
 // One request is bounded so the work always finishes well inside the runtime limit.
 const MAX_PHOTOS = 100;
@@ -48,7 +49,7 @@ export default async function (req: Request): Promise<Response> {
     const images = Array.isArray(sale.images) ? sale.images : [];
     const existingPage = await service.entities.Item.filter(
       { estate_sale_id: sale.id },
-      { limit: 2000, fields: ['id', 'item_number', 'specs', 'title', 'price', 'original_price', 'status', 'marketplace_item_id', 'inventory_level'] },
+      { limit: 2000, fields: ['id', 'item_number', 'specs', 'title', 'price', 'original_price', 'status', 'marketplace_item_id', 'inventory_level', 'images'] },
     );
     const existingItems = Array.isArray(existingPage) ? existingPage : (existingPage.items || []);
     const promoted = new Map<string, any>();
@@ -81,6 +82,7 @@ export default async function (req: Request): Promise<Response> {
             const current = buildPhotoItemPayload({ sale, photo, user, index, brand: brandByPhoto[photoId] || null });
             await syncItemFromPhoto(service, {
               item: already, sale, user, title: photo?.name ? current.title : '', price: current.price,
+              photoUrl: hiddenFromGallery(photo) ? '' : photo.url,
             });
           } catch (error: any) {
             console.error('Tag refresh failed for', already.id, error && error.message);
@@ -119,6 +121,9 @@ export default async function (req: Request): Promise<Response> {
           const size = Object.fromEntries(['width', 'depth', 'height'].filter(k => gallery[k] > 0).map(k => [k, gallery[k]]));
           if (Object.keys(size).length) payload.dimensions = { ...size, unit: gallery.unit || 'in' };
         }
+
+        // A tagged item shows its picture on scan, unless the photo is private.
+        if (body.tag_only && photo.url && !hiddenFromGallery(photo)) payload.images = [photo.url];
 
         const item = await service.entities.Item.create(payload);
 
