@@ -18,6 +18,7 @@ import MessageModal from '@/components/messaging/MessageModal';
 import UniversalHeader from '@/components/layout/UniversalHeader';
 import SharedFooter from '@/components/layout/SharedFooter';
 import { isSaleAddressVisible, hasSaleEnded } from '@/utils/saleAddressUtils';
+import { itemPageImages } from '@/lib/itemPageImages';
 import { format } from 'date-fns';
 
 export default function ItemDetail() {
@@ -217,6 +218,8 @@ export default function ItemDetail() {
     );
   }
 
+  const images = itemPageImages(item);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-orange-50">
       <UniversalHeader user={currentUser} isAuthenticated={isAuthenticated} />
@@ -228,9 +231,9 @@ export default function ItemDetail() {
           <div className="space-y-3">
             <Card className="overflow-hidden">
               <div className="relative h-72 sm:h-96 md:h-[500px] bg-slate-100">
-                {item.images && item.images.length > 0 ? (
+                {images.length > 0 ? (
                   <img
-                    src={item.images[selectedImageIndex]}
+                    src={images[selectedImageIndex]}
                     alt={item.title}
                     loading="lazy"
                     className="w-full h-full object-contain"
@@ -247,9 +250,9 @@ export default function ItemDetail() {
             </Card>
             
             {/* Thumbnail Gallery */}
-            {item.images && item.images.length > 1 && (
+            {images.length > 1 && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {item.images.map((img, idx) => (
+                {images.map((img, idx) => (
                   <button
                     key={idx}
                     onClick={() => setSelectedImageIndex(idx)}
