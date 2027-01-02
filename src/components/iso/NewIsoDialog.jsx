@@ -26,7 +26,7 @@ export default function NewIsoDialog({ open, onClose, onSaved, onOpenList, accou
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(null);
-  useIsoHomeArea(open, setDraft);
+  const saveHomeArea = useIsoHomeArea(open, setDraft);
 
   const reset = () => {
     setStep('choose');
@@ -92,6 +92,8 @@ export default function NewIsoDialog({ open, onClose, onSaved, onOpenList, accou
         setSaving(false);
         return;
       }
+      // The search is already saved, so a profile hiccup must not report it as failed.
+      await saveHomeArea(draft).catch((e) => console.error('Could not save location to profile:', e.message));
       reset();
       if (onSaved) onSaved(data);
     } catch (err) {

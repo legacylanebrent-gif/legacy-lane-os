@@ -71,17 +71,17 @@ export default function IsoConfirmStep({ draft, setDraft, suggestion, onSave, sa
 
       <div>
         <Label htmlFor="iso-city" className="text-xs">City</Label>
-        <Input id="iso-city" value={draft.city || ''} onChange={e => patch({ city: e.target.value })} />
+        <Input id="iso-city" value={draft.city || ''} onChange={e => patch({ city: e.target.value })} placeholder="e.g. Toms River" />
       </div>
 
       <div className="grid grid-cols-3 gap-2">
         <div className="col-span-2">
           <Label htmlFor="iso-zip" className="text-xs">ZIP code</Label>
-          <Input id="iso-zip" value={draft.zip_code || ''} onChange={e => patch({ zip_code: e.target.value })} placeholder="08753" />
+          <Input id="iso-zip" value={draft.zip_code || ''} onChange={e => patch({ zip_code: e.target.value })} placeholder="e.g. 08753" />
         </div>
         <div>
           <Label htmlFor="iso-state" className="text-xs">State</Label>
-          <Input id="iso-state" value={draft.state || ''} onChange={e => patch({ state: e.target.value.toUpperCase().slice(0, 2) })} placeholder="NJ" />
+          <Input id="iso-state" value={draft.state || ''} onChange={e => patch({ state: e.target.value.toUpperCase().slice(0, 2) })} placeholder="e.g. NJ" />
         </div>
       </div>
 
