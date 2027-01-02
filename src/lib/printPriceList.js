@@ -3,7 +3,7 @@ const escape = value => String(value ?? '').replace(/[&<>"]/g, c => ({ '&': '&am
 /** Prints the pricing list from its own tab, once its pictures have loaded. */
 export function printPriceList(rows, saleName) {
   // The PDF file name comes from the title of the top window, so a frame inside this page won't do.
-  const fileName = saleName || 'Pricing list';
+  const fileName = saleName ? `${saleName} - Price List` : 'Price List';
   const body = rows.map(({ photo, number, indent, price }) => `
     <tr>
       <td>${number}</td>
