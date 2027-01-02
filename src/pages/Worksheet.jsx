@@ -229,14 +229,13 @@ export default function Worksheet() {
             }
             if (!userId) throw new Error('Invalid cart QR code');
 
-            const carts = await base44.entities.Cart.filter({ user_id: userId });
-            if (carts.length === 0) throw new Error('No cart found for this customer');
-
-            const cart = carts[0];
             const saleId = sale.id;
+            const request = { sale_id: saleId, customer_id: userId };
+            const { data: cart } = await base44.functions.invoke('scanCart', request);
+            if (!cart.items.length) throw new Error('Nothing in this cart is available from this sale');
 
             // Bulk-create a transaction for each item in the cart
-            for (const item of cart.items || []) {
+            for (const item of cart.items) {
               await base44.entities.Transaction.create({
                 sale_id: saleId,
                 operator_id: sale?.operator_id,
@@ -250,14 +249,15 @@ export default function Worksheet() {
               });
             }
 
-            // Clear the cart after import
-            await base44.entities.Cart.delete(cart.id);
+            // Remove only what was rung up from the customer's cart
+            await base44.functions.invoke('scanCart', { ...request, action: 'complete', item_ids: cart.items.map((i) => i.item_id) });
 
-            setCartScanMessage({ type: 'success', text: `${cart.items?.length || 0} items imported from cart!` });
+            const skipped = cart.skipped ? ` ${cart.skipped} not available from this sale were left in their cart.` : '';
+            setCartScanMessage({ type: 'success', text: `${cart.items.length} items imported from cart!${skipped}` });
             const transData = await base44.entities.Transaction.filter({ sale_id: saleId }, '-created_date');
             setTransactions(transData);
           } catch (error) {
-            setCartScanMessage({ type: 'error', text: error.message });
+            setCartScanMessage({ type: 'error', text: error.response?.data?.error || error.message });
           } finally {
             setCartScanning(false);
           }
@@ -354,7 +354,7 @@ export default function Worksheet() {
                 <div className="animate-spin w-8 h-8 border-4 border-slate-200 border-t-orange-600 rounded-full"></div>
                 <span className="ml-3 text-slate-600">Importing cart items...</span>
               </div>
-            ) : !cartScanMessage?.type === 'success' && (
+            ) : cartScanMessage?.type !== 'success' && (
               <div id="worksheet-qr-scanner" ref={scannerRef} className="w-full rounded-lg overflow-hidden bg-slate-100 min-h-[300px]" />
             )}
             {cartScanMessage?.type === 'success' && (

@@ -6,6 +6,7 @@ import { QrCode, ShoppingCart, Trash2, Plus, Minus, Check, AlertCircle, CreditCa
 import ItemInspectDialog from '@/components/inventory/ItemInspectDialog';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { isItemStaff } from '@/lib/saleItemAccess';
+import CartCheckoutCode from '@/components/shopping/CartCheckoutCode';
 
 export default function ScanAndCart() {
   const [user, setUser] = useState(null);
@@ -163,9 +164,11 @@ export default function ScanAndCart() {
       setSavedCartId(cartId);
       setMessage({ type: 'success', text: 'Cart saved — ready for checkout' });
       setTimeout(() => setMessage(null), 2000);
+      return true;
     } catch (error) {
       console.error('Error saving cart:', error);
       setMessage({ type: 'error', text: 'Failed to save cart' });
+      return false;
     }
   };
 
@@ -383,6 +386,7 @@ export default function ScanAndCart() {
                   >
                     Save Cart
                   </Button>
+                  <CartCheckoutCode userId={user.id} cart={cart} onSave={saveCart} />
                   <Button
                     onClick={handleOnlineCheckout}
                     disabled={processingPayment}
