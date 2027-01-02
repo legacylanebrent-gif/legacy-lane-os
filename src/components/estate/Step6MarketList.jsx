@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Store } from 'lucide-react';
 import MarketListDialog from '@/components/estate/MarketListDialog';
+import MarketPickedList from '@/components/estate/MarketPickedList';
 import useMarketList from '@/hooks/useMarketList';
 import { lightOf } from '@/lib/stepFlow';
 import { marketCandidates, keyOfPhoto } from '@/lib/saleLists';
@@ -31,7 +32,22 @@ export default function Step6MarketList({ saleId, photos, subItems, disabled, on
       </button>
       <p className="text-xs text-slate-600">{queue.length} to review · {listed.length} on your list</p>
       {market.error && !open && <p className="text-xs text-red-600" role="alert">{market.error}</p>}
-      <MarketListDialog open={open} onOpenChange={setOpen} queue={queue} listed={listed} skipped={skipped} market={market} />
+      {!open && listed.length > 0 && (
+        <section className="space-y-1.5 border-t border-slate-200 pt-2">
+          <h3 className="text-sm font-bold text-slate-900">On your Marketplace list ({listed.length})</h3>
+          <MarketPickedList listed={listed} market={market} scrollClass="max-h-80" />
+        </section>
+      )}
+      <MarketListDialog
+        open={open}
+        onOpenChange={setOpen}
+        queue={queue}
+        listed={listed}
+        skipped={skipped}
+        pool={photos.filter(p => candidates.includes(p) || choices[keyOfPhoto(p)] === 'list')}
+        choices={choices}
+        market={market}
+      />
     </div>
   );
 }
