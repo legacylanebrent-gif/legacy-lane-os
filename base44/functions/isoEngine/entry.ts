@@ -24,6 +24,8 @@ import {
  */
 
 const MAX_QUESTIONS = 3;
+// Budget, area, shipping, exactness and exclusions are collected on the confirm screen.
+const QUESTION_TOPICS = ['condition', 'style_or_era', 'material', 'color', 'size', 'timing'];
 
 function clean(value: any, max = 400): string {
   return str(value).replace(/\s+/g, ' ').slice(0, max);
@@ -246,9 +248,11 @@ export default async function (req: Request): Promise<Response> {
           `Topics already asked (never repeat): ${asked.join(', ') || 'none'}`,
           `Customer preferences from their account: ${JSON.stringify(body.account_preferences || {})}`,
           `Return at most ${MAX_QUESTIONS} questions that would most improve matching, chosen only from what is still unknown.`,
-          'Each question must offer 2-5 selectable answers, allow free text, and allow "No preference". Keep questions short and concrete.',
+          'Each question must offer 2-5 selectable answers and allow free text. Keep questions short and concrete.',
+          'Do not include a "No preference" or "Skip" answer; the app adds that itself.',
+          'Never ask about budget, price, location, pickup, shipping, how exact the match must be, or things to leave out. The next screen already collects those.',
           'Also suggest intent: one_time (buy it once) or ongoing (keep finding these items), with one short reason. The customer decides.',
-          'Allowed topics: budget, condition, style_or_era, material, color, size, location_or_pickup, shipping, exactness, exclusions, timing.',
+          `Allowed topics: ${QUESTION_TOPICS.join(', ')}.`,
         ].join('\n'),
         response_json_schema: {
           type: 'object',
@@ -276,13 +280,13 @@ export default async function (req: Request): Promise<Response> {
       });
 
       const questions = (result.questions || [])
-        .filter((q: any) => q && q.question && !asked.includes(str(q.topic)))
+        .filter((q: any) => q && q.question && QUESTION_TOPICS.includes(str(q.topic)) && !asked.includes(str(q.topic)))
         .slice(0, MAX_QUESTIONS)
         .map((q: any, index: number) => ({
           id: clean(q.id, 40) || `q${index + 1}`,
           topic: clean(q.topic, 40),
           question: clean(q.question, 200),
-          options: list(q.options, 5),
+          options: list(q.options, 5).filter((o: string) => !/^no preference/i.test(o.trim())),
           allow_free_text: q.allow_free_text !== false,
           why: clean(q.why, 160),
         }));
